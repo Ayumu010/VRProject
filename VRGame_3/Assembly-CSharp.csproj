@@ -74,6 +74,7 @@
     <Compile Include="Assets\Trigger\Shield\Mesh\HollowHexagonalSolid.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\RayAttachModifier.cs" />
     <Compile Include="Assets\Scripts\XRHeightCalibration.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponClashResponse.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponManager.cs" />
     <Compile Include="Assets\AdaptiveHands\Input\AdaptiveHandInputDriver.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuScabbardSocket.cs" />
@@ -91,6 +92,7 @@
     <Compile Include="Assets\Trigger\Manager\TriggerRuntimeContext.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\BezierCurve.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\LaunchProjectile.cs" />
+    <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionThrownProjectile.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\Actions\TestDummyProjectileAction.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />

@@ -29,5 +29,18 @@ MonoBehaviour:
   damageLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  throwScorpionPrefab: {fileID: 3158116579519158575, guid: ee46518197dd9504dba25ba0cb3a18e1, type: 3}
+  throwHandLocalPosition: {x: 0, y: 0, z: 0}
+  throwHandLocalEulerAngles: {x: 0, y: 0, z: 0}
+  throwCreateGripThreshold: 0.8
+  throwReleaseGripThreshold: 0.2
+  throwVelocitySampleDuration: 0.08
+  minimumThrowSpeed: 12
+  maximumThrowSpeed: 30
+  throwDamage: 15
+  throwShieldDamage: 10
+  throwFlightLifetime: 5
+  throwSpinDegreesPerSecond: 720
+  throwImpactDestroyDelay: 0.02
   logStateChanges: 0
   logDamageHits: 0

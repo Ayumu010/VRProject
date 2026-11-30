@@ -442,6 +442,7 @@ GameObject:
   - component: {fileID: 5157625310415930888}
   - component: {fileID: 2305662900204239681}
   - component: {fileID: 6914502618863558243}
+  - component: {fileID: 9133246745397422955}
   m_Layer: 0
   m_Name: KogetsuSword
   m_TagString: Untagged
@@ -732,6 +733,28 @@ MonoBehaviour:
   maximumRecoveryIterations: 4
   rotationBinarySearchIterations: 6
   debugDraw: 0
+--- !u!114 &9133246745397422955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08b95ca3afc42f4c9ae0e3fede0c139, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeaponClashResponse
+  enableClashResponse: 1
+  minimumApproachSpeed: 0.35
+  responseStrength: 0.28
+  maximumReactionSpeed: 1.2
+  contactRearmDelay: 0.12
+  returnSpring: 90
+  returnDamping: 18
+  maximumPoseOffset: 0.06
+  maximumStoredReactionSpeed: 2
+  applyImpulseToDroppedWeapon: 1
 --- !u!1 &7878670062076490813
 GameObject:
   m_ObjectHideFlags: 0
