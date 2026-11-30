@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e444c80a71e7b204c805568ea16ebf0f, type: 3}
+  m_Name: ScorpionBehaviour
+  m_EditorClassIdentifier: Assembly-CSharp::ScorpionTriggerBehaviour
+  scorpionPrefab: {fileID: 6097541978086242127, guid: 0a744acc737ebdf4c999c851b06f864a, type: 3}
+  handLocalPosition: {x: 0, y: 0, z: 0}
+  handLocalEulerAngles: {x: 0, y: 0, z: 0}
+  lengthAxis: 0
+  bladeBaseEnd: 0
+  minimumLengthMultiplier: 0.65
+  maximumLengthMultiplier: 1.5
+  lengthSmoothTime: 0.05
+  damage: 10
+  minimumSwingSpeed: 1.2
+  sweepRadius: 0.035
+  maximumSampleSpacing: 0.05
+  maximumSampleCount: 96
+  swingResetDelay: 0.15
+  damageLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  logStateChanges: 0
+  logDamageHits: 0

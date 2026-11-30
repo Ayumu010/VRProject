@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using UnityEngine.Animations.Rigging;
 
 [System.Serializable]
 public class VRMap
@@ -11,6 +12,9 @@ public class VRMap
 
     public void Map()
     {
+        if (vrTarget == null || ikTarget == null)
+            return;
+
         ikTarget.position =
             vrTarget.TransformPoint(trackingPositionOffset);
 
@@ -40,12 +44,31 @@ public class IKTargetFollowVRRig : MonoBehaviour
     // KogetsuTriggerBehaviourによって実行時に追加される。
     private KogetsuWeaponManager kogetsuWeaponManager;
 
+    [Header("Kogetsu Arm Reach")]
+    [SerializeField]
+    private bool enableKogetsuArmReachLimit = true;
+
+    [SerializeField, Range(0.5f, 1f)]
+    private float maximumReachRatio = 0.98f;
+
+    [SerializeField, Min(0f)]
+    private float reachMargin = 0.005f;
+
+    private TwoBoneIKConstraint[] armIKConstraints;
+
     private void LateUpdate()
     {
         // 1. VRトラッキングをIKターゲットに反映
-        head.Map();
-        leftHand.Map();
-        rightHand.Map();
+        head?.Map();
+        leftHand?.Map();
+        rightHand?.Map();
+
+        if (head == null ||
+            head.ikTarget == null ||
+            head.vrTarget == null)
+        {
+            return;
+        }
 
         // 2. PlayerModelの位置を更新
         transform.position =
@@ -66,7 +89,6 @@ public class IKTargetFollowVRRig : MonoBehaviour
 
         // 4. モデルの目の位置をMain Cameraに合わせる
         if (eyeAnchor != null &&
-            head.vrTarget != null &&
             eyeAnchor.IsChildOf(transform))
         {
             Vector3 positionCorrection =
@@ -75,18 +97,16 @@ public class IKTargetFollowVRRig : MonoBehaviour
             transform.position += positionCorrection;
         }
 
-        // 5. 弧月保持中は、保持中の手だけGripAttachに追従させる。
-        ApplyHeldKogetsuHandPose();
+        // 5. 左右それぞれの弧月保持状態を反映する。
+        ApplyHeldKogetsuHandPoses();
     }
 
     /// <summary>
-    /// 弧月を保持している場合、アバターの手のIKターゲットを
-    /// 衝突制限後のGripAttach位置に合わせる。
+    /// 左右それぞれの手について、保持中の弧月のGripAttachに
+    /// 対応するIKターゲットを追従させる。
     /// </summary>
-    private void ApplyHeldKogetsuHandPose()
+    private void ApplyHeldKogetsuHandPoses()
     {
-        // ManagerはAnimatorと同じGameObjectに追加される。
-        // Awake時に存在しない場合もあるため、取得できるまで再検索する。
         if (kogetsuWeaponManager == null)
         {
             kogetsuWeaponManager =
@@ -96,12 +116,178 @@ public class IKTargetFollowVRRig : MonoBehaviour
         if (kogetsuWeaponManager == null)
             return;
 
-        KogetsuWeapon weapon =
-            kogetsuWeaponManager.CurrentWeapon;
+        ApplyHeldKogetsuHandPose(
+            TriggerSide.Main,
+            rightHand);
 
-        if (weapon == null ||
+        ApplyHeldKogetsuHandPose(
+            TriggerSide.Sub,
+            leftHand);
+    }
+
+
+    /// <summary>
+    /// 弧月の移動先が腕の最大到達距離を超えないように補正する。
+    /// KogetsuCollisionGrabTransformer.Processから呼び出される。
+    /// </summary>
+    public bool ConstrainKogetsuWeaponReach(
+        KogetsuWeapon weapon,
+        ref Pose weaponPose)
+    {
+        if (!enableKogetsuArmReachLimit ||
+            weapon == null ||
             !weapon.IsHeld ||
             !weapon.CurrentHolderSide.HasValue)
+        {
+            return false;
+        }
+
+        if (kogetsuWeaponManager == null)
+            kogetsuWeaponManager = GetComponent<KogetsuWeaponManager>();
+
+        if (kogetsuWeaponManager == null)
+            return false;
+
+        TriggerSide holderSide = weapon.CurrentHolderSide.Value;
+
+        // 実際にその手で保持している弧月か確認する。
+        if (kogetsuWeaponManager.GetHeldWeapon(holderSide) != weapon)
+            return false;
+
+        VRMap handMap =
+            holderSide == TriggerSide.Main ? rightHand : leftHand;
+
+        if (handMap == null || handMap.ikTarget == null)
+            return false;
+
+        Transform grip = weapon.GripAttachTransform;
+
+        if (grip == null)
+            return false;
+
+        TwoBoneIKConstraint constraint =
+            FindArmConstraint(handMap.ikTarget);
+
+        if (constraint == null)
+            return false;
+
+        var data = constraint.data;
+
+        if (data.root == null ||
+            data.mid == null ||
+            data.tip == null)
+        {
+            return false;
+        }
+
+        // 上腕と前腕の実際の長さを取得する。
+        float upperArmLength =
+            Vector3.Distance(data.root.position, data.mid.position);
+
+        float forearmLength =
+            Vector3.Distance(data.mid.position, data.tip.position);
+
+        float totalArmLength =
+            upperArmLength + forearmLength;
+
+        if (totalArmLength <= 0.001f)
+            return false;
+
+        float allowedDistance =
+            totalArmLength * Mathf.Clamp(maximumReachRatio, 0.5f, 1f)
+            - Mathf.Max(0f, reachMargin);
+
+        allowedDistance = Mathf.Max(0.01f, allowedDistance);
+
+        // GripAttachから手のIKターゲットまでのローカル位置を取得する。
+        // ApplyHeldKogetsuHandPoseと同じオフセットを使用する。
+        Vector3 currentHandTarget =
+            grip.TransformPoint(handMap.trackingPositionOffset);
+
+        Vector3 weaponLocalTarget =
+            weapon.transform.InverseTransformPoint(currentHandTarget);
+
+        // 今回の移動先Poseにおける手のIKターゲット位置を予測する。
+        Vector3 predictedHandTarget =
+            weaponPose.position +
+            weaponPose.rotation *
+            Vector3.Scale(
+                weaponLocalTarget,
+                weapon.transform.lossyScale);
+
+        // 肩からIKターゲットまでの距離を検査する。
+        Vector3 shoulderPosition = data.root.position;
+
+        Vector3 shoulderToHand =
+            predictedHandTarget - shoulderPosition;
+
+        float targetDistance = shoulderToHand.magnitude;
+
+        if (targetDistance <= allowedDistance)
+            return false;
+
+        if (targetDistance <= 0.0001f)
+            return false;
+
+        // 腕の最大到達距離上に手を収める。
+        Vector3 clampedHandTarget =
+            shoulderPosition +
+            shoulderToHand / targetDistance * allowedDistance;
+
+        // 武器全体を同じ量だけ移動させる。
+        // 回転は変更しない。
+        weaponPose.position +=
+            clampedHandTarget - predictedHandTarget;
+
+        return true;
+    }
+
+    /// <summary>
+    /// IKターゲットに対応するTwo Bone IK Constraintを取得する。
+    /// </summary>
+    private TwoBoneIKConstraint FindArmConstraint(Transform target)
+    {
+        if (target == null)
+            return null;
+
+        if (armIKConstraints == null ||
+            armIKConstraints.Length == 0)
+        {
+            armIKConstraints =
+                GetComponentsInChildren<TwoBoneIKConstraint>(true);
+        }
+
+        foreach (TwoBoneIKConstraint constraint in armIKConstraints)
+        {
+            if (constraint == null ||
+                !constraint.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (constraint.data.target == target)
+                return constraint;
+        }
+
+        return null;
+    }
+
+
+    private void ApplyHeldKogetsuHandPose(
+        TriggerSide holderSide,
+        VRMap handMap)
+    {
+        if (handMap == null ||
+            handMap.ikTarget == null)
+        {
+            return;
+        }
+
+        KogetsuWeapon weapon =
+            kogetsuWeaponManager.GetHeldWeapon(holderSide);
+
+        if (weapon == null ||
+            !weapon.IsHeld)
         {
             return;
         }
@@ -111,17 +297,6 @@ public class IKTargetFollowVRRig : MonoBehaviour
 
         if (grip == null)
             return;
-
-        VRMap handMap =
-            weapon.CurrentHolderSide.Value == TriggerSide.Main
-                ? rightHand
-                : leftHand;
-
-        if (handMap == null ||
-            handMap.ikTarget == null)
-        {
-            return;
-        }
 
         // 既存のVRMapと同じ位置・回転オフセットを維持する。
         // GripAttachをControllerの代わりの基準Transformとして扱う。

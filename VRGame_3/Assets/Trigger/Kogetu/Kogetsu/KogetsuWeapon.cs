@@ -246,7 +246,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
 
             state = KogetsuWeaponState.Sheathed;
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(null);
+                weaponManager.NotifyWeaponHolderChanged(this, null);
             CancelSenkuImmediately();
             return;
         }
@@ -278,7 +278,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
         }
 
         if (weaponManager != null)
-            weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
+            weaponManager.NotifyWeaponHolderChanged(this, currentHolderSide);
     }
 
     private void OnSelectExited(SelectExitEventArgs args)
@@ -300,7 +300,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
             // Socket解除と手による再取得のイベント順序に依存しないよう、
             // 現在の保持手情報をそのままManagerへ通知する。
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
+                weaponManager.NotifyWeaponHolderChanged(this, currentHolderSide);
             return;
         }
 
@@ -322,7 +322,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
                 collisionTransformer.ResetCollisionState();
 
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(null);
+                weaponManager.NotifyWeaponHolderChanged(this, null);
         }
 
     }

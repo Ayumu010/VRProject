@@ -112,6 +112,9 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
     private Transform ignoredPlayerRoot;
     private Transform ignoredScabbardRoot;
 
+    private KogetsuWeapon kogetsuWeapon;
+    private IKTargetFollowVRRig ownerIKTargetFollow;
+
     private Pose resolvedPose;
     private Pose lastSafePose;
     private bool hasResolvedPose;
@@ -201,15 +204,24 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
     /// Managerからプレイヤーと鞘のルートを受け取る。
     /// これらは毎フレーム検索せず、対象Colliderを衝突クエリから除外する。
     /// </summary>
-    public void SetIgnoredRoots(Transform playerRoot, Transform scabbardRoot)
+    public void SetIgnoredRoots(
+        Transform playerRoot,
+        Transform scabbardRoot)
     {
         ignoredPlayerRoot = playerRoot;
         ignoredScabbardRoot = scabbardRoot;
-    }
 
+        // PlayerRootは骨格Root。
+        // その親にあるPlayerModelからIKTargetFollowVRRigを取得する。
+        ownerIKTargetFollow =
+            playerRoot != null
+                ? playerRoot.GetComponentInParent<IKTargetFollowVRRig>()
+                : null;
+    }
+    
     /// <summary>
-    /// 納刀・手放し・再取得時に接触状態を初期化する。
-    /// </summary>
+         /// 納刀・手放し・再取得時に接触状態を初期化する。
+         /// </summary>
     public void ResetCollisionState()
     {
         hasResolvedPose = false;
@@ -248,6 +260,18 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
         // XRSocketInteractorの納刀PoseはSocket側の標準処理を優先する。
         if (linkedGrabInteractable.interactorsSelecting[0] is XRSocketInteractor)
             return;
+
+        // ==================================================
+        // 弧月の腕の到達距離制限
+        // ==================================================
+
+        if (ownerIKTargetFollow != null &&
+            kogetsuWeapon != null)
+        {
+            ownerIKTargetFollow.ConstrainKogetsuWeaponReach(
+                kogetsuWeapon,
+                ref targetPose);
+        }
 
         ResetFrameBudgetsIfNeeded();
 
@@ -385,6 +409,9 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
 
         if (collisionColliders == null || collisionColliders.Length == 0)
             collisionColliders = GetComponentsInChildren<Collider>(true);
+
+        if (kogetsuWeapon == null)
+            kogetsuWeapon = GetComponent<KogetsuWeapon>();
 
         if (!warnedNonUnitRootScale)
         {

@@ -108,28 +108,71 @@ public class TriggerInputRouter : MonoBehaviour
         BindTouchAction(actions.secondaryTouch, side, TriggerTouchControl.Secondary);
     }
 
+
     private void BindDigitalAction(
         InputActionProperty property,
         TriggerSide side,
         TriggerControl control)
     {
         InputAction action = property.action;
+
         if (action == null)
             return;
 
         Action<InputAction.CallbackContext> performed = context =>
         {
-            if (slotManager != null)
-                slotManager.SendInput(side, control, true);
+            if (slotManager == null)
+                return;
+
+            // Grasshopper選択中は右手Primaryの押下を
+            // Trigger側へ送らない。
+            //
+            // 右手AボタンはJumpProviderのJump入力として使用する。
+            if (side == TriggerSide.Main &&
+                control == TriggerControl.Primary &&
+                IsGrasshopperActive())
+            {
+                return;
+            }
+
+            slotManager.SendInput(
+                side,
+                control,
+                true
+            );
         };
 
         Action<InputAction.CallbackContext> canceled = context =>
         {
-            if (slotManager != null)
-                slotManager.SendInput(side, control, false);
+            if (slotManager == null)
+                return;
+
+            // 解除入力は常に送る。
+            // すでに押下状態がなければTriggerBehaviour側で無視される。
+            slotManager.SendInput(
+                side,
+                control,
+                false
+            );
         };
 
-        RegisterAction(action, performed, canceled);
+        RegisterAction(
+            action,
+            performed,
+            canceled
+        );
+    }
+
+    private bool IsGrasshopperActive()
+    {
+        if (slotManager == null)
+            return false;
+
+        GrasshopperJumpController controller =
+            slotManager.GetComponent<GrasshopperJumpController>();
+
+        return controller != null &&
+               controller.IsGrasshopperActive;
     }
 
     private void BindTouchAction(

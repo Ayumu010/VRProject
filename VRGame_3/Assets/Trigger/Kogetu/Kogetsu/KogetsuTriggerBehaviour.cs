@@ -95,6 +95,7 @@ public sealed class KogetsuTriggerBehaviour : TriggerBehaviour
             Manager,
             animator,
             PlayerRoot,
+            Side,
             swordPrefab,
             scabbardPrefab,
             leftWaistLocalPosition,
