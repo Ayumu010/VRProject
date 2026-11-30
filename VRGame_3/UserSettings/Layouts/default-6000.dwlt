@@ -119,7 +119,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 229
+  controlID: 129
   draggingID: 0
 --- !u!114 &6
 MonoBehaviour:
@@ -145,7 +145,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 230
+  controlID: 130
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -171,7 +171,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 231
+  controlID: 43
   draggingID: 0
 --- !u!114 &8
 MonoBehaviour:
@@ -707,16 +707,16 @@ MonoBehaviour:
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
-      - m_Data: -133248
-      - m_Data: 100560
-      - m_Data: 100612
-      - m_Data: 100618
-      - m_Data: 100632
-      - m_Data: 100658
-      - m_Data: 100724
-      - m_Data: 100728
-      - m_Data: 100828
-      - m_Data: 100874
+      - m_Data: -3478
+      - m_Data: -1364
+      - m_Data: 55190
+      - m_Data: 55210
+      - m_Data: 55222
+      - m_Data: 55236
+      - m_Data: 55270
+      - m_Data: 55302
+      - m_Data: 55306
+      - m_Data: 55330
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 
@@ -1309,9 +1309,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: 0.5922941, y: -2.5821462, z: 4.531208}
+    m_Target: {x: 0.6358619, y: -1.5801929, z: -1.8327472}
     speed: 2
-    m_Value: {x: 0.5922941, y: -2.5821462, z: 4.531208}
+    m_Value: {x: 0.6358619, y: -1.5801929, z: -1.8327472}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1357,13 +1357,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.2887755, y: 0.49197492, z: -0.17713857, w: 0.8020454}
+    m_Target: {x: 0.053803172, y: 0.92865115, z: -0.3356224, w: 0.14889592}
     speed: 2
-    m_Value: {x: 0.28877553, y: 0.49197495, z: -0.17713857, w: 0.80204546}
+    m_Value: {x: 0.053803172, y: 0.92865115, z: -0.3356224, w: 0.14889592}
   m_Size:
-    m_Target: 4.214053
+    m_Target: 3.2824063
     speed: 2
-    m_Value: 4.214053
+    m_Value: 3.2824063
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1436,7 +1436,7 @@ MonoBehaviour:
     m_OverlaysVisible: 1
     m_DynamicPanelBehavior: 0
   m_SearchFilter:
-    m_NameFilter: KogetsuCollisionGrabTransformer
+    m_NameFilter: 
     m_ClassNames: []
     m_AssetLabels: []
     m_AssetBundleNames: []
@@ -1446,17 +1446,17 @@ MonoBehaviour:
     m_SkipHidden: 0
     m_SearchArea: 0
     m_Folders:
-    - Assets/Trigger/Kogetu
+    - Assets
     m_Globs: []
     m_ProductIds: 
     m_AnyWithAssetOrigin: 0
-    m_OriginalText: KogetsuCollisionGrabTransformer
+    m_OriginalText: 
     m_ImportLogFlags: 0
     m_FilterByTypeIntersection: 0
   m_ViewMode: 1
   m_StartGridSize: 64
   m_LastFolders:
-  - Assets/Trigger/Kogetu
+  - Assets
   m_LastFoldersGridSize: -1
   m_LastProjectPath: "C:\\Users\\smkah\\OneDrive - \u5B66\u6821\u6CD5\u4EBA\u65B0\u6F5F\u7DCF\u5408\u5B66\u9662
     \u5B66\u6821\u6CD5\u4EBA\u56FD\u969B\u7DCF\u5408\u5B66\u5712 \u5B66\u6821\u6CD5\u4EBA\u5927\u5F66\u5B66\u5712\\\u30C9\u30AD\u30E5\u30E1\u30F3\u30C8\\GitHub\\VRProject\\VRGame_3"
@@ -1464,14 +1464,14 @@ MonoBehaviour:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 0
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 367}
+    scrollPos: {x: 0, y: 127}
     m_SelectedIDs:
-    - m_Data: 51428
+    - m_Data: 53518
     m_LastClickedID:
-      m_Data: 51428
+      m_Data: 53518
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 53518
+    - m_Data: 53524
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1504,7 +1504,7 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 53518
+    - m_Data: 53524
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1531,9 +1531,8 @@ MonoBehaviour:
       m_Icon: {fileID: 0}
       m_ResourceFile: 
   m_ListAreaState:
-    m_SelectedInstanceIDs:
-    - m_Data: 19866
-    m_LastClickedInstanceID: 19866
+    m_SelectedInstanceIDs: []
+    m_LastClickedInstanceID: 0
     m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs:
     - m_Data: 76424

@@ -305,6 +305,96 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "L_ThumbstickPress",
+                    "type": "Button",
+                    "id": "10e037c3-af4f-4ae7-b213-8181a1a7a9f4",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "R_ThumbstickPress",
+                    "type": "Button",
+                    "id": "09c179b9-e182-427b-b756-587efd5fd74e",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "L_ThumbstickAxis",
+                    "type": "Value",
+                    "id": "10fc28e9-11e6-45f7-8501-7b1498cc3766",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
+                    "name": "R_ThumbstickAxis",
+                    "type": "Value",
+                    "id": "42f33457-5bff-401a-bc56-87c57e7c8559",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true,
+                    "priority": 0
+                },
+                {
+                    "name": "L_TriggerPress",
+                    "type": "Button",
+                    "id": "3f02870a-b537-4966-897f-50dc48499f01",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "R_TriggerPress",
+                    "type": "Button",
+                    "id": "bd2a94ca-a2f2-4d9a-8f62-c15c86831ed3",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "L_GripPress",
+                    "type": "Button",
+                    "id": "66c41d84-6772-4483-bdea-547dbf63ee9e",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "R_GripPress",
+                    "type": "Button",
+                    "id": "5fa800b0-5c4c-4a25-9077-b4d99fb7b534",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "L_MenuPress",
+                    "type": "Button",
+                    "id": "7a170b22-df25-4da5-8d38-15785ca5f1e8",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -635,6 +725,105 @@
                     "processors": "",
                     "groups": "",
                     "action": "R_Secondary",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "79c3d654-492e-4328-951f-e5a92d49783a",
+                    "path": "<QuestTouchPlusController>{LeftHand}/thumbstickClicked",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "L_ThumbstickPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8ac07a1c-6f74-41e7-9970-ea867a0033c2",
+                    "path": "<QuestTouchPlusController>{RightHand}/thumbstickClicked",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "R_ThumbstickPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "75d1502d-bbbf-4611-add0-090c3ac7286b",
+                    "path": "<QuestTouchPlusController>{LeftHand}/thumbstick",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "L_ThumbstickAxis",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a95baa4d-ee29-4197-903f-0b29ecf52b1a",
+                    "path": "<QuestTouchPlusController>{RightHand}/thumbstick",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "R_ThumbstickAxis",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "84f233d3-9f76-4453-86a3-bc9b2150eacb",
+                    "path": "<QuestTouchPlusController>{LeftHand}/triggerPressed",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "L_TriggerPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4f3bb129-05e0-49f8-849f-97467172969c",
+                    "path": "<QuestTouchPlusController>{RightHand}/triggerPressed",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "R_TriggerPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "19cd7690-0cfc-4fc6-8d4e-868dde1ad5c8",
+                    "path": "<QuestTouchPlusController>{LeftHand}/gripPressed",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "L_GripPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6e150c47-d03b-4fb7-823f-b242bacff6cc",
+                    "path": "<QuestTouchPlusController>{RightHand}/gripPressed",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "R_GripPress",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "69de4912-aa63-4436-8bee-2c2ab4081aaa",
+                    "path": "<QuestTouchPlusController>{LeftHand}/menu",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "L_MenuPress",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

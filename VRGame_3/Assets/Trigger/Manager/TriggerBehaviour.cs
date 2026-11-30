@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,8 +5,14 @@ public abstract class TriggerBehaviour : ScriptableObject
 {
     private TriggerRuntimeContext context;
 
-    private HashSet<TriggerControl> pressedControls =
+    private readonly HashSet<TriggerControl> pressedControls =
         new HashSet<TriggerControl>();
+
+    private readonly HashSet<TriggerTouchControl> touchedControls =
+        new HashSet<TriggerTouchControl>();
+
+    private readonly Dictionary<TriggerValueControl, float> currentValues =
+        new Dictionary<TriggerValueControl, float>();
 
     private bool isRegistered;
     private bool isSelected;
@@ -16,11 +21,8 @@ public abstract class TriggerBehaviour : ScriptableObject
     public bool IsRegistered => isRegistered;
     public bool IsSelected => isSelected;
 
-    /// <summary>
-    /// 入力が強制解除されているか
-    /// </summary>
-    protected bool IsForceReleasingInput =>
-        isForceReleasingInput;
+    /// <summary>True while input states are being cleared by a lifecycle transition.</summary>
+    protected bool IsForceReleasingInput => isForceReleasingInput;
 
     protected TriggerSlotManager Manager => context?.Manager;
     protected TriggerDefinition Definition => context?.Definition;
@@ -30,15 +32,17 @@ public abstract class TriggerBehaviour : ScriptableObject
     protected Transform PlayerRoot => context?.PlayerRoot;
     protected Transform MenuAnchor => context?.MenuAnchor;
 
-    // --------------------------------------------------
-    // 初期化
-    // --------------------------------------------------
+    // -----------------------------------------------------------------
+    // Lifecycle
+    // -----------------------------------------------------------------
 
     internal void Initialize(TriggerRuntimeContext runtimeContext)
     {
         context = runtimeContext;
 
         pressedControls.Clear();
+        touchedControls.Clear();
+        currentValues.Clear();
 
         isForceReleasingInput = false;
         isRegistered = true;
@@ -47,10 +51,6 @@ public abstract class TriggerBehaviour : ScriptableObject
         OnRegistered();
     }
 
-    // --------------------------------------------------
-    // 選択状態
-    // --------------------------------------------------
-
     internal void SetSelected(bool selected)
     {
         if (!isRegistered || isSelected == selected)
@@ -58,39 +58,31 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         if (!selected)
         {
-            // 押されている入力をすべて強制解除する
             ReleaseAllInputs();
-
             isSelected = false;
-
             OnDeselected();
         }
         else
         {
             isSelected = true;
-
             OnSelected();
         }
     }
 
-    // --------------------------------------------------
-    // 入力受信
-    // --------------------------------------------------
+    // -----------------------------------------------------------------
+    // Existing digital input route (unchanged semantics)
+    // -----------------------------------------------------------------
 
-    internal void ReceiveInput(
-        TriggerControl control,
-        bool pressed)
+    internal void ReceiveInput(TriggerControl control, bool pressed)
     {
         if (!isRegistered)
             return;
 
         if (pressed)
         {
-            // 選択中のトリガーだけが入力を受け取る
             if (!isSelected)
                 return;
 
-            // 二重入力を防ぐ
             if (!pressedControls.Add(control))
                 return;
 
@@ -98,7 +90,6 @@ public abstract class TriggerBehaviour : ScriptableObject
         }
         else
         {
-            // 実際に押されていた入力だけ解除する
             if (!pressedControls.Remove(control))
                 return;
 
@@ -106,27 +97,85 @@ public abstract class TriggerBehaviour : ScriptableObject
         }
     }
 
-    // --------------------------------------------------
-    // 入力の強制解除
-    // --------------------------------------------------
+    // -----------------------------------------------------------------
+    // New capacitive touch route
+    // -----------------------------------------------------------------
+
+    internal void ReceiveTouchInput(TriggerTouchControl control, bool touched)
+    {
+        if (!isRegistered)
+            return;
+
+        if (touched)
+        {
+            if (!isSelected || !touchedControls.Add(control))
+                return;
+
+            OnTouchInput(control, true);
+        }
+        else
+        {
+            if (!touchedControls.Remove(control))
+                return;
+
+            OnTouchInput(control, false);
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // New continuous float route
+    // -----------------------------------------------------------------
+
+    internal void ReceiveValueInput(TriggerValueControl control, float value)
+    {
+        if (!isRegistered || (!isSelected && !isForceReleasingInput))
+            return;
+
+        if (float.IsNaN(value) || float.IsInfinity(value))
+            value = 0f;
+
+        value = Mathf.Clamp01(value);
+
+        currentValues.TryGetValue(control, out float previousValue);
+        if (Mathf.Approximately(previousValue, value))
+            return;
+
+        if (value > 0.0001f)
+            currentValues[control] = value;
+        else
+            currentValues.Remove(control);
+
+        OnValueInput(control, value);
+    }
+
+    // -----------------------------------------------------------------
+    // Forced release
+    // -----------------------------------------------------------------
 
     internal void ReleaseAllInputs()
     {
-        var inputs =
-            new TriggerControl[pressedControls.Count];
+        TriggerControl[] digitalControls = new TriggerControl[pressedControls.Count];
+        pressedControls.CopyTo(digitalControls);
 
-        pressedControls.CopyTo(inputs);
+        TriggerTouchControl[] touchControls = new TriggerTouchControl[touchedControls.Count];
+        touchedControls.CopyTo(touchControls);
+
+        TriggerValueControl[] valueControls = new TriggerValueControl[currentValues.Count];
+        currentValues.Keys.CopyTo(valueControls, 0);
 
         bool previousState = isForceReleasingInput;
-
         isForceReleasingInput = true;
 
         try
         {
-            foreach (TriggerControl control in inputs)
-            {
+            foreach (TriggerControl control in digitalControls)
                 ReceiveInput(control, false);
-            }
+
+            foreach (TriggerTouchControl control in touchControls)
+                ReceiveTouchInput(control, false);
+
+            foreach (TriggerValueControl control in valueControls)
+                ReceiveValueInput(control, 0f);
         }
         finally
         {
@@ -134,9 +183,9 @@ public abstract class TriggerBehaviour : ScriptableObject
         }
     }
 
-    // --------------------------------------------------
-    // 毎フレーム処理
-    // --------------------------------------------------
+    // -----------------------------------------------------------------
+    // Tick / shutdown
+    // -----------------------------------------------------------------
 
     internal void Tick(float deltaTime)
     {
@@ -145,10 +194,6 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         OnTick(deltaTime);
     }
-
-    // --------------------------------------------------
-    // 登録解除
-    // --------------------------------------------------
 
     internal void Shutdown()
     {
@@ -164,60 +209,43 @@ public abstract class TriggerBehaviour : ScriptableObject
         context = null;
 
         pressedControls.Clear();
+        touchedControls.Clear();
+        currentValues.Clear();
     }
 
-    // ==================================================
-    // 各トリガーで実装する処理
-    // ==================================================
+    // -----------------------------------------------------------------
+    // Extension points
+    // -----------------------------------------------------------------
 
     protected virtual void OnRegistered() { }
-
     protected virtual void OnSelected() { }
-
     protected virtual void OnDeselected() { }
 
-    protected virtual void OnInput(
-        TriggerControl control,
-        bool pressed)
-    { }
+    protected virtual void OnInput(TriggerControl control, bool pressed) { }
+    protected virtual void OnTouchInput(TriggerTouchControl control, bool touched) { }
+    protected virtual void OnValueInput(TriggerValueControl control, float value) { }
 
     protected virtual void OnTick(float deltaTime) { }
-
     protected virtual void OnUnregistered() { }
 
-    // ==================================================
-    // 共通機能
-    // ==================================================
+    // -----------------------------------------------------------------
+    // Common helpers
+    // -----------------------------------------------------------------
 
-    /// <summary>
-    /// 手の位置にオブジェクトを生成する
-    /// </summary>
     protected GameObject SpawnOnHand(GameObject prefab)
     {
         if (prefab == null || HandAttachPoint == null)
         {
-            Debug.LogWarning(
-                "Prefab or HandAttachPoint is missing."
-            );
-
+            Debug.LogWarning("Prefab or HandAttachPoint is missing.", this);
             return null;
         }
 
-        return Instantiate(
-            prefab,
-            HandAttachPoint,
-            false
-        );
+        return Instantiate(prefab, HandAttachPoint, false);
     }
 
-    /// <summary>
-    /// 生成したオブジェクトを削除する
-    /// </summary>
     protected void DestroySpawned(GameObject instance)
     {
         if (instance != null)
-        {
             Destroy(instance);
-        }
     }
 }

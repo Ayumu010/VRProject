@@ -36,7 +36,11 @@ public class IKTargetFollowVRRig : MonoBehaviour
     [Tooltip("モデルの左右の目の中間に配置したEyeAnchor")]
     public Transform eyeAnchor;
 
-    void LateUpdate()
+    // 弧月の管理コンポーネント
+    // KogetsuTriggerBehaviourによって実行時に追加される。
+    private KogetsuWeaponManager kogetsuWeaponManager;
+
+    private void LateUpdate()
     {
         // 1. VRトラッキングをIKターゲットに反映
         head.Map();
@@ -70,5 +74,61 @@ public class IKTargetFollowVRRig : MonoBehaviour
 
             transform.position += positionCorrection;
         }
+
+        // 5. 弧月保持中は、保持中の手だけGripAttachに追従させる。
+        ApplyHeldKogetsuHandPose();
+    }
+
+    /// <summary>
+    /// 弧月を保持している場合、アバターの手のIKターゲットを
+    /// 衝突制限後のGripAttach位置に合わせる。
+    /// </summary>
+    private void ApplyHeldKogetsuHandPose()
+    {
+        // ManagerはAnimatorと同じGameObjectに追加される。
+        // Awake時に存在しない場合もあるため、取得できるまで再検索する。
+        if (kogetsuWeaponManager == null)
+        {
+            kogetsuWeaponManager =
+                GetComponent<KogetsuWeaponManager>();
+        }
+
+        if (kogetsuWeaponManager == null)
+            return;
+
+        KogetsuWeapon weapon =
+            kogetsuWeaponManager.CurrentWeapon;
+
+        if (weapon == null ||
+            !weapon.IsHeld ||
+            !weapon.CurrentHolderSide.HasValue)
+        {
+            return;
+        }
+
+        Transform grip =
+            weapon.GripAttachTransform;
+
+        if (grip == null)
+            return;
+
+        VRMap handMap =
+            weapon.CurrentHolderSide.Value == TriggerSide.Main
+                ? rightHand
+                : leftHand;
+
+        if (handMap == null ||
+            handMap.ikTarget == null)
+        {
+            return;
+        }
+
+        // 既存のVRMapと同じ位置・回転オフセットを維持する。
+        // GripAttachをControllerの代わりの基準Transformとして扱う。
+        handMap.ikTarget.SetPositionAndRotation(
+            grip.TransformPoint(handMap.trackingPositionOffset),
+            grip.rotation *
+            Quaternion.Euler(handMap.trackingRotationOffset)
+        );
     }
 }

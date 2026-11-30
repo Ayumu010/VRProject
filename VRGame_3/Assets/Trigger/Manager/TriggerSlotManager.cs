@@ -308,6 +308,41 @@ public class TriggerSlotManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Continuous float input forwarding. This is intentionally separate from SendInput(bool).
+    /// </summary>
+    public void SendValueInput(
+        TriggerSide side,
+        TriggerValueControl control,
+        float value)
+    {
+        TriggerSlotData slot =
+            GetSlot(side, GetSelectedSlotIndex(side));
+
+        if (slot == null || slot.RuntimeInstance == null)
+            return;
+
+        slot.RuntimeInstance.ReceiveValueInput(control, value);
+    }
+
+    /// <summary>
+    /// Capacitive touch input forwarding. This is intentionally separate from SendInput(bool).
+    /// </summary>
+    public void SendTouchInput(
+        TriggerSide side,
+        TriggerTouchControl control,
+        bool touched)
+    {
+        TriggerSlotData slot =
+            GetSlot(side, GetSelectedSlotIndex(side));
+
+        if (slot == null || slot.RuntimeInstance == null)
+            return;
+
+        slot.RuntimeInstance.ReceiveTouchInput(control, touched);
+    }
+
+
+    /// <summary>
     /// ì¸óÕå≥Ç™ñ≥å¯Ç…Ç»Ç¡ÇΩèÍçáÇÃã≠êßâèú
     /// </summary>
     public void ReleaseInputs(TriggerSide side)
