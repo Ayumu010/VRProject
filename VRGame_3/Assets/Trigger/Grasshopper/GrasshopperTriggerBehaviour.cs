@@ -7,7 +7,6 @@ using UnityEngine;
 )]
 public sealed class GrasshopperTriggerBehaviour : TriggerBehaviour
 {
-    // トリガーシステムに登録されたとき
     protected override void OnRegistered()
     {
         Debug.Log(
@@ -15,19 +14,55 @@ public sealed class GrasshopperTriggerBehaviour : TriggerBehaviour
         );
     }
 
-    // 選択されたとき
     protected override void OnSelected()
     {
         Debug.Log(
             $"Grasshopper Selected : {Side}"
         );
+
+        SetGrasshopperActive(true);
     }
 
-    // 選択解除されたとき
     protected override void OnDeselected()
     {
         Debug.Log(
             $"Grasshopper Deselected : {Side}"
+        );
+
+        SetGrasshopperActive(false);
+    }
+
+    protected override void OnUnregistered()
+    {
+        // 登録解除時にも必ず無効化する。
+        SetGrasshopperActive(false);
+    }
+
+    private void SetGrasshopperActive(bool active)
+    {
+        if (Manager == null)
+            return;
+
+        GrasshopperJumpController controller =
+            Manager.GetComponent<GrasshopperJumpController>();
+
+        if (controller == null)
+        {
+            if (active)
+            {
+                Debug.LogError(
+                    "GrasshopperJumpController is missing. " +
+                    "Add it to the TriggerSystem GameObject.",
+                    this
+                );
+            }
+
+            return;
+        }
+
+        controller.SetGrasshopperSelected(
+            Side,
+            active
         );
     }
 }

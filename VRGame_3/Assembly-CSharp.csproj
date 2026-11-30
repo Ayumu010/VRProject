@@ -107,6 +107,7 @@
     <Compile Include="Assets\Trigger\Menu\AsteroidSplitMenu.cs" />
     <Compile Include="Assets\Scripts\ProjectileCollisionSystem\IProjectileCollisionReceiver.cs" />
     <Compile Include="Assets\AdaptiveHands\Pose\HandPoseProfile.cs" />
+    <Compile Include="Assets\Trigger\Grasshopper\GrasshopperJumpController.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuOptionView.cs" />
     <Compile Include="Assets\Kevin Iglesias\Human Animations\Unity Demo Scenes\Human Basic Motions\Script\HumanBasicMotionsDemo.cs" />
     <Compile Include="Assets\Scripts\IKTargetFollowVRRig.cs" />

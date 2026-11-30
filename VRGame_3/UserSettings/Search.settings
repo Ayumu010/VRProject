@@ -69,6 +69,8 @@ providers = {
 objectSelectors = {
 }
 recentSearches = [
+	"riggerTouch"
+	"	R_Trigger"
 	"R_Trigger"
 	"MenuHoldRight"
 	"Trigger Touch"
