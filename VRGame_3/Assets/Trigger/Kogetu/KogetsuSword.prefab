@@ -440,6 +440,8 @@ GameObject:
   - component: {fileID: 7446298933608751708}
   - component: {fileID: 3466646335344453363}
   - component: {fileID: 5157625310415930888}
+  - component: {fileID: 2305662900204239681}
+  - component: {fileID: 6914502618863558243}
   m_Layer: 0
   m_Name: KogetsuSword
   m_TagString: Untagged
@@ -580,7 +582,7 @@ MonoBehaviour:
   m_SnapToColliderVolume: 1
   m_ReinitializeDynamicAttachEverySingleGrab: 1
   m_AttachEaseInTime: 0.15
-  m_MovementType: 0
+  m_MovementType: 1
   m_PredictedVisualsTransform: {fileID: 0}
   m_VelocityDamping: 1
   m_VelocityScale: 1
@@ -620,9 +622,11 @@ MonoBehaviour:
   m_ForceGravityOnDetach: 0
   m_UnparentTransformOnGrab: 1
   m_RetainTransformParent: 1
-  m_StartingSingleGrabTransformers: []
+  m_StartingSingleGrabTransformers:
+  - {fileID: 2305662900204239681}
+  - {fileID: 6914502618863558243}
   m_StartingMultipleGrabTransformers: []
-  m_AddDefaultGrabTransformers: 1
+  m_AddDefaultGrabTransformers: 0
   m_FarAttachMode: 0
   m_LimitLinearVelocity: 0
   m_LimitAngularVelocity: 0
@@ -666,8 +670,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeapon
   grabInteractable: {fileID: 7446298933608751708}
   gripAttachTransform: {fileID: 5519495128429359782}
+  collisionTransformer: {fileID: 6914502618863558243}
   bladeDamage: {fileID: 3466646335344453363}
   extensionVisual: {fileID: 1391379293729636214}
+--- !u!114 &2305662900204239681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0a1302d0d134fa8a2a5b3bf4aec3c20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Transformers.XRGeneralGrabTransformer
+  m_PermittedDisplacementAxes: -1
+  m_ConstrainedAxisDisplacementMode: 1
+  m_TwoHandedRotationMode: 1
+  m_AllowOneHandedScaling: 1
+  m_AllowTwoHandedScaling: 0
+  m_OneHandedScaleSpeed: 0.5
+  m_ThresholdMoveRatioForScale: 0.05
+  m_ClampScaling: 1
+  m_MinimumScaleRatio: 0.25
+  m_MaximumScaleRatio: 2
+  m_ScaleMultiplier: 0.25
+--- !u!114 &6914502618863558243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ce8679c18c0f39439db5c33abefa7d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuCollisionGrabTransformer
+  grabInteractable: {fileID: 7446298933608751708}
+  weaponBody: {fileID: 4890869657190102300}
+  collisionColliders:
+  - {fileID: 401785755890320495}
+  - {fileID: 7871139758623147374}
+  - {fileID: 2375449204402943658}
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  passThroughDamageReceivers: 1
+  ignoredColliders: []
+  skinWidth: 0.005
+  contactReleaseMargin: 0.01
+  enableSurfaceSliding: 1
+  maximumSlideIterations: 3
+  maximumLinearStep: 0.02
+  maximumAngularStep: 5
+  maximumSubsteps: 12
+  enableRotationBlocking: 1
+  enablePenetrationRecovery: 1
+  maximumRecoveryDistancePerFrame: 0.05
+  maximumRecoveryIterations: 4
+  rotationBinarySearchIterations: 6
+  debugDraw: 0
 --- !u!1 &7878670062076490813
 GameObject:
   m_ObjectHideFlags: 0

@@ -1179,7 +1179,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7123456789012345678, guid: eecaa6a8cb9ee48449f807d2b35125eb, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2034,8 +2034,9 @@ GameObject:
   m_Component:
   - component: {fileID: 2118681342}
   - component: {fileID: 2118681341}
-  - component: {fileID: 2118681340}
+  - component: {fileID: 2118681345}
   - component: {fileID: 2118681343}
+  - component: {fileID: 2118681344}
   m_Layer: 0
   m_Name: TriggerSystem
   m_TagString: Untagged
@@ -2043,126 +2044,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2118681340
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2118681339}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9a96ec92583ebda479811a095cdc1c4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TriggerInputRouter
-  slotManager: {fileID: 2118681341}
-  mainActions:
-    trigger:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: e7d4d823-c082-4721-ba59-33deb98bd98f
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -6404322851833511166, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    grip:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: e1af7435-e8ff-4d46-a725-06d278660f14
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -2383829619810379226, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 709419e4-c176-432e-a3eb-d4d995d2fab1
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -7309555436124410195, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 04901404-e3f9-44f2-9b5b-5610f408370e
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 6946604686552525648, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-  subActions:
-    trigger:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 926d704f-14c0-404f-8269-cf875dcf7614
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -8082727871286374804, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    grip:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: e27c17ef-9b8c-47ec-b22c-7b8f9e307d80
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 1224197852588482466, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: bbee2820-c745-47dc-8cc5-a1c4d6cd7350
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 3116105464564526681, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 2b3b4d8f-d6d0-486c-9563-4c4c74a3c32a
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 7312496546944570184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-  enableActionsIfNeeded: 1
 --- !u!114 &2118681341
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2234,6 +2115,295 @@ MonoBehaviour:
   menuAnchor: {fileID: 123021049}
   menuLocalPosition: {x: 0, y: 0.05, z: 0.15}
   menuLocalEulerAngles: {x: 0, y: 0, z: 0}
+--- !u!114 &2118681344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2118681339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b400e309d21d644cb81ae5630c8e8ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrasshopperJumpController
+  jumpProvider: {fileID: 7991962589005912109}
+--- !u!114 &2118681345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2118681339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4552944299239f45bc50e2581c00e40, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TriggerInputRouter
+  slotManager: {fileID: 2118681341}
+  mainActions:
+    trigger:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 2e06f5df-c296-4c55-b7b4-5165be5ef6cf
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 8207083569876280856, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    grip:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Grip
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 4928dde9-91a7-4f74-96f9-c23f4615dcb4
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 5144565637370594836, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    primary:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Primary
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: c58ea04a-3fb7-4bd1-bd11-201d23dadece
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -7309555436124410195, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    secondary:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Secondary
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 965d9531-9b42-4b19-9a4f-c0f12b3dc3d6
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 6946604686552525648, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    triggerValue:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger Value
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 53e1f377-8ebe-4098-960f-a8c22efc2920
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -6404322851833511166, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    gripValue:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Grip Value
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: d90c3aa3-b313-4d60-b832-42257ec6eb52
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -2383829619810379226, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    triggerTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 9685fa8a-d637-40b1-981b-edc2d8e13745
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 4995529818627153875, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    primaryTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Primary Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: ce71da29-7957-4fb3-918a-9def651604a6
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -5591122501857496737, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    secondaryTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Secondary Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: a4e4236b-478e-4ff5-8c46-2ac8e59db0c3
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 3766074500335321900, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    thumbstickPress:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Thumbstick Press
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 8eee8675-9e76-46a5-aa75-063e4e199d12
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -6477096695134078063, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+  subActions:
+    trigger:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: f9b8e9ea-5864-4afe-978a-23bfcb5d9fb5
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 2906026160465214005, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    grip:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Grip
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: d75d886d-97f8-44c6-b29d-d29abc703fa5
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -5278671455216614854, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    primary:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Primary
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: c183725f-17de-456d-bf0c-49c59942bbcf
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 3116105464564526681, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    secondary:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Secondary
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 5d605e69-55f2-40a2-91f8-4e6df7a4c8d9
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 7312496546944570184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    triggerValue:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger Value
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 2eef00d5-23f5-486d-894c-313ed6a20079
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -8082727871286374804, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    gripValue:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Grip Value
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: ff776e2a-ef65-4b95-9be4-471978b1faee
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 1224197852588482466, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    triggerTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Trigger Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: f978dfa0-714a-4bb8-9d59-6e5a15fc3e0f
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 2076621184308401534, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    primaryTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Primary Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: fcb61608-ffc5-4973-89f6-9942e0f5c4cf
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 9078759619496943755, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    secondaryTouch:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Secondary Touch
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 476b2538-75b2-4f26-9abd-3f6486d3b46b
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: -7461487097410434067, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+    thumbstickPress:
+      m_UseReference: 1
+      m_Action:
+        m_Name: Thumbstick Press
+        m_Type: 0
+        m_ExpectedControlType: 
+        m_Id: 42f139f3-9b27-4477-9da6-a6753e85d87c
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings: []
+        m_Flags: 0
+        m_Priority: 0
+      m_Reference: {fileID: 162063729983929184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+  enableActionsIfNeeded: 1
 --- !u!4 &205882265321993233
 Transform:
   m_ObjectHideFlags: 0
@@ -2795,7 +2965,6 @@ Transform:
   - {fileID: 3928793362714317712}
   - {fileID: 6556923012472051813}
   - {fileID: 5751166418567428262}
-  - {fileID: 6988525254034276764}
   m_Father: {fileID: 2798070512668300985}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &632292765132339412
@@ -7003,13 +7172,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6873831913980635788}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.69750214, y: -0.02189284, z: -0.71483237, w: 0.045012493}
-  m_LocalPosition: {x: 0.5655905, y: 1.0043919, z: -0.016048571}
+  m_LocalRotation: {x: 0.29433316, y: -0.010402766, z: -0.08715376, w: -0.95166385}
+  m_LocalPosition: {x: -0.02668117, y: 0.12392262, z: -0.0040081246}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7858228908865304538}
-  m_Father: {fileID: 631255140728971228}
+  m_Father: {fileID: 7218984328210305304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &7021230179357214411
 Transform:
@@ -7296,6 +7465,7 @@ Transform:
   - {fileID: 512947562132437942}
   - {fileID: 8278653179000908165}
   - {fileID: 7514971739880620791}
+  - {fileID: 6988525254034276764}
   m_Father: {fileID: 1208264300510398097}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7265976243110600907

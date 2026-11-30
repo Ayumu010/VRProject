@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -53,6 +54,10 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
     [Header("Collision Filtering")]
     [SerializeField]
     private LayerMask blockingLayers = ~0;
+
+    [Tooltip("IKogetsuDamageReceiverを実装した対象は、剣の衝突制限を無視する")]
+    [SerializeField]
+    private bool passThroughDamageReceivers = true;
 
     [SerializeField]
     private Collider[] ignoredColliders;
@@ -129,6 +134,9 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
     private float linearBudgetUsed;
     private float angularBudgetUsed;
     private float recoveryBudgetUsed;
+
+    private readonly List<MonoBehaviour> receiverBehaviourBuffer =
+    new List<MonoBehaviour>(8);
 
     public CollisionState State => state;
     public bool IsCollisionBlocked => state != CollisionState.Free;
@@ -914,17 +922,27 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
             return true;
 
         Transform otherTransform = other.transform;
+
         if (otherTransform == transform || otherTransform.IsChildOf(transform))
             return true;
 
         if (ignoredPlayerRoot != null &&
-            (otherTransform == ignoredPlayerRoot || otherTransform.IsChildOf(ignoredPlayerRoot)))
+            (otherTransform == ignoredPlayerRoot ||
+             otherTransform.IsChildOf(ignoredPlayerRoot)))
         {
             return true;
         }
 
         if (ignoredScabbardRoot != null &&
-            (otherTransform == ignoredScabbardRoot || otherTransform.IsChildOf(ignoredScabbardRoot)))
+            (otherTransform == ignoredScabbardRoot ||
+             otherTransform.IsChildOf(ignoredScabbardRoot)))
+        {
+            return true;
+        }
+
+        // ダメージを受け取れる対象は、剣の衝突制限から除外する。
+        if (passThroughDamageReceivers &&
+            HasActiveDamageReceiver(other))
         {
             return true;
         }
@@ -936,6 +954,34 @@ public sealed class KogetsuCollisionGrabTransformer : XRBaseGrabTransformer
                 if (ignoredColliders[i] == other)
                     return true;
             }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Collider自身または親階層に、有効な弧月ダメージ受信コンポーネントがあるか確認する。
+    /// </summary>
+    private bool HasActiveDamageReceiver(Collider targetCollider)
+    {
+        if (targetCollider == null)
+            return false;
+
+        receiverBehaviourBuffer.Clear();
+
+        targetCollider.GetComponentsInParent<MonoBehaviour>(
+            true,
+            receiverBehaviourBuffer);
+
+        for (int i = 0; i < receiverBehaviourBuffer.Count; i++)
+        {
+            MonoBehaviour component = receiverBehaviourBuffer[i];
+
+            if (component == null || !component.isActiveAndEnabled)
+                continue;
+
+            if (component is IKogetsuDamageReceiver)
+                return true;
         }
 
         return false;
