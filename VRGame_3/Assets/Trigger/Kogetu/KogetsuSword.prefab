@@ -396,6 +396,37 @@ TrailRenderer:
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1
+--- !u!1 &3349538751390894097
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2212187250316978492}
+  m_Layer: 0
+  m_Name: ScabbardAttach
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2212187250316978492
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3349538751390894097}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3675902796257607126}
+  m_LocalEulerAnglesHint: {x: 90, y: 0, z: 0}
 --- !u!1 &5299491002097253753
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,12 +468,12 @@ GameObject:
   m_Component:
   - component: {fileID: 3675902796257607126}
   - component: {fileID: 4890869657190102300}
-  - component: {fileID: 7446298933608751708}
   - component: {fileID: 3466646335344453363}
   - component: {fileID: 5157625310415930888}
   - component: {fileID: 2305662900204239681}
   - component: {fileID: 6914502618863558243}
   - component: {fileID: 9133246745397422955}
+  - component: {fileID: 635837701734478225}
   m_Layer: 0
   m_Name: KogetsuSword
   m_TagString: Untagged
@@ -471,6 +502,7 @@ Transform:
   - {fileID: 3382009141285368363}
   - {fileID: 1732761799913943927}
   - {fileID: 3886153969027024423}
+  - {fileID: 2212187250316978492}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &4890869657190102300
@@ -500,7 +532,7 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 2
---- !u!114 &7446298933608751708
+--- !u!114 &3466646335344453363
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -509,9 +541,131 @@ MonoBehaviour:
   m_GameObject: {fileID: 6315013812926185218}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ad34abafad169848a38072baa96cdb2, type: 3}
+  m_Script: {fileID: 11500000, guid: fbc1b2b335d34a0ca1571f0000000010, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuBladeDamage
+  bladeBase: {fileID: 1858633268682023489}
+  bladeTip: {fileID: 5647846500943551519}
+  baseDamage: 10
+  minimumSwingSpeed: 1
+  sweepRadius: 0.035
+  maximumSampleSpacing: 0.07
+  maximumSampleCount: 96
+  swingResetDelay: 0.15
+  damageLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  logDamageHits: 0
+--- !u!114 &5157625310415930888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbc1b2b335d34a0ca1571f0000000007, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeapon
+  grabInteractable: {fileID: 635837701734478225}
+  gripAttachTransform: {fileID: 5519495128429359782}
+  collisionTransformer: {fileID: 6914502618863558243}
+  bladeDamage: {fileID: 3466646335344453363}
+  extensionVisual: {fileID: 1391379293729636214}
+--- !u!114 &2305662900204239681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0a1302d0d134fa8a2a5b3bf4aec3c20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Transformers.XRGeneralGrabTransformer
+  m_PermittedDisplacementAxes: -1
+  m_ConstrainedAxisDisplacementMode: 1
+  m_TwoHandedRotationMode: 1
+  m_AllowOneHandedScaling: 1
+  m_AllowTwoHandedScaling: 0
+  m_OneHandedScaleSpeed: 0.5
+  m_ThresholdMoveRatioForScale: 0.05
+  m_ClampScaling: 1
+  m_MinimumScaleRatio: 0.25
+  m_MaximumScaleRatio: 2
+  m_ScaleMultiplier: 0.25
+--- !u!114 &6914502618863558243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ce8679c18c0f39439db5c33abefa7d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuCollisionGrabTransformer
+  grabInteractable: {fileID: 635837701734478225}
+  weaponBody: {fileID: 4890869657190102300}
+  collisionColliders:
+  - {fileID: 401785755890320495}
+  - {fileID: 7871139758623147374}
+  - {fileID: 2375449204402943658}
+  blockingLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  passThroughDamageReceivers: 1
+  ignoredColliders: []
+  skinWidth: 0.005
+  contactReleaseMargin: 0.01
+  enableSurfaceSliding: 1
+  maximumSlideIterations: 3
+  maximumLinearStep: 0.02
+  maximumAngularStep: 5
+  maximumSubsteps: 12
+  enableRotationBlocking: 1
+  enablePenetrationRecovery: 1
+  maximumRecoveryDistancePerFrame: 0.05
+  maximumRecoveryIterations: 4
+  rotationBinarySearchIterations: 6
+  debugDraw: 0
+--- !u!114 &9133246745397422955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08b95ca3afc42f4c9ae0e3fede0c139, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeaponClashResponse
+  enableClashResponse: 1
+  minimumApproachSpeed: 0.35
+  responseStrength: 0.28
+  maximumReactionSpeed: 1.2
+  contactRearmDelay: 0.12
+  returnSpring: 90
+  returnDamping: 18
+  maximumPoseOffset: 0.06
+  maximumStoredReactionSpeed: 2
+  applyImpulseToDroppedWeapon: 1
+--- !u!114 &635837701734478225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4078a700067c9cf45839bb6c8ca943c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuGrabInteractable
   m_InteractionManager: {fileID: 0}
   m_Colliders:
   - {fileID: 401785755890320495}
@@ -576,7 +730,7 @@ MonoBehaviour:
   m_AutoFindParentInteractableInHierarchy: 0
   m_ParentInteractableObject: {fileID: 0}
   m_AttachTransform: {fileID: 5519495128429359782}
-  m_SecondaryAttachTransform: {fileID: 0}
+  m_SecondaryAttachTransform: {fileID: 2212187250316978492}
   m_UseDynamicAttach: 0
   m_MatchAttachPosition: 1
   m_MatchAttachRotation: 1
@@ -623,9 +777,7 @@ MonoBehaviour:
   m_ForceGravityOnDetach: 0
   m_UnparentTransformOnGrab: 1
   m_RetainTransformParent: 1
-  m_StartingSingleGrabTransformers:
-  - {fileID: 2305662900204239681}
-  - {fileID: 6914502618863558243}
+  m_StartingSingleGrabTransformers: []
   m_StartingMultipleGrabTransformers: []
   m_AddDefaultGrabTransformers: 0
   m_FarAttachMode: 0
@@ -633,128 +785,7 @@ MonoBehaviour:
   m_LimitAngularVelocity: 0
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
---- !u!114 &3466646335344453363
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6315013812926185218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fbc1b2b335d34a0ca1571f0000000010, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KogetsuBladeDamage
-  bladeBase: {fileID: 1858633268682023489}
-  bladeTip: {fileID: 5647846500943551519}
-  baseDamage: 10
-  minimumSwingSpeed: 1
-  sweepRadius: 0.035
-  maximumSampleSpacing: 0.07
-  maximumSampleCount: 96
-  swingResetDelay: 0.15
-  damageLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  logDamageHits: 0
---- !u!114 &5157625310415930888
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6315013812926185218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fbc1b2b335d34a0ca1571f0000000007, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeapon
-  grabInteractable: {fileID: 7446298933608751708}
-  gripAttachTransform: {fileID: 5519495128429359782}
-  collisionTransformer: {fileID: 6914502618863558243}
-  bladeDamage: {fileID: 3466646335344453363}
-  extensionVisual: {fileID: 1391379293729636214}
---- !u!114 &2305662900204239681
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6315013812926185218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0a1302d0d134fa8a2a5b3bf4aec3c20, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Transformers.XRGeneralGrabTransformer
-  m_PermittedDisplacementAxes: -1
-  m_ConstrainedAxisDisplacementMode: 1
-  m_TwoHandedRotationMode: 1
-  m_AllowOneHandedScaling: 1
-  m_AllowTwoHandedScaling: 0
-  m_OneHandedScaleSpeed: 0.5
-  m_ThresholdMoveRatioForScale: 0.05
-  m_ClampScaling: 1
-  m_MinimumScaleRatio: 0.25
-  m_MaximumScaleRatio: 2
-  m_ScaleMultiplier: 0.25
---- !u!114 &6914502618863558243
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6315013812926185218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ce8679c18c0f39439db5c33abefa7d7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KogetsuCollisionGrabTransformer
-  grabInteractable: {fileID: 7446298933608751708}
-  weaponBody: {fileID: 4890869657190102300}
-  collisionColliders:
-  - {fileID: 401785755890320495}
-  - {fileID: 7871139758623147374}
-  - {fileID: 2375449204402943658}
-  blockingLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  passThroughDamageReceivers: 1
-  ignoredColliders: []
-  skinWidth: 0.005
-  contactReleaseMargin: 0.01
-  enableSurfaceSliding: 1
-  maximumSlideIterations: 3
-  maximumLinearStep: 0.02
-  maximumAngularStep: 5
-  maximumSubsteps: 12
-  enableRotationBlocking: 1
-  enablePenetrationRecovery: 1
-  maximumRecoveryDistancePerFrame: 0.05
-  maximumRecoveryIterations: 4
-  rotationBinarySearchIterations: 6
-  debugDraw: 0
---- !u!114 &9133246745397422955
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6315013812926185218}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b08b95ca3afc42f4c9ae0e3fede0c139, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KogetsuWeaponClashResponse
-  enableClashResponse: 1
-  minimumApproachSpeed: 0.35
-  responseStrength: 0.28
-  maximumReactionSpeed: 1.2
-  contactRearmDelay: 0.12
-  returnSpring: 90
-  returnDamping: 18
-  maximumPoseOffset: 0.06
-  maximumStoredReactionSpeed: 2
-  applyImpulseToDroppedWeapon: 1
+  scabbardAttachTransform: {fileID: 0}
 --- !u!1 &7878670062076490813
 GameObject:
   m_ObjectHideFlags: 0

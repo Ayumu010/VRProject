@@ -95,13 +95,13 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
         TriggerControl control,
         bool pressed)
     {
-        // スティック押し込みで旋空の発動待機を開始する。
-        if (control != TriggerControl.ThumbstickPress || !pressed)
+        // 弧月を保持中にトリガーを押したら旋空の発動待機を開始する。
+        if (control != TriggerControl.Trigger || !pressed)
             return;
 
         TryArm();
     }
-    
+
     protected override void OnTick(float deltaTime)
     {
         switch (runtimeState)

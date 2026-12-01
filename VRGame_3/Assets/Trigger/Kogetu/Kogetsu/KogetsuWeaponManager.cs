@@ -266,6 +266,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             playerRoot,
             scabbardInstance.transform);
 
+
+
         // --------------------------------------------------
         // Socket初期化
         // --------------------------------------------------
@@ -273,16 +275,17 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         Transform socketAttach =
             socket.SocketAttachTransform;
 
-        Transform gripAttach =
-            weapon.GripAttachTransform;
+        // 鞘への収納専用Attachを取得する。
+        Transform scabbardAttach =
+            weapon.ScabbardAttachTransform;
 
         socket.Initialize(weapon);
 
         if (socketAttach == null ||
-            gripAttach == null)
+            scabbardAttach == null)
         {
             Debug.LogError(
-                "Kogetsu: GripAttach or SocketAttach is missing.",
+                "Kogetsu: ScabbardAttach or SocketAttach is missing.",
                 swordInstance);
 
             DestroyWeaponSet(set);
@@ -293,13 +296,15 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         // 初期位置合わせ
         // --------------------------------------------------
 
+        // ScabbardAttachをSocketAttachに一致させる。
+        // GripAttachはこの計算には使用しない。
         Quaternion rootRotation =
             socketAttach.rotation *
-            Quaternion.Inverse(gripAttach.localRotation);
+            Quaternion.Inverse(scabbardAttach.localRotation);
 
         Vector3 scaledLocalAttach =
             Vector3.Scale(
-                gripAttach.localPosition,
+                scabbardAttach.localPosition,
                 swordInstance.transform.lossyScale);
 
         Vector3 rootPosition =

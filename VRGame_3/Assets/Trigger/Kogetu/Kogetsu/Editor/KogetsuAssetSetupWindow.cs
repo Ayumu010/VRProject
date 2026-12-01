@@ -135,8 +135,15 @@ public sealed class KogetsuAssetSetupWindow : EditorWindow
             Transform visuals = CreateChild(root.transform, "VisualRoot");
             AddModelChild(visuals, swordModel, "SwordModel");
 
-            Transform gripAttach = CreateChild(root.transform, "GripAttach");
-            Transform bladeBase = CreateChild(root.transform, "BladeBase");
+            Transform gripAttach =
+                CreateChild(root.transform, "GripAttach");
+
+            // 鞘に収納するとき専用のAttach。
+            Transform scabbardAttach =
+                CreateChild(root.transform, "ScabbardAttach");
+
+            Transform bladeBase =
+                CreateChild(root.transform, "BladeBase");
             bladeBase.localPosition = new Vector3(0f, 0f, 0.16f);
             Transform bladeTip = CreateChild(root.transform, "BladeTip");
             bladeTip.localPosition = new Vector3(0f, 0f, 0.95f);
@@ -246,7 +253,13 @@ public sealed class KogetsuAssetSetupWindow : EditorWindow
             KogetsuCollisionGrabTransformer collisionTransformer =
                 root.AddComponent<KogetsuCollisionGrabTransformer>();
 
-            XRGrabInteractable grab = root.AddComponent<XRGrabInteractable>();
+            KogetsuGrabInteractable grab =
+                root.AddComponent<KogetsuGrabInteractable>();
+
+            SetObjectReference(
+                grab,
+                "scabbardAttachTransform",
+                scabbardAttach);
             grab.selectMode = InteractableSelectMode.Single;
             grab.movementType = XRBaseInteractable.MovementType.Kinematic;
             grab.trackPosition = true;

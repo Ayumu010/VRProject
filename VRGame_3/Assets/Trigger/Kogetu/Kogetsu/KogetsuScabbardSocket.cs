@@ -126,18 +126,28 @@ public sealed class KogetsuScabbardSocket : MonoBehaviour
             return;
         }
 
-        Transform gripAttach = weapon.GripAttachTransform;
-        if (gripAttach == null || socketAttachTransform == null)
+        // 納刀判定はScabbardAttachを使用する。
+        Transform scabbardAttach =
+            weapon.ScabbardAttachTransform;
+
+        if (scabbardAttach == null ||
+            socketAttachTransform == null)
         {
             socketInteractor.socketActive = false;
             return;
         }
 
-        float distance = Vector3.Distance(gripAttach.position, socketAttachTransform.position);
-        float angle = Quaternion.Angle(gripAttach.rotation, socketAttachTransform.rotation);
+        float distance =
+            Vector3.Distance(
+                scabbardAttach.position,
+                socketAttachTransform.position);
+
+        float angle =
+            Quaternion.Angle(
+                scabbardAttach.rotation,
+                socketAttachTransform.rotation);
 
         // 距離と姿勢の両方が合った場合だけSocketを有効にする。
-        // 近くを通過しただけでは納刀しない。
         socketInteractor.socketActive =
             distance <= maximumAttachDistance &&
             angle <= maximumAttachAngle;

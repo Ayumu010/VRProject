@@ -2203,7 +2203,7 @@ MonoBehaviour:
         m_SingletonActionBindings: []
         m_Flags: 0
         m_Priority: 0
-      m_Reference: {fileID: 3766074500335321900, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+      m_Reference: {fileID: 6946604686552525648, guid: 15cac02771ae401418b218e7cb827670, type: 3}
     triggerValue:
       m_UseReference: 1
       m_Action:
@@ -2281,7 +2281,7 @@ MonoBehaviour:
         m_SingletonActionBindings: []
         m_Flags: 0
         m_Priority: 0
-      m_Reference: {fileID: 162063729983929184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+      m_Reference: {fileID: -6477096695134078063, guid: 15cac02771ae401418b218e7cb827670, type: 3}
   subActions:
     trigger:
       m_UseReference: 1
@@ -2334,7 +2334,7 @@ MonoBehaviour:
         m_SingletonActionBindings: []
         m_Flags: 0
         m_Priority: 0
-      m_Reference: {fileID: 3116105464564526681, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+      m_Reference: {fileID: 7312496546944570184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
     triggerValue:
       m_UseReference: 1
       m_Action:
