@@ -1,10 +1,8 @@
 
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
-[DefaultExecutionOrder(-1000)]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TriggerSlotManager))]
 public sealed class GrasshopperJumpController : MonoBehaviour
@@ -13,34 +11,42 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     [SerializeField]
     private JumpProvider jumpProvider;
 
-    [Header("Directional Air Jump")]
-    [Tooltip("JumpProviderと同じJump Input Actionを指定する")]
-    [SerializeField]
-    private InputActionReference jumpInput;
-
-    [Tooltip("既存のDynamicMoveProvider")]
+    [Header("Movement Provider")]
     [SerializeField]
     private DynamicMoveProvider moveProvider;
 
-    [Tooltip("新しく追加する水平方向移動Provider")]
+    [Header("Player")]
     [SerializeField]
-    private GrasshopperAirJumpMovementProvider airJumpMovementProvider;
+    private CharacterController characterController;
 
-    [Tooltip("方向入力として認識する最低スティック入力値")]
-    [SerializeField, Range(0f, 1f)]
-    private float minimumDirectionalInputMagnitude = 0.15f;
+    [Header("Jump Effect")]
+    [SerializeField]
+    private GameObject jumpEffectPrefab;
+
+    [SerializeField]
+    private float footEffectHeightOffset = 0.02f;
+
+    [Header("Input Router")]
+    [SerializeField]
+    private TriggerInputRouter inputRouter;
+
+    private TriggerSlotManager slotManager;
 
     private bool mainGrasshopperSelected;
     private bool subGrasshopperSelected;
 
     private bool originalUnlimitedInAirJumps;
-    private bool hasCapturedOriginalSetting;
+    private bool hasCapturedOriginalJumpSetting;
 
-    private bool hasLoggedMissingProvider;
-    private bool hasLoggedDirectionalSetupError;
+    private float originalInAirControlModifier;
+    private bool hasCapturedOriginalMoveSetting;
 
-    // Updateで判定し、LateUpdateで方向を取得するためのフラグ。
-    private bool pendingDirectionalAirJump;
+    private bool hasLoggedMissingJumpProvider;
+    private bool hasLoggedMissingMoveProvider;
+    private bool hasLoggedMissingEffectPrefab;
+    private bool hasLoggedMissingCharacterController;
+
+    private const float GrasshopperInAirControlModifier = 1f;
 
     /// <summary>
     /// いずれかの手でGrasshopperが選択されているか。
@@ -49,23 +55,76 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         isActiveAndEnabled &&
         (mainGrasshopperSelected || subGrasshopperSelected);
 
+    // ==================================================
+    // Initialization
+    // ==================================================
+
     private void Awake()
     {
-        TryInitialize();
+        ResolveReferences();
     }
 
     private void OnEnable()
     {
-        ApplyJumpAvailability();
+        ResolveReferences();
+
+        if (inputRouter != null)
+        {
+            inputRouter.DigitalInputForwarded +=
+                HandleDigitalInput;
+        }
+
+        ApplyProviderSettings();
     }
 
-    /// <summary>
-    /// 各手のGrasshopper選択状態を更新する。
-    /// </summary>
+    private void ResolveReferences()
+    {
+        if (slotManager == null)
+        {
+            slotManager =
+                GetComponent<TriggerSlotManager>();
+        }
+
+        if (inputRouter == null)
+        {
+            inputRouter =
+                GetComponent<TriggerInputRouter>();
+        }
+
+        CaptureOriginalSettings();
+    }
+
+    private void CaptureOriginalSettings()
+    {
+        if (jumpProvider != null &&
+            !hasCapturedOriginalJumpSetting)
+        {
+            originalUnlimitedInAirJumps =
+                jumpProvider.unlimitedInAirJumps;
+
+            hasCapturedOriginalJumpSetting = true;
+        }
+
+        if (moveProvider != null &&
+            !hasCapturedOriginalMoveSetting)
+        {
+            originalInAirControlModifier =
+                moveProvider.inAirControlModifier;
+
+            hasCapturedOriginalMoveSetting = true;
+        }
+    }
+
+    // ==================================================
+    // Grasshopper Selection
+    // ==================================================
+
     public void SetGrasshopperSelected(
         TriggerSide side,
         bool selected)
     {
+        ResolveReferences();
+
         bool wasActive = IsGrasshopperActive;
 
         switch (side)
@@ -88,222 +147,227 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
         bool isActive = IsGrasshopperActive;
 
-        // Grasshopperが有効になった瞬間、
-        // 押されっぱなしの右手Primary入力を解除する。
         if (!wasActive && isActive)
         {
             ReleaseMainPrimaryInput();
         }
 
-        ApplyJumpAvailability();
+        ApplyProviderSettings();
     }
 
-    /// <summary>
-    /// JumpProviderの元の設定を保存する。
-    /// </summary>
-    private bool TryInitialize()
-    {
-        if (hasCapturedOriginalSetting)
-            return jumpProvider != null;
+    // ==================================================
+    // Provider Settings
+    // ==================================================
 
-        if (jumpProvider == null)
+    private void ApplyProviderSettings()
+    {
+        CaptureOriginalSettings();
+
+        if (jumpProvider != null &&
+            hasCapturedOriginalJumpSetting)
         {
-            if (!hasLoggedMissingProvider)
+            jumpProvider.unlimitedInAirJumps =
+                originalUnlimitedInAirJumps ||
+                IsGrasshopperActive;
+        }
+        else if (!hasLoggedMissingJumpProvider)
+        {
+            Debug.LogError(
+                "GrasshopperJumpController: " +
+                "Jump Provider is not assigned.",
+                this
+            );
+
+            hasLoggedMissingJumpProvider = true;
+        }
+
+        if (moveProvider != null &&
+            hasCapturedOriginalMoveSetting)
+        {
+            moveProvider.inAirControlModifier =
+                IsGrasshopperActive
+                    ? GrasshopperInAirControlModifier
+                    : originalInAirControlModifier;
+        }
+        else if (!hasLoggedMissingMoveProvider)
+        {
+            Debug.LogError(
+                "GrasshopperJumpController: " +
+                "Dynamic Move Provider is not assigned.",
+                this
+            );
+
+            hasLoggedMissingMoveProvider = true;
+        }
+    }
+
+    private void RestoreOriginalSettings()
+    {
+        if (jumpProvider != null &&
+            hasCapturedOriginalJumpSetting)
+        {
+            jumpProvider.unlimitedInAirJumps =
+                originalUnlimitedInAirJumps;
+        }
+
+        if (moveProvider != null &&
+            hasCapturedOriginalMoveSetting)
+        {
+            moveProvider.inAirControlModifier =
+                originalInAirControlModifier;
+        }
+    }
+
+    // ==================================================
+    // Jump Input
+    // ==================================================
+
+    private void HandleDigitalInput(
+        TriggerSide side,
+        TriggerControl control,
+        bool pressed)
+    {
+        // ジャンプ入力は右手Primary（Aボタン）のみを対象にする。
+        if (side != TriggerSide.Main ||
+            control != TriggerControl.Primary ||
+            !pressed)
+        {
+            return;
+        }
+
+        if (!IsGrasshopperActive)
+            return;
+
+        if (jumpProvider == null ||
+            !jumpProvider.isActiveAndEnabled)
+        {
+            return;
+        }
+
+        // JumpProvider側でジャンプできない入力では
+        // エフェクトも生成しない。
+        if (!jumpProvider.CanJump())
+            return;
+
+        SpawnJumpEffectAtFeet();
+    }
+
+    // ==================================================
+    // Jump Effect
+    // ==================================================
+
+    private void SpawnJumpEffectAtFeet()
+    {
+        if (jumpEffectPrefab == null)
+        {
+            if (!hasLoggedMissingEffectPrefab)
             {
                 Debug.LogError(
                     "GrasshopperJumpController: " +
-                    "Jump Provider is not assigned.",
+                    "Jump Effect Prefab is not assigned.",
                     this
                 );
 
-                hasLoggedMissingProvider = true;
+                hasLoggedMissingEffectPrefab = true;
             }
 
-            return false;
+            return;
         }
 
-        originalUnlimitedInAirJumps =
-            jumpProvider.unlimitedInAirJumps;
+        if (characterController == null ||
+            !characterController.enabled)
+        {
+            if (!hasLoggedMissingCharacterController)
+            {
+                Debug.LogError(
+                    "GrasshopperJumpController: " +
+                    "Character Controller is missing or disabled.",
+                    this
+                );
 
-        hasCapturedOriginalSetting = true;
+                hasLoggedMissingCharacterController = true;
+            }
 
-        return true;
-    }
-
-    /// <summary>
-    /// Grasshopperの選択状態に応じて空中ジャンプを切り替える。
-    /// </summary>
-    private void ApplyJumpAvailability()
-    {
-        if (!TryInitialize())
             return;
+        }
 
-        jumpProvider.unlimitedInAirJumps =
-            originalUnlimitedInAirJumps ||
-            IsGrasshopperActive;
+        Bounds bounds = characterController.bounds;
+
+        Vector3 effectPosition = new Vector3(
+            bounds.center.x,
+            bounds.min.y + footEffectHeightOffset,
+            bounds.center.z
+        );
+
+        GameObject effectInstance = Instantiate(
+            jumpEffectPrefab,
+            effectPosition,
+            characterController.transform.rotation
+        );
+
+        GrasshopperEffectPlayback playback =
+            effectInstance.GetComponent<GrasshopperEffectPlayback>();
+
+        if (playback == null)
+        {
+            Debug.LogError(
+                "GrasshopperJumpController: " +
+                "GrasshopperEffectPlayback is missing from Jump Effect Prefab.",
+                effectInstance
+            );
+
+            Destroy(effectInstance);
+            return;
+        }
+
+        playback.PlayImmediateAndDestroy();
     }
 
-    /// <summary>
-    /// Aボタンを押したままGrasshopperを選択した場合に備え、
-    /// Main側のPrimary入力を解除する。
-    /// </summary>
+    // ==================================================
+    // Input Release
+    // ==================================================
+
     private void ReleaseMainPrimaryInput()
     {
-        TriggerSlotManager manager =
-            GetComponent<TriggerSlotManager>();
+        if (slotManager == null)
+        {
+            slotManager =
+                GetComponent<TriggerSlotManager>();
+        }
 
-        if (manager == null)
+        if (slotManager == null)
             return;
 
-        manager.SendInput(
+        slotManager.SendInput(
             TriggerSide.Main,
             TriggerControl.Primary,
             false
         );
     }
 
-    /// <summary>
-    /// Jump入力と空中状態を確認する。
-    ///
-    /// このクラスはDefaultExecutionOrderでXRI Providerより先に実行する。
-    /// そのため、ジャンプ処理や重力更新で状態が変わる前の
-    /// grounded状態を確認できる。
-    /// </summary>
-    private void Update()
-    {
-        pendingDirectionalAirJump = false;
-
-        if (!IsGrasshopperActive)
-            return;
-
-        if (!TryValidateDirectionalReferences())
-            return;
-
-        InputAction action = jumpInput.action;
-
-        if (!action.enabled || !action.WasPressedThisFrame())
-            return;
-
-        if (jumpProvider.gravityProvider == null)
-        {
-            LogDirectionalSetupError(
-                "JumpProvider has no GravityProvider."
-            );
-
-            return;
-        }
-
-        var gravity = jumpProvider.gravityProvider;
-
-        // 地上ジャンプには水平方向の追加速度を付与しない。
-        if (gravity.isGrounded)
-            return;
-
-        // JumpProvider側でもジャンプ可能な状態か確認する。
-        if (!jumpProvider.CanJump())
-            return;
-
-        pendingDirectionalAirJump = true;
-    }
-
-    /// <summary>
-    /// DynamicMoveProviderの更新後に方向入力を取得する。
-    /// </summary>
-    private void LateUpdate()
-    {
-        if (!pendingDirectionalAirJump)
-            return;
-
-        pendingDirectionalAirJump = false;
-
-        if (!IsGrasshopperActive)
-            return;
-
-        if (!TryValidateDirectionalReferences())
-            return;
-
-        if (jumpProvider.gravityProvider == null)
-            return;
-
-        float inputMagnitude =
-            Mathf.Clamp01(moveProvider.DesiredMoveInputMagnitude);
-
-        // スティック入力が小さい場合は水平方向に加速しない。
-        if (inputMagnitude < minimumDirectionalInputMagnitude)
-            return;
-
-        Vector3 inputDirection =
-            moveProvider.DesiredMoveWorld;
-
-        if (inputDirection.sqrMagnitude <= 0.0001f)
-            return;
-
-        airJumpMovementProvider.ApplyDirectionalJump(
-            inputDirection,
-            inputMagnitude,
-            jumpProvider.gravityProvider.GetCurrentUp()
-        );
-    }
-
-    private bool TryValidateDirectionalReferences()
-    {
-        if (jumpProvider != null &&
-            jumpInput != null &&
-            jumpInput.action != null &&
-            moveProvider != null &&
-            airJumpMovementProvider != null)
-        {
-            return true;
-        }
-
-        LogDirectionalSetupError(
-            "Directional air jump references are missing. " +
-            "Assign Jump Input, Move Provider, and " +
-            "Air Jump Movement Provider."
-        );
-
-        return false;
-    }
-
-    private void LogDirectionalSetupError(string message)
-    {
-        if (hasLoggedDirectionalSetupError)
-            return;
-
-        Debug.LogError(
-            $"GrasshopperJumpController: {message}",
-            this
-        );
-
-        hasLoggedDirectionalSetupError = true;
-    }
+    // ==================================================
+    // Lifecycle
+    // ==================================================
 
     private void OnDisable()
     {
-        pendingDirectionalAirJump = false;
-        RestoreOriginalJumpSetting();
+        if (inputRouter != null)
+        {
+            inputRouter.DigitalInputForwarded -=
+                HandleDigitalInput;
+        }
+
+        RestoreOriginalSettings();
     }
 
     private void OnDestroy()
     {
-        RestoreOriginalJumpSetting();
-    }
-
-    private void RestoreOriginalJumpSetting()
-    {
-        if (!hasCapturedOriginalSetting ||
-            jumpProvider == null)
+        if (inputRouter != null)
         {
-            return;
+            inputRouter.DigitalInputForwarded -=
+                HandleDigitalInput;
         }
 
-        jumpProvider.unlimitedInAirJumps =
-            originalUnlimitedInAirJumps;
-    }
-
-    private void OnValidate()
-    {
-        minimumDirectionalInputMagnitude =
-            Mathf.Clamp01(minimumDirectionalInputMagnitude);
+        RestoreOriginalSettings();
     }
 }
