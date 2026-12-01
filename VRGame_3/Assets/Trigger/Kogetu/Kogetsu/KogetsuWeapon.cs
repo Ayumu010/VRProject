@@ -1,23 +1,22 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
-using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody))]
-[RequireComponent(typeof(XRGrabInteractable))]
+[RequireComponent(typeof(KogetsuGrabInteractable))]
 public sealed class KogetsuWeapon : MonoBehaviour
 {
     [Header("XR Grab")]
     [SerializeField]
-    private XRGrabInteractable grabInteractable;
+    private KogetsuGrabInteractable grabInteractable;
 
     [SerializeField]
     private Transform gripAttachTransform;
 
     [SerializeField]
     private KogetsuCollisionGrabTransformer collisionTransformer;
-    
+
     [Header("Attack")]
     [SerializeField]
     private KogetsuBladeDamage bladeDamage;
@@ -33,15 +32,40 @@ public sealed class KogetsuWeapon : MonoBehaviour
     public KogetsuWeaponState State => state;
     public TriggerSide SourceSide => sourceSide;
     public TriggerSide? CurrentHolderSide => currentHolderSide;
-    public bool IsHeld => state == KogetsuWeaponState.HeldLeft || state == KogetsuWeaponState.HeldRight;
-    public bool CanSheathe => state == KogetsuWeaponState.Dropped || state == KogetsuWeaponState.Sheathed;
+
+    public bool IsHeld =>
+        state == KogetsuWeaponState.HeldLeft ||
+        state == KogetsuWeaponState.HeldRight;
+
+    public bool CanSheathe =>
+        state == KogetsuWeaponState.Dropped ||
+        state == KogetsuWeaponState.Sheathed;
+
+    /// <summary>
+    /// 手で持つためのAttach位置。
+    /// </summary>
     public Transform GripAttachTransform =>
-        grabInteractable != null && grabInteractable.attachTransform != null
+        grabInteractable != null &&
+        grabInteractable.attachTransform != null
             ? grabInteractable.attachTransform
             : gripAttachTransform;
-    public XRGrabInteractable GrabInteractable => grabInteractable;
+
+    /// <summary>
+    /// 鞘に収納するためのAttach位置。
+    /// GripAttachとは独立している。
+    /// </summary>
+    public Transform ScabbardAttachTransform =>
+        grabInteractable != null
+            ? grabInteractable.ScabbardAttachTransform
+            : null;
+
+    public KogetsuGrabInteractable GrabInteractable =>
+        grabInteractable;
+
     public Rigidbody Rigidbody { get; private set; }
-    public KogetsuCollisionGrabTransformer CollisionTransformer => collisionTransformer;
+
+    public KogetsuCollisionGrabTransformer CollisionTransformer =>
+        collisionTransformer;
 
     private void Awake()
     {
@@ -66,17 +90,25 @@ public sealed class KogetsuWeapon : MonoBehaviour
         }
     }
 
-    public bool Initialize(KogetsuWeaponManager manager, TriggerSide registeredSide)
+    public bool Initialize(
+        KogetsuWeaponManager manager,
+        TriggerSide registeredSide)
     {
         CacheComponents();
 
-        if (manager == null || grabInteractable == null || gripAttachTransform == null ||
-            Rigidbody == null || collisionTransformer == null)
+        if (manager == null ||
+            grabInteractable == null ||
+            gripAttachTransform == null ||
+            ScabbardAttachTransform == null ||
+            Rigidbody == null ||
+            collisionTransformer == null)
         {
             Debug.LogError(
-                "KogetsuWeapon: Manager, Rigidbody, XRGrabInteractable, GripAttach, or KogetsuCollisionGrabTransformer is missing.",
-                this); return false;
+                "KogetsuWeapon: Manager, Rigidbody, KogetsuGrabInteractable, " +
+                "GripAttach, ScabbardAttach, or KogetsuCollisionGrabTransformer is missing.",
+                this);
 
+            return false;
         }
 
         weaponManager = manager;
@@ -84,8 +116,11 @@ public sealed class KogetsuWeapon : MonoBehaviour
         currentHolderSide = null;
 
         // 弧月は同時に片手だけで保持する。
-        grabInteractable.selectMode = InteractableSelectMode.Single;
+        grabInteractable.selectMode = UnityEngine.XR.Interaction.Toolkit.Interactables.InteractableSelectMode.Single;
+
+        // 手で持つときはGripAttachを使う。
         grabInteractable.attachTransform = gripAttachTransform;
+
         grabInteractable.throwOnDetach = true;
 
         state = KogetsuWeaponState.Dropped;
@@ -101,7 +136,9 @@ public sealed class KogetsuWeapon : MonoBehaviour
 
     public bool CanDealDamageNow()
     {
-        return weaponManager != null && currentHolderSide.HasValue && weaponManager.CanDealDamage(this);
+        return weaponManager != null &&
+               currentHolderSide.HasValue &&
+               weaponManager.CanDealDamage(this);
     }
 
     public void IgnoreCollisionsWith(
@@ -113,7 +150,6 @@ public sealed class KogetsuWeapon : MonoBehaviour
 
         if (playerRoot == null)
             return;
-
 
         Collider[] weaponColliders =
             GetComponentsInChildren<Collider>(true);
@@ -142,7 +178,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
                     weaponCollider == playerCollider)
                     continue;
 
-                // 鞘側のColliderは衝突無視の対象から除外する
+                // 鞘側のColliderは衝突無視の対象から除外する。
                 if (excludedRoot != null &&
                     (playerCollider.transform == excludedRoot ||
                      playerCollider.transform.IsChildOf(excludedRoot)))
@@ -163,14 +199,12 @@ public sealed class KogetsuWeapon : MonoBehaviour
         if (collisionTransformer != null)
             collisionTransformer.ResetCollisionState();
 
-
         currentHolderSide = null;
         state = KogetsuWeaponState.Dropped;
 
         if (Rigidbody != null)
         {
-            // Transform配置後の初期PoseをPhysics側にも明示して、
-            // Physics.autoSyncTransforms の設定に依存しないようにする。
+            // Transform配置後の初期PoseをPhysics側にも明示する。
             Rigidbody.position = transform.position;
             Rigidbody.rotation = transform.rotation;
             Rigidbody.linearVelocity = Vector3.zero;
@@ -216,7 +250,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
     private void CacheComponents()
     {
         if (grabInteractable == null)
-            grabInteractable = GetComponent<XRGrabInteractable>();
+            grabInteractable = GetComponent<KogetsuGrabInteractable>();
 
         if (Rigidbody == null)
             Rigidbody = GetComponent<Rigidbody>();
@@ -225,11 +259,12 @@ public sealed class KogetsuWeapon : MonoBehaviour
             bladeDamage = GetComponent<KogetsuBladeDamage>();
 
         if (extensionVisual == null)
-            extensionVisual = GetComponentInChildren<KogetsuBladeExtensionVisual>(true);
+            extensionVisual =
+                GetComponentInChildren<KogetsuBladeExtensionVisual>(true);
 
         if (collisionTransformer == null)
-            collisionTransformer = GetComponent<KogetsuCollisionGrabTransformer>();
-
+            collisionTransformer =
+                GetComponent<KogetsuCollisionGrabTransformer>();
     }
 
     private void OnSelectEntered(SelectEnterEventArgs args)
@@ -245,8 +280,10 @@ public sealed class KogetsuWeapon : MonoBehaviour
                 collisionTransformer.ResetCollisionState();
 
             state = KogetsuWeaponState.Sheathed;
+
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(this, null);
+                weaponManager.NotifyWeaponHolderChanged(null);
+
             CancelSenkuImmediately();
             return;
         }
@@ -278,7 +315,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
         }
 
         if (weaponManager != null)
-            weaponManager.NotifyWeaponHolderChanged(this, currentHolderSide);
+            weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
     }
 
     private void OnSelectExited(SelectExitEventArgs args)
@@ -300,11 +337,13 @@ public sealed class KogetsuWeapon : MonoBehaviour
             // Socket解除と手による再取得のイベント順序に依存しないよう、
             // 現在の保持手情報をそのままManagerへ通知する。
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(this, currentHolderSide);
+                weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
+
             return;
         }
 
         TriggerSide? exitingSide = null;
+
         if (args.interactorObject is XRBaseInteractor baseInteractor)
         {
             if (baseInteractor.handedness == InteractorHandedness.Left)
@@ -322,16 +361,13 @@ public sealed class KogetsuWeapon : MonoBehaviour
                 collisionTransformer.ResetCollisionState();
 
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(this, null);
+                weaponManager.NotifyWeaponHolderChanged(null);
         }
-
     }
-
 
     private void OnDestroy()
     {
         if (weaponManager != null)
             weaponManager.NotifyWeaponDestroyed(this);
     }
-
 }

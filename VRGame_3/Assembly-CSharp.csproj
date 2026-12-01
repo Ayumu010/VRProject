@@ -105,6 +105,7 @@
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuBladeDamage.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuBladeExtensionVisual.cs" />
     <Compile Include="Assets\Scripts\AnimateOnInput.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\KogetsuGrabInteractable.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerDefinition.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatHandMenu.cs" />
     <Compile Include="Assets\Player\Animation\VRStrafeAnimationController.cs" />
@@ -120,6 +121,7 @@
     <Compile Include="Assets\Scripts\IKTargetFollowVRRig.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\Callout.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldController.cs" />
+    <Compile Include="Assets\Trigger\Grasshopper\GrasshopperEffectPlayback.cs" />
     <Compile Include="Assets\Kevin Iglesias\Human Animations\Scripts\SpineProxy.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\CalloutGazeController.cs" />
     <Compile Include="Assets\Trigger\CubeController\CubeController.cs" />
