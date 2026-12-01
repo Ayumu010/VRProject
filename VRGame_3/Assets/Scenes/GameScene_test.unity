@@ -906,6 +906,59 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 852728180}
   m_CullTransparentMesh: 1
+--- !u!1 &945095415
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 945095416}
+  - component: {fileID: 945095417}
+  m_Layer: 2
+  m_Name: GrasshopperDirectionalJump
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &945095416
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945095415}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5338641365495254221}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &945095417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 945095415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d96923cb460e4684fb57354fca689, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrasshopperDirectionalJumpMovement
+  m_Mediator: {fileID: 6564149796258996560}
+  m_TransformationPriority: 0
+  moveProvider: {fileID: 3700690712463620563}
+  gravityProvider: {fileID: 6229039248771427863}
+  inputDeadZone: 0.2
+  launchSpeed: 6
+  acceleration: 30
+  accelerationDuration: 0.18
+  deceleration: 10
 --- !u!4 &984794060 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 780270278251679399, guid: 27024f5809f4a4347b9cd7f26a1bdf93, type: 3}
@@ -2134,10 +2187,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GrasshopperJumpController
   jumpProvider: {fileID: 7991962589005912109}
   moveProvider: {fileID: 3700690712463620563}
+  directionalMovement: {fileID: 945095417}
+  gravityProvider: {fileID: 6229039248771427863}
   characterController: {fileID: 7096276085829451762}
   jumpEffectPrefab: {fileID: 3706650145976951630, guid: b77ace1416cccb7448ca727aa60f7097, type: 3}
   footEffectHeightOffset: 0.02
+  footEffectRotationOffset: {x: 0, y: 0, z: 0}
   inputRouter: {fileID: 2118681345}
+  grasshopperJumpHeight: 1.8
+  grasshopperGravityModifier: 0.7
+  grasshopperInAirControl: 1
 --- !u!114 &2118681345
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5910,6 +5969,7 @@ Transform:
   - {fileID: 7674256530570308506}
   - {fileID: 8356447950924033755}
   - {fileID: 8785977602958944517}
+  - {fileID: 945095416}
   m_Father: {fileID: 1321491901508297250}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5462871262165742281

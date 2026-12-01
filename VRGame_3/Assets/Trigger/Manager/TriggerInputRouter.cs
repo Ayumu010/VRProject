@@ -48,8 +48,9 @@ public class TriggerInputRouter : MonoBehaviour
     /// デジタル入力が転送されたときに通知する。
     /// 引数：手、入力種類、押下状態
     /// </summary>
-    public event Action<TriggerSide, TriggerControl, bool>
+    public event System.Action<TriggerSide, TriggerControl, bool>
         DigitalInputForwarded;
+
 
     private readonly List<ActionBinding> bindings =
         new List<ActionBinding>();
@@ -168,6 +169,7 @@ public class TriggerInputRouter : MonoBehaviour
             TriggerTouchControl.Secondary
         );
     }
+
 
     private void BindDigitalAction(
         InputActionProperty property,

@@ -84,6 +84,7 @@
     <Compile Include="Assets\Trigger\Manager\TriggerSide.cs" />
     <Compile Include="Assets\Trigger\Kogetu\KogetsuCollisionGrabTransformer.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSurface.cs" />
+    <Compile Include="Assets\Trigger\Grasshopper\GrasshopperDirectionalJumpMovement.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuUI.cs" />
     <Compile Include="Assets\Player\Component\PlayerIdentity.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuTriggerBehaviour.cs" />

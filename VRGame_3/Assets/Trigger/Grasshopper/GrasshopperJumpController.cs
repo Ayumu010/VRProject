@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 [DisallowMultipleComponent]
@@ -15,6 +16,13 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     [SerializeField]
     private DynamicMoveProvider moveProvider;
 
+    [SerializeField]
+    private GrasshopperDirectionalJumpMovement directionalMovement;
+
+    [Header("Gravity Provider")]
+    [SerializeField]
+    private GravityProvider gravityProvider;
+
     [Header("Player")]
     [SerializeField]
     private CharacterController characterController;
@@ -26,32 +34,40 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     [SerializeField]
     private float footEffectHeightOffset = 0.02f;
 
+    [Tooltip("エフェクトの描画面を足裏と平行にした後の追加回転")]
+    [SerializeField]
+    private Vector3 footEffectRotationOffset = Vector3.zero;
+
     [Header("Input Router")]
     [SerializeField]
     private TriggerInputRouter inputRouter;
+
+    [Header("Grasshopper Tuning")]
+    [SerializeField, Min(0f)]
+    private float grasshopperJumpHeight = 1.8f;
+
+    [SerializeField, Min(0f)]
+    private float grasshopperGravityModifier = 0.7f;
+
+    [SerializeField, Range(0f, 1f)]
+    private float grasshopperInAirControl = 1f;
 
     private TriggerSlotManager slotManager;
 
     private bool mainGrasshopperSelected;
     private bool subGrasshopperSelected;
 
-    private bool originalUnlimitedInAirJumps;
-    private bool hasCapturedOriginalJumpSetting;
-
+    private float originalJumpHeight;
+    private float originalGravityModifier;
     private float originalInAirControlModifier;
-    private bool hasCapturedOriginalMoveSetting;
 
-    private bool hasLoggedMissingJumpProvider;
-    private bool hasLoggedMissingMoveProvider;
-    private bool hasLoggedMissingEffectPrefab;
-    private bool hasLoggedMissingCharacterController;
+    private bool originalUnlimitedInAirJumps;
 
-    private const float GrasshopperInAirControlModifier = 1f;
+    private bool hasCapturedJumpSettings;
+    private bool hasCapturedGravitySettings;
+    private bool hasCapturedMoveSettings;
 
-    /// <summary>
-    /// いずれかの手でGrasshopperが選択されているか。
-    /// </summary>
-    public bool IsGrasshopperActive =>
+    private bool IsGrasshopperActive =>
         isActiveAndEnabled &&
         (mainGrasshopperSelected || subGrasshopperSelected);
 
@@ -62,11 +78,13 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     private void Awake()
     {
         ResolveReferences();
+        CaptureOriginalSettings();
     }
 
     private void OnEnable()
     {
         ResolveReferences();
+        CaptureOriginalSettings();
 
         if (inputRouter != null)
         {
@@ -80,38 +98,42 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     private void ResolveReferences()
     {
         if (slotManager == null)
-        {
-            slotManager =
-                GetComponent<TriggerSlotManager>();
-        }
+            slotManager = GetComponent<TriggerSlotManager>();
 
         if (inputRouter == null)
-        {
-            inputRouter =
-                GetComponent<TriggerInputRouter>();
-        }
-
-        CaptureOriginalSettings();
+            inputRouter = GetComponent<TriggerInputRouter>();
     }
 
     private void CaptureOriginalSettings()
     {
         if (jumpProvider != null &&
-            !hasCapturedOriginalJumpSetting)
+            !hasCapturedJumpSettings)
         {
+            originalJumpHeight =
+                jumpProvider.jumpHeight;
+
             originalUnlimitedInAirJumps =
                 jumpProvider.unlimitedInAirJumps;
 
-            hasCapturedOriginalJumpSetting = true;
+            hasCapturedJumpSettings = true;
+        }
+
+        if (gravityProvider != null &&
+            !hasCapturedGravitySettings)
+        {
+            originalGravityModifier =
+                gravityProvider.gravityAccelerationModifier;
+
+            hasCapturedGravitySettings = true;
         }
 
         if (moveProvider != null &&
-            !hasCapturedOriginalMoveSetting)
+            !hasCapturedMoveSettings)
         {
             originalInAirControlModifier =
                 moveProvider.inAirControlModifier;
 
-            hasCapturedOriginalMoveSetting = true;
+            hasCapturedMoveSettings = true;
         }
     }
 
@@ -123,8 +145,6 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         TriggerSide side,
         bool selected)
     {
-        ResolveReferences();
-
         bool wasActive = IsGrasshopperActive;
 
         switch (side)
@@ -153,6 +173,11 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         }
 
         ApplyProviderSettings();
+
+        if (!isActive && directionalMovement != null)
+        {
+            directionalMovement.ClearMomentum();
+        }
     }
 
     // ==================================================
@@ -163,55 +188,59 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     {
         CaptureOriginalSettings();
 
+        bool active = IsGrasshopperActive;
+
         if (jumpProvider != null &&
-            hasCapturedOriginalJumpSetting)
+            hasCapturedJumpSettings)
         {
             jumpProvider.unlimitedInAirJumps =
-                originalUnlimitedInAirJumps ||
-                IsGrasshopperActive;
-        }
-        else if (!hasLoggedMissingJumpProvider)
-        {
-            Debug.LogError(
-                "GrasshopperJumpController: " +
-                "Jump Provider is not assigned.",
-                this
-            );
+                originalUnlimitedInAirJumps || active;
 
-            hasLoggedMissingJumpProvider = true;
+            jumpProvider.jumpHeight =
+                active
+                    ? grasshopperJumpHeight
+                    : originalJumpHeight;
+        }
+
+        if (gravityProvider != null &&
+            hasCapturedGravitySettings)
+        {
+            gravityProvider.gravityAccelerationModifier =
+                active
+                    ? grasshopperGravityModifier
+                    : originalGravityModifier;
         }
 
         if (moveProvider != null &&
-            hasCapturedOriginalMoveSetting)
+            hasCapturedMoveSettings)
         {
             moveProvider.inAirControlModifier =
-                IsGrasshopperActive
-                    ? GrasshopperInAirControlModifier
+                active
+                    ? grasshopperInAirControl
                     : originalInAirControlModifier;
-        }
-        else if (!hasLoggedMissingMoveProvider)
-        {
-            Debug.LogError(
-                "GrasshopperJumpController: " +
-                "Dynamic Move Provider is not assigned.",
-                this
-            );
-
-            hasLoggedMissingMoveProvider = true;
         }
     }
 
     private void RestoreOriginalSettings()
     {
         if (jumpProvider != null &&
-            hasCapturedOriginalJumpSetting)
+            hasCapturedJumpSettings)
         {
+            jumpProvider.jumpHeight = originalJumpHeight;
+
             jumpProvider.unlimitedInAirJumps =
                 originalUnlimitedInAirJumps;
         }
 
+        if (gravityProvider != null &&
+            hasCapturedGravitySettings)
+        {
+            gravityProvider.gravityAccelerationModifier =
+                originalGravityModifier;
+        }
+
         if (moveProvider != null &&
-            hasCapturedOriginalMoveSetting)
+            hasCapturedMoveSettings)
         {
             moveProvider.inAirControlModifier =
                 originalInAirControlModifier;
@@ -227,7 +256,6 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         TriggerControl control,
         bool pressed)
     {
-        // ジャンプ入力は右手Primary（Aボタン）のみを対象にする。
         if (side != TriggerSide.Main ||
             control != TriggerControl.Primary ||
             !pressed)
@@ -244,10 +272,17 @@ public sealed class GrasshopperJumpController : MonoBehaviour
             return;
         }
 
-        // JumpProvider側でジャンプできない入力では
-        // エフェクトも生成しない。
+        // JumpProvider側でジャンプできない場合は
+        // 加速とエフェクトを発生させない。
         if (!jumpProvider.CanJump())
             return;
+
+        // スティック方向があれば水平加速を発生させる。
+        // 方向入力がなければ前回の加速を解除し、垂直ジャンプにする。
+        if (directionalMovement != null)
+        {
+            directionalMovement.LaunchFromCurrentInput();
+        }
 
         SpawnJumpEffectAtFeet();
     }
@@ -259,35 +294,11 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     private void SpawnJumpEffectAtFeet()
     {
         if (jumpEffectPrefab == null)
-        {
-            if (!hasLoggedMissingEffectPrefab)
-            {
-                Debug.LogError(
-                    "GrasshopperJumpController: " +
-                    "Jump Effect Prefab is not assigned.",
-                    this
-                );
-
-                hasLoggedMissingEffectPrefab = true;
-            }
-
             return;
-        }
 
         if (characterController == null ||
             !characterController.enabled)
         {
-            if (!hasLoggedMissingCharacterController)
-            {
-                Debug.LogError(
-                    "GrasshopperJumpController: " +
-                    "Character Controller is missing or disabled.",
-                    this
-                );
-
-                hasLoggedMissingCharacterController = true;
-            }
-
             return;
         }
 
@@ -299,10 +310,36 @@ public sealed class GrasshopperJumpController : MonoBehaviour
             bounds.center.z
         );
 
+        // ローカル+Z方向を床面の法線に合わせる。
+        // EffekseerのXY描画面を水平にする。
+        Vector3 up = characterController.transform.up;
+
+        Vector3 forward =
+            Vector3.ProjectOnPlane(
+                characterController.transform.forward,
+                up
+            );
+
+        if (forward.sqrMagnitude < 0.0001f)
+        {
+            forward =
+                Vector3.ProjectOnPlane(Vector3.forward, up);
+        }
+
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.forward;
+
+        Quaternion effectRotation =
+            Quaternion.LookRotation(
+                up,
+                forward.normalized
+            ) *
+            Quaternion.Euler(footEffectRotationOffset);
+
         GameObject effectInstance = Instantiate(
             jumpEffectPrefab,
             effectPosition,
-            characterController.transform.rotation
+            effectRotation
         );
 
         GrasshopperEffectPlayback playback =
@@ -311,7 +348,6 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         if (playback == null)
         {
             Debug.LogError(
-                "GrasshopperJumpController: " +
                 "GrasshopperEffectPlayback is missing from Jump Effect Prefab.",
                 effectInstance
             );
@@ -329,12 +365,6 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
     private void ReleaseMainPrimaryInput()
     {
-        if (slotManager == null)
-        {
-            slotManager =
-                GetComponent<TriggerSlotManager>();
-        }
-
         if (slotManager == null)
             return;
 
@@ -357,6 +387,11 @@ public sealed class GrasshopperJumpController : MonoBehaviour
                 HandleDigitalInput;
         }
 
+        if (directionalMovement != null)
+        {
+            directionalMovement.ClearMomentum();
+        }
+
         RestoreOriginalSettings();
     }
 
@@ -371,3 +406,4 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         RestoreOriginalSettings();
     }
 }
+TriggerInputRouter
