@@ -29,13 +29,67 @@ public sealed class GrasshopperTriggerBehaviour : TriggerBehaviour
             $"Grasshopper Deselected : {Side}"
         );
 
+        // 選択解除時はプレビューだけをキャンセルする。
+        CancelPanelPreview();
+
         SetGrasshopperActive(false);
     }
 
     protected override void OnUnregistered()
     {
-        // 登録解除時にも必ず無効化する。
+        CancelPanelPreview();
         SetGrasshopperActive(false);
+    }
+
+    /// <summary>
+    /// Trigger入力。
+    /// 押下でプレビュー、解放で設置確定。
+    /// </summary>
+    protected override void OnInput(
+        TriggerControl control,
+        bool pressed)
+    {
+        if (control != TriggerControl.Trigger)
+            return;
+
+        GrasshopperPanelSystem panelSystem =
+            GetPanelSystem();
+
+        if (panelSystem == null)
+        {
+            if (pressed)
+            {
+                Debug.LogError(
+                    "GrasshopperTriggerBehaviour: " +
+                    "GrasshopperPanelSystem is missing.",
+                    this
+                );
+            }
+
+            return;
+        }
+
+        if (pressed)
+        {
+            panelSystem.BeginPreview(
+                Side,
+                HandAttachPoint
+            );
+        }
+        else
+        {
+            // 強制解放の場合は設置せずキャンセルする。
+            if (IsForceReleasingInput)
+            {
+                panelSystem.CancelPreview(Side);
+                return;
+            }
+
+            panelSystem.CommitPreview(
+                Side,
+                HandAttachPoint
+            );
+        }
     }
 
     private void SetGrasshopperActive(bool active)
@@ -64,5 +118,24 @@ public sealed class GrasshopperTriggerBehaviour : TriggerBehaviour
             Side,
             active
         );
+    }
+
+    private GrasshopperPanelSystem GetPanelSystem()
+    {
+        if (Manager == null)
+            return null;
+
+        return Manager.GetComponent<GrasshopperPanelSystem>();
+    }
+
+    private void CancelPanelPreview()
+    {
+        GrasshopperPanelSystem panelSystem =
+            GetPanelSystem();
+
+        if (panelSystem != null)
+        {
+            panelSystem.CancelPreview(Side);
+        }
     }
 }

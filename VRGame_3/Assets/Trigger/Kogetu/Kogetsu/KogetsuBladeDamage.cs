@@ -181,7 +181,9 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
         // ActiveになるとsenkuExtensionLengthが更新される。
         if (swingSpeed >= 0.05f)
         {
-            weaponManager.TryActivateArmedSenku(swingSpeed);
+            weaponManager.TryActivateArmedSenku(
+                weapon,
+                swingSpeed);
         }
 
         // 旋空Active中かつ、剣速が条件を満たしている間だけ

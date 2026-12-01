@@ -37,8 +37,8 @@ public sealed class KogetsuTriggerBehaviour : TriggerBehaviour
         TriggerControl control,
         bool pressed)
     {
-        // Triggerを押した瞬間だけ弧月を生成する。
-        if (control != TriggerControl.Trigger || !pressed)
+        // スティック押し込みで弧月を生成・再生成する。
+        if (control != TriggerControl.ThumbstickPress || !pressed)
             return;
 
         RequestSpawn();
@@ -95,6 +95,7 @@ public sealed class KogetsuTriggerBehaviour : TriggerBehaviour
             Manager,
             animator,
             PlayerRoot,
+            Side,
             swordPrefab,
             scabbardPrefab,
             leftWaistLocalPosition,

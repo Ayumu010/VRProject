@@ -2,7 +2,7 @@
 using UnityEngine;
 
 /// <summary>
-/// プレイヤー単位で弧月と鞘の1セットを管理する。
+/// プレイヤー単位で、左右それぞれの弧月・鞘・Socketを管理する。
 /// TriggerBehaviour の寿命とは独立しているため、スロット変更後も武器を保持できる。
 /// </summary>
 [DisallowMultipleComponent]
@@ -11,11 +11,36 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     private const string LeftAnchorName = "Kogetsu_LeftWaistAnchor";
     private const string RightAnchorName = "Kogetsu_RightWaistAnchor";
 
+    /// <summary>
+    /// 片手分の弧月セット。
+    /// Mainは右手に登録した弧月、Subは左手に登録した弧月。
+    /// </summary>
+    private sealed class WeaponSet
+    {
+        public readonly TriggerSide SourceSide;
+
+        public GameObject SwordPrefab;
+        public GameObject ScabbardPrefab;
+
+        public KogetsuWeapon Weapon;
+        public GameObject Scabbard;
+        public KogetsuScabbardSocket Socket;
+
+        public WeaponSet(TriggerSide sourceSide)
+        {
+            SourceSide = sourceSide;
+        }
+    }
+
+    private readonly WeaponSet mainSet =
+        new WeaponSet(TriggerSide.Main);
+
+    private readonly WeaponSet subSet =
+        new WeaponSet(TriggerSide.Sub);
+
     private TriggerSlotManager slotManager;
     private Animator ownerAnimator;
     private Transform playerRoot;
-    private GameObject swordPrefab;
-    private GameObject scabbardPrefab;
 
     private Vector3 leftWaistLocalPosition;
     private Vector3 leftWaistLocalEulerAngles;
@@ -26,23 +51,50 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     private Transform leftWaistAnchor;
     private Transform rightWaistAnchor;
 
-    private KogetsuWeapon currentWeapon;
-    private GameObject currentScabbard;
-    private KogetsuScabbardSocket currentSocket;
-    private TriggerSide currentSourceSide;
-    private bool hasActiveSet;
+    // 現段階では旋空の待機・Active管理は従来どおり1組。
+    // 左右別の旋空状態管理は次段階で実装する。
     private SenkuTriggerBehaviour armedSenkuBehaviour;
     private SenkuTriggerBehaviour activeSenkuBehaviour;
 
-    public KogetsuWeapon CurrentWeapon => currentWeapon;
+    private KogetsuWeapon armedSenkuWeapon;
+    private KogetsuWeapon activeSenkuWeapon;
+
+    /// <summary>
+    /// 既存コードとの互換性用。
+    /// 保持中の武器を優先し、両方保持中ならMainを返す。
+    /// 新しい処理ではGetWeapon / GetHeldWeaponを使用すること。
+    /// </summary>
+    public KogetsuWeapon CurrentWeapon
+    {
+        get
+        {
+            return GetHeldWeapon(TriggerSide.Main)
+                ?? GetHeldWeapon(TriggerSide.Sub)
+                ?? mainSet.Weapon
+                ?? subSet.Weapon;
+        }
+    }
+
     public Transform PlayerRoot => playerRoot;
-    public TriggerSide CurrentSourceSide => currentSourceSide;
-    public bool HasActiveSet => hasActiveSet && currentWeapon != null;
+
+    public TriggerSide CurrentSourceSide =>
+        CurrentWeapon != null
+            ? CurrentWeapon.SourceSide
+            : TriggerSide.Main;
+
+    public bool HasActiveSet =>
+        mainSet.Weapon != null ||
+        subSet.Weapon != null;
+
+    // ==================================================
+    // 初期設定
+    // ==================================================
 
     public void Configure(
         TriggerSlotManager manager,
         Animator animator,
         Transform skeletonRoot,
+        TriggerSide sourceSide,
         GameObject weaponPrefab,
         GameObject sheathPrefab,
         Vector3 leftPosition,
@@ -50,7 +102,9 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         Vector3 rightPosition,
         Vector3 rightEuler)
     {
-        if (manager == null || animator == null || skeletonRoot == null)
+        if (manager == null ||
+            animator == null ||
+            skeletonRoot == null)
         {
             Debug.LogError(
                 "KogetsuWeaponManager: Required player references are missing.",
@@ -66,11 +120,23 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return;
         }
 
+        WeaponSet set = GetWeaponSet(sourceSide);
+
+        if (set == null)
+        {
+            Debug.LogError(
+                $"KogetsuWeaponManager: Invalid source side ({sourceSide}).",
+                this);
+            return;
+        }
+
         slotManager = manager;
         ownerAnimator = animator;
         playerRoot = skeletonRoot;
-        swordPrefab = weaponPrefab;
-        scabbardPrefab = sheathPrefab;
+
+        // Prefabは左右別に保持する。
+        set.SwordPrefab = weaponPrefab;
+        set.ScabbardPrefab = sheathPrefab;
 
         leftWaistLocalPosition = leftPosition;
         leftWaistLocalEulerAngles = leftEuler;
@@ -80,9 +146,13 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         ResolveHipsAndAnchors();
     }
 
+    // ==================================================
+    // 弧月・鞘生成
+    // ==================================================
+
     /// <summary>
-    /// KogetsuTriggerBehaviour.RequestSpawn から呼び出す。
-    /// Main(右手)で登録された弧月は左腰、Sub(左手)で登録された弧月は右腰に生成する。
+    /// 指定された側の弧月セットだけを生成する。
+    /// 反対側の弧月セットには触れない。
     /// </summary>
     public bool TrySpawn(TriggerSide sourceSide)
     {
@@ -94,10 +164,16 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
         }
 
-        if (swordPrefab == null || scabbardPrefab == null)
+        WeaponSet set = GetWeaponSet(sourceSide);
+
+        if (set == null)
+            return false;
+
+        if (set.SwordPrefab == null ||
+            set.ScabbardPrefab == null)
         {
             Debug.LogError(
-                "Kogetsu: Sword Prefab or Scabbard Prefab is not assigned on KogetsuBehaviour.",
+                $"Kogetsu: Sword Prefab or Scabbard Prefab is not assigned ({sourceSide}).",
                 this);
             return false;
         }
@@ -105,43 +181,40 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         if (!ResolveHipsAndAnchors())
             return false;
 
-        Transform waistAnchor = sourceSide == TriggerSide.Main
-            ? leftWaistAnchor
-            : rightWaistAnchor;
-
-        // ==================================================
-        // 追加：弧月保持中の再生成を禁止
-        // ==================================================
-
-        if (currentWeapon != null && currentWeapon.IsHeld)
+        // 同じ側の弧月を保持中なら再生成しない。
+        // 反対側の弧月が保持中でも生成可能。
+        if (set.Weapon != null && set.Weapon.IsHeld)
         {
             Debug.LogWarning(
-                "Kogetsu: Cannot spawn another sword while the current sword is held.",
+                $"Kogetsu: Cannot respawn the {sourceSide} weapon while it is held.",
                 this);
-
             return false;
         }
 
-        // ==================================================
-        // 古い弧月セットの破棄
-        // ==================================================
+        // 古いセットを破棄するのは同じ側だけ。
+        DestroyWeaponSet(set);
 
-        // 古いセットを先に無効化する。Destroy自体はUnityのフレーム終端だが、
-        // Collider/Interactorを含むGameObjectはその場で非アクティブにする。
-        DestroyCurrentSet();
+        Transform waistAnchor =
+            sourceSide == TriggerSide.Main
+                ? leftWaistAnchor
+                : rightWaistAnchor;
 
-        // ==================================================
-        // 鞘の生成
-        // ==================================================
+        // --------------------------------------------------
+        // 鞘生成
+        // --------------------------------------------------
 
         GameObject scabbardInstance = Instantiate(
-            scabbardPrefab,
+            set.ScabbardPrefab,
             waistAnchor.position,
             waistAnchor.rotation,
             waistAnchor);
 
-        scabbardInstance.name = "Kogetsu_Scabbard_Runtime";
+        scabbardInstance.name =
+            $"Kogetsu_{sourceSide}_Scabbard_Runtime";
+
         scabbardInstance.transform.localScale = Vector3.one;
+
+        set.Scabbard = scabbardInstance;
 
         KogetsuScabbardSocket socket =
             scabbardInstance.GetComponentInChildren<KogetsuScabbardSocket>(true);
@@ -149,75 +222,80 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         if (socket == null || !socket.HasValidReferences)
         {
             Debug.LogError(
-                "Kogetsu: Scabbard Prefab needs a configured KogetsuScabbardSocket.",
+                $"Kogetsu: Scabbard Prefab needs a configured KogetsuScabbardSocket ({sourceSide}).",
                 scabbardInstance);
 
-            Destroy(scabbardInstance);
+            DestroyWeaponSet(set);
             return false;
         }
 
-        // ==================================================
-        // 剣の生成
-        // ==================================================
+        set.Socket = socket;
 
-        GameObject swordInstance = Instantiate(swordPrefab);
+        // --------------------------------------------------
+        // 剣生成
+        // --------------------------------------------------
 
-        swordInstance.name = "Kogetsu_Sword_Runtime";
+        GameObject swordInstance =
+            Instantiate(set.SwordPrefab);
+
+        swordInstance.name =
+            $"Kogetsu_{sourceSide}_Sword_Runtime";
+
         swordInstance.transform.localScale = Vector3.one;
 
         KogetsuWeapon weapon =
             swordInstance.GetComponent<KogetsuWeapon>();
 
-        if (weapon == null || !weapon.Initialize(this, sourceSide))
+        if (weapon == null ||
+            !weapon.Initialize(this, sourceSide))
         {
             Debug.LogError(
-                "Kogetsu: Sword Prefab needs a valid KogetsuWeapon and XRGrabInteractable.",
+                $"Kogetsu: Sword Prefab needs a valid KogetsuWeapon and XRGrabInteractable ({sourceSide}).",
                 swordInstance);
 
             Destroy(swordInstance);
-            Destroy(scabbardInstance);
+            DestroyWeaponSet(set);
             return false;
         }
 
-        currentWeapon = weapon;
-        currentScabbard = scabbardInstance;
-        currentSocket = socket;
-        currentSourceSide = sourceSide;
-        hasActiveSet = true;
+        // Socket選択イベントより前にManagerへ登録する。
+        set.Weapon = weapon;
 
         // 自分のプレイヤーとの衝突を無視する。
         weapon.IgnoreCollisionsWith(
             playerRoot,
             scabbardInstance.transform);
 
-        // ==================================================
-        // 鞘と剣のAttach位置取得
-        // ==================================================
+        // --------------------------------------------------
+        // Socket初期化
+        // --------------------------------------------------
 
-        Transform socketAttach = socket.SocketAttachTransform;
-        Transform gripAttach = weapon.GripAttachTransform;
+        Transform socketAttach =
+            socket.SocketAttachTransform;
 
-        // 剣がSocketZoneに入る前にSocketを有効化する
+        Transform gripAttach =
+            weapon.GripAttachTransform;
+
         socket.Initialize(weapon);
 
-        if (socketAttach == null || gripAttach == null)
+        if (socketAttach == null ||
+            gripAttach == null)
         {
             Debug.LogError(
                 "Kogetsu: GripAttach or SocketAttach is missing.",
                 swordInstance);
 
-            DestroyCurrentSet();
+            DestroyWeaponSet(set);
             return false;
         }
 
-        // ==================================================
+        // --------------------------------------------------
         // 初期位置合わせ
-        // ==================================================
+        // --------------------------------------------------
 
-        // GripAttach のワールド位置・回転を SocketAttach に一致させる。
-        // FBXのモデル原点が異なっていても、アタッチ用Transformを基準に抜き差しできる。
         Quaternion rootRotation =
-            socketAttach.rotation * Quaternion.Inverse(gripAttach.localRotation);
+            socketAttach.rotation *
+            Quaternion.Inverse(gripAttach.localRotation);
 
         Vector3 scaledLocalAttach =
             Vector3.Scale(
@@ -225,45 +303,111 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
                 swordInstance.transform.lossyScale);
 
         Vector3 rootPosition =
-            socketAttach.position - rootRotation * scaledLocalAttach;
+            socketAttach.position -
+            rootRotation * scaledLocalAttach;
 
         swordInstance.transform.SetPositionAndRotation(
             rootPosition,
             rootRotation);
 
-        // 剣の初期位置をSocket位置に合わせ、物理状態を初期化する。
         weapon.ResetToDroppedAtSocket();
 
-        // TransformとPhysicsの位置情報を同期する。
         Physics.SyncTransforms();
 
-        // ==================================================
+        // --------------------------------------------------
         // 初期納刀
-        // ==================================================
+        // --------------------------------------------------
 
-        // 生成した剣をSocketに明示的に選択させる。
         if (!socket.TrySelectSpawnedWeapon(weapon))
         {
             Debug.LogError(
-                "Kogetsu: Failed to sheathe spawned sword.",
+                $"Kogetsu: Failed to sheathe spawned weapon ({sourceSide}).",
                 swordInstance);
 
-            DestroyCurrentSet();
+            DestroyWeaponSet(set);
             return false;
         }
 
-        // Socket選択イベントによってSheathedになったことを確認する。
         if (weapon.State != KogetsuWeaponState.Sheathed)
         {
             Debug.LogError(
-                "Kogetsu: Weapon was selected but did not enter Sheathed state.",
+                $"Kogetsu: Weapon did not enter Sheathed state ({sourceSide}).",
                 swordInstance);
 
-            DestroyCurrentSet();
+            DestroyWeaponSet(set);
             return false;
         }
 
         return true;
+    }
+
+    // ==================================================
+    // 武器取得
+    // ==================================================
+
+    /// <summary>
+    /// Kogetsuを登録した側の武器を取得する。
+    /// Main = 右手側に登録した弧月
+    /// Sub = 左手側に登録した弧月
+    /// </summary>
+    public KogetsuWeapon GetWeapon(TriggerSide sourceSide)
+    {
+        WeaponSet set = GetWeaponSet(sourceSide);
+        return set != null ? set.Weapon : null;
+    }
+
+    /// <summary>
+    /// 現在指定された手で保持している弧月を取得する。
+    /// 左右の弧月を持ち替えた場合も、実際の保持手を基準に取得する。
+    /// </summary>
+    public KogetsuWeapon GetHeldWeapon(TriggerSide holderSide)
+    {
+        if (IsHeldBy(mainSet.Weapon, holderSide))
+            return mainSet.Weapon;
+
+        if (IsHeldBy(subSet.Weapon, holderSide))
+            return subSet.Weapon;
+
+        return null;
+    }
+
+    private static bool IsHeldBy(
+        KogetsuWeapon weapon,
+        TriggerSide holderSide)
+    {
+        return weapon != null &&
+               weapon.IsHeld &&
+               weapon.CurrentHolderSide.HasValue &&
+               weapon.CurrentHolderSide.Value == holderSide;
+    }
+
+    private WeaponSet GetWeaponSet(TriggerSide side)
+    {
+        switch (side)
+        {
+            case TriggerSide.Main:
+                return mainSet;
+
+            case TriggerSide.Sub:
+                return subSet;
+
+            default:
+                return null;
+        }
+    }
+
+    private WeaponSet FindWeaponSet(KogetsuWeapon weapon)
+    {
+        if (weapon == null)
+            return null;
+
+        if (mainSet.Weapon == weapon)
+            return mainSet;
+
+        if (subSet.Weapon == weapon)
+            return subSet;
+
+        return null;
     }
 
     // ==================================================
@@ -272,19 +416,22 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
     public bool CanDealDamage(KogetsuWeapon weapon)
     {
-        return weapon != null &&
-               weapon == currentWeapon &&
-               hasActiveSet &&
+        WeaponSet set = FindWeaponSet(weapon);
+
+        return set != null &&
+               set.Weapon == weapon &&
                weapon.IsHeld &&
                weapon.CurrentHolderSide.HasValue &&
-               weapon.SourceSide == currentSourceSide &&
-               IsSourceKogetsuSelected(currentSourceSide);
+               weapon.SourceSide == set.SourceSide &&
+               IsSourceKogetsuSelected(set.SourceSide);
     }
 
     public bool IsOwnPlayerTransform(Transform target)
     {
-        return playerRoot != null && target != null &&
-               (target == playerRoot || target.IsChildOf(playerRoot));
+        return playerRoot != null &&
+               target != null &&
+               (target == playerRoot ||
+                target.IsChildOf(playerRoot));
     }
 
     // ==================================================
@@ -301,10 +448,19 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
         }
 
-        if (!CanUseSenku(holderSide, senkuBehaviour))
+        KogetsuWeapon weapon =
+            GetHeldWeapon(holderSide);
+
+        if (!CanUseSenku(
+                holderSide,
+                senkuBehaviour,
+                weapon))
+        {
             return false;
+        }
 
         armedSenkuBehaviour = senkuBehaviour;
+        armedSenkuWeapon = weapon;
 
         return true;
     }
@@ -313,27 +469,32 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     // 旋空：剣速による発動
     // ==================================================
 
-    /// <summary>
-    /// BladeDamage から剣速を通知された場合に呼び出す。
-    /// 速度条件を満たしていれば Active に移行する。
-    /// </summary>
-    public bool TryActivateArmedSenku(float swingSpeed)
+    public bool TryActivateArmedSenku(
+        KogetsuWeapon attackingWeapon,
+        float swingSpeed)
     {
         SenkuTriggerBehaviour senkuBehaviour =
             armedSenkuBehaviour;
 
-        if (senkuBehaviour == null || currentWeapon == null)
+        if (senkuBehaviour == null ||
+            attackingWeapon == null ||
+            armedSenkuWeapon != attackingWeapon)
+        {
             return false;
+        }
 
         float requiredSpeed =
-            Mathf.Max(0.05f, senkuBehaviour.MinimumSwingSpeed);
+            Mathf.Max(
+                0.05f,
+                senkuBehaviour.MinimumSwingSpeed);
 
         if (swingSpeed < requiredSpeed)
             return false;
 
         if (!CanUseSenku(
                 senkuBehaviour.RegisteredSide,
-                senkuBehaviour))
+                senkuBehaviour,
+                attackingWeapon))
         {
             CancelSenku(senkuBehaviour, false);
             return false;
@@ -342,20 +503,35 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         if (!senkuBehaviour.BeginActiveFromManager())
         {
             armedSenkuBehaviour = null;
+            armedSenkuWeapon = null;
+
             senkuBehaviour.CancelFromWeaponManager(false);
             return false;
         }
 
         armedSenkuBehaviour = null;
-        activeSenkuBehaviour = senkuBehaviour;
+        armedSenkuWeapon = null;
 
-        currentWeapon.SetSenkuExtension(
+        activeSenkuBehaviour = senkuBehaviour;
+        activeSenkuWeapon = attackingWeapon;
+
+        activeSenkuWeapon.SetSenkuExtension(
             true,
             senkuBehaviour.ExtensionLength,
             senkuBehaviour.DamageMultiplier,
             senkuBehaviour.MinimumSwingSpeed);
 
         return true;
+    }
+
+    /// <summary>
+    /// 既存コードとの互換性用。
+    /// </summary>
+    public bool TryActivateArmedSenku(float swingSpeed)
+    {
+        return TryActivateArmedSenku(
+            armedSenkuWeapon,
+            swingSpeed);
     }
 
     // ==================================================
@@ -365,11 +541,14 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void CancelArmedSenku(
         SenkuTriggerBehaviour senkuBehaviour)
     {
-        if (senkuBehaviour != null &&
-            armedSenkuBehaviour == senkuBehaviour)
+        if (senkuBehaviour == null ||
+            armedSenkuBehaviour != senkuBehaviour)
         {
-            armedSenkuBehaviour = null;
+            return;
         }
+
+        armedSenkuBehaviour = null;
+        armedSenkuWeapon = null;
     }
 
     // ==================================================
@@ -385,11 +564,14 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return;
         }
 
-        activeSenkuBehaviour = null;
+        KogetsuWeapon weapon = activeSenkuWeapon;
 
-        if (currentWeapon != null)
+        activeSenkuBehaviour = null;
+        activeSenkuWeapon = null;
+
+        if (weapon != null)
         {
-            currentWeapon.SetSenkuExtension(
+            weapon.SetSenkuExtension(
                 false,
                 0f,
                 1f,
@@ -401,25 +583,25 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     // 旋空：使用条件判定
     // ==================================================
 
-    /// <summary>
-    /// 旋空を使用できる条件をまとめて検証する。
-    /// </summary>
     private bool CanUseSenku(
         TriggerSide holderSide,
-        SenkuTriggerBehaviour senkuBehaviour)
+        SenkuTriggerBehaviour senkuBehaviour,
+        KogetsuWeapon weapon)
     {
         if (senkuBehaviour == null ||
-            currentWeapon == null ||
-            !hasActiveSet)
+            weapon == null ||
+            FindWeaponSet(weapon) == null)
         {
             return false;
         }
 
-        if (!CanDealDamageSourceOnly())
+        if (!CanDealDamageSourceOnly(weapon))
             return false;
 
-        if (!currentWeapon.IsHeld ||
-            currentWeapon.CurrentHolderSide != holderSide)
+        if (!weapon.IsHeld ||
+            !weapon.CurrentHolderSide.HasValue ||
+            weapon.CurrentHolderSide.Value != holderSide ||
+            GetHeldWeapon(holderSide) != weapon)
         {
             return false;
         }
@@ -440,9 +622,6 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     // 旋空：強制終了
     // ==================================================
 
-    /// <summary>
-    /// Armed / Active を強制終了する。
-    /// </summary>
     public void CancelSenku(
         SenkuTriggerBehaviour senkuBehaviour,
         bool enterCooldown)
@@ -457,15 +636,21 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             activeSenkuBehaviour == senkuBehaviour;
 
         if (wasArmed)
+        {
             armedSenkuBehaviour = null;
+            armedSenkuWeapon = null;
+        }
 
         if (wasActive)
         {
-            activeSenkuBehaviour = null;
+            KogetsuWeapon weapon = activeSenkuWeapon;
 
-            if (currentWeapon != null)
+            activeSenkuBehaviour = null;
+            activeSenkuWeapon = null;
+
+            if (weapon != null)
             {
-                currentWeapon.SetSenkuExtension(
+                weapon.SetSenkuExtension(
                     false,
                     0f,
                     1f,
@@ -484,14 +669,19 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void NotifySourceKogetsuDeselected(
         TriggerSide sourceSide)
     {
-        if (sourceSide != currentSourceSide)
-            return;
-
-        if (armedSenkuBehaviour != null)
+        if (armedSenkuWeapon != null &&
+            armedSenkuWeapon.SourceSide == sourceSide &&
+            armedSenkuBehaviour != null)
+        {
             CancelSenku(armedSenkuBehaviour, false);
+        }
 
-        if (activeSenkuBehaviour != null)
+        if (activeSenkuWeapon != null &&
+            activeSenkuWeapon.SourceSide == sourceSide &&
+            activeSenkuBehaviour != null)
+        {
             CancelSenku(activeSenkuBehaviour, true);
+        }
     }
 
     // ==================================================
@@ -499,9 +689,14 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     // ==================================================
 
     public void NotifyWeaponHolderChanged(
+        KogetsuWeapon weapon,
         TriggerSide? newHolderSide)
     {
-        if (armedSenkuBehaviour != null)
+        if (weapon == null)
+            return;
+
+        if (armedSenkuWeapon == weapon &&
+            armedSenkuBehaviour != null)
         {
             if (!newHolderSide.HasValue ||
                 armedSenkuBehaviour.RegisteredSide != newHolderSide.Value)
@@ -510,7 +705,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             }
         }
 
-        if (activeSenkuBehaviour != null)
+        if (activeSenkuWeapon == weapon &&
+            activeSenkuBehaviour != null)
         {
             if (!newHolderSide.HasValue ||
                 activeSenkuBehaviour.RegisteredSide != newHolderSide.Value)
@@ -520,62 +716,79 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 旧APIとの互換性用。
+    /// 新しいコードでは対象の武器を明示すること。
+    /// </summary>
+    [System.Obsolete("Pass the affected KogetsuWeapon explicitly.")]
+    public void NotifyWeaponHolderChanged(
+        TriggerSide? newHolderSide)
+    {
+        KogetsuWeapon weapon = CurrentWeapon;
+
+        if (weapon != null)
+            NotifyWeaponHolderChanged(weapon, newHolderSide);
+    }
+
     // ==================================================
     // 武器破棄通知
     // ==================================================
 
-    /// <summary>
-    /// 管理対象の弧月が外部から破棄された場合の後始末。
-    /// Armed / Active の両方を解除し、鞘とSocketも破棄する。
-    /// </summary>
-    public void NotifyWeaponDestroyed(KogetsuWeapon destroyedWeapon)
+    public void NotifyWeaponDestroyed(
+        KogetsuWeapon destroyedWeapon)
     {
-        // 現在管理している武器以外の破棄通知は無視する。
-        if (!ReferenceEquals(currentWeapon, destroyedWeapon))
+        WeaponSet set = FindWeaponSet(destroyedWeapon);
+
+        if (set == null)
             return;
 
-        // Armed状態を解除する。
-        if (armedSenkuBehaviour != null)
-            CancelSenku(armedSenkuBehaviour, false);
-
-        // Active状態を解除し、延長メッシュとTrailを停止する。
-        if (activeSenkuBehaviour != null)
-            CancelSenku(activeSenkuBehaviour, false);
-
-        // Socketを無効化する。
-        if (currentSocket != null)
-            currentSocket.SetSocketActive(false);
-
-        // 鞘も破棄して、古い武器セットを残さない。
-        if (currentScabbard != null)
+        if (armedSenkuWeapon == destroyedWeapon &&
+            armedSenkuBehaviour != null)
         {
-            currentScabbard.SetActive(false);
-            Destroy(currentScabbard);
+            CancelSenku(armedSenkuBehaviour, false);
         }
 
-        // Managerの参照をすべてクリアする。
-        currentWeapon = null;
-        currentScabbard = null;
-        currentSocket = null;
-        hasActiveSet = false;
+        if (activeSenkuWeapon == destroyedWeapon &&
+            activeSenkuBehaviour != null)
+        {
+            CancelSenku(activeSenkuBehaviour, false);
+        }
+
+        if (set.Socket != null)
+            set.Socket.SetSocketActive(false);
+
+        if (set.Scabbard != null)
+        {
+            set.Scabbard.SetActive(false);
+            Destroy(set.Scabbard);
+        }
+
+        set.Weapon = null;
+        set.Scabbard = null;
+        set.Socket = null;
     }
 
     // ==================================================
     // 内部：ダメージ元判定
     // ==================================================
 
-    private bool CanDealDamageSourceOnly()
+    private bool CanDealDamageSourceOnly(
+        KogetsuWeapon weapon)
     {
-        return hasActiveSet && currentWeapon != null &&
-               currentWeapon.SourceSide == currentSourceSide &&
-               IsSourceKogetsuSelected(currentSourceSide);
+        WeaponSet set = FindWeaponSet(weapon);
+
+        return set != null &&
+               set.Weapon == weapon &&
+               weapon.SourceSide == set.SourceSide &&
+               IsSourceKogetsuSelected(set.SourceSide);
     }
 
     // ==================================================
     // 内部：弧月トリガー選択判定
     // ==================================================
 
-    private bool IsSourceKogetsuSelected(TriggerSide side)
+    private bool IsSourceKogetsuSelected(
+        TriggerSide side)
     {
         if (slotManager == null)
             return false;
@@ -583,7 +796,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         TriggerBehaviour selected =
             slotManager.GetSelectedTrigger(side);
 
-        return selected is KogetsuTriggerBehaviour && selected.IsSelected;
+        return selected is KogetsuTriggerBehaviour &&
+               selected.IsSelected;
     }
 
     // ==================================================
@@ -600,7 +814,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
         }
 
-        hips = ownerAnimator.GetBoneTransform(HumanBodyBones.Hips);
+        hips =
+            ownerAnimator.GetBoneTransform(HumanBodyBones.Hips);
 
         if (hips == null)
         {
@@ -622,7 +837,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             rightWaistLocalPosition,
             rightWaistLocalEulerAngles);
 
-        return leftWaistAnchor != null && rightWaistAnchor != null;
+        return leftWaistAnchor != null &&
+               rightWaistAnchor != null;
     }
 
     private static Transform GetOrCreateAnchor(
@@ -635,7 +851,9 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
         if (anchor == null)
         {
-            GameObject anchorObject = new GameObject(anchorName);
+            GameObject anchorObject =
+                new GameObject(anchorName);
+
             anchor = anchorObject.transform;
             anchor.SetParent(parent, false);
         }
@@ -647,10 +865,10 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             InverseScale(parentScale.y),
             InverseScale(parentScale.z));
 
-        // 位置オフセットと子のワールドスケールを両方補正し、
-        // PlayerModel が 0.735 倍などでも腰オフセットをメートル単位で調整できるようにする。
         anchor.localPosition =
-            Vector3.Scale(localPosition, inverseParentScale);
+            Vector3.Scale(
+                localPosition,
+                inverseParentScale);
 
         anchor.localRotation =
             Quaternion.Euler(localEulerAngles);
@@ -663,42 +881,61 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
     private static float InverseScale(float value)
     {
-        return Mathf.Abs(value) < 0.0001f ? 1f : 1f / value;
+        return Mathf.Abs(value) < 0.0001f
+            ? 1f
+            : 1f / value;
     }
 
     // ==================================================
     // 弧月・鞘セット破棄
     // ==================================================
 
-    private void DestroyCurrentSet()
+    private void DestroyWeaponSet(WeaponSet set)
     {
-        if (currentSocket != null)
-            currentSocket.SetSocketActive(false);
+        if (set == null)
+            return;
 
-        if (armedSenkuBehaviour != null)
-            CancelSenku(armedSenkuBehaviour, false);
+        KogetsuWeapon oldWeapon = set.Weapon;
+        GameObject oldScabbard = set.Scabbard;
+        KogetsuScabbardSocket oldSocket = set.Socket;
 
-        if (activeSenkuBehaviour != null)
-            CancelSenku(activeSenkuBehaviour, false);
-
-        if (currentWeapon != null)
+        if (oldWeapon != null)
         {
-            currentWeapon.CancelSenkuImmediately();
-            currentWeapon.transform.SetParent(null, true);
-            currentWeapon.gameObject.SetActive(false);
-            Destroy(currentWeapon.gameObject);
+            if (armedSenkuWeapon == oldWeapon &&
+                armedSenkuBehaviour != null)
+            {
+                CancelSenku(armedSenkuBehaviour, false);
+            }
+
+            if (activeSenkuWeapon == oldWeapon &&
+                activeSenkuBehaviour != null)
+            {
+                CancelSenku(activeSenkuBehaviour, false);
+            }
         }
 
-        if (currentScabbard != null)
+        if (oldSocket != null)
+            oldSocket.SetSocketActive(false);
+
+        // Destroy前に参照をクリアする。
+        // Weapon.OnDestroyからの通知で二重処理しないため。
+        set.Weapon = null;
+        set.Scabbard = null;
+        set.Socket = null;
+
+        if (oldWeapon != null)
         {
-            currentScabbard.SetActive(false);
-            Destroy(currentScabbard);
+            oldWeapon.CancelSenkuImmediately();
+            oldWeapon.transform.SetParent(null, true);
+            oldWeapon.gameObject.SetActive(false);
+            Destroy(oldWeapon.gameObject);
         }
 
-        currentWeapon = null;
-        currentScabbard = null;
-        currentSocket = null;
-        hasActiveSet = false;
+        if (oldScabbard != null)
+        {
+            oldScabbard.SetActive(false);
+            Destroy(oldScabbard);
+        }
     }
 
     // ==================================================
@@ -757,7 +994,11 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     [ContextMenu("Debug/Activate Senku From Current Holder Hand")]
     private void DebugActivateSenku()
     {
-        if (slotManager == null || currentWeapon == null)
+        KogetsuWeapon weapon =
+            GetHeldWeapon(TriggerSide.Main)
+            ?? GetHeldWeapon(TriggerSide.Sub);
+
+        if (slotManager == null || weapon == null)
         {
             Debug.LogWarning(
                 "Senku: Weapon or SlotManager is missing.",
@@ -765,8 +1006,7 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return;
         }
 
-        if (!currentWeapon.IsHeld ||
-            !currentWeapon.CurrentHolderSide.HasValue)
+        if (!weapon.CurrentHolderSide.HasValue)
         {
             Debug.LogWarning(
                 "Senku: Sword must be held first.",
@@ -775,7 +1015,7 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         }
 
         TriggerSide holderSide =
-            currentWeapon.CurrentHolderSide.Value;
+            weapon.CurrentHolderSide.Value;
 
         TriggerBehaviour selectedTrigger =
             slotManager.GetSelectedTrigger(holderSide);
@@ -797,7 +1037,7 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         }
 
         Debug.Log(
-            $"Senku activated: Length={senku.ExtensionLength}m, " +
+            $"Senku armed: Length={senku.ExtensionLength}m, " +
             $"Duration={senku.ActiveDuration}s, " +
             $"DamageMultiplier={senku.DamageMultiplier}x",
             this);
@@ -809,6 +1049,7 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        DestroyCurrentSet();
+        DestroyWeaponSet(mainSet);
+        DestroyWeaponSet(subSet);
     }
 }

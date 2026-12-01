@@ -62,12 +62,15 @@ public class Asteroid : TriggerBehaviour
     private float splitRandomOffsetRatio = 0.025f;
 
     [Header("Grip")]
-    [SerializeField, Min(0f)]
-    private float scatterHoldSeconds = 0.45f;
+    [Tooltip("Grip‚Ì‰Ÿ‚µ‚İ—Ê‚ª‚±‚Ì’lˆÈã‚É‚È‚é‚ÆCube‚ªUŠJ‚·‚é")]
+    [SerializeField, Range(0f, 1f)]
+    private float scatterGripThreshold = 0.8f;
 
+    [Tooltip("Cube‚ÌUŠJ‹——£")]
     [SerializeField, Min(0f)]
     private float scatterRadius = 0.5f;
 
+    [Tooltip("Cube‚ÌUŠJ‚É‚©‚©‚éŠÔ")]
     [SerializeField, Min(0f)]
     private float scatterDuration = 0.3f;
 
@@ -111,8 +114,9 @@ public class Asteroid : TriggerBehaviour
     [NonSerialized]
     private bool gripPressing;
 
+    // Œ»İ‚ÌGrip‘€ì‚Å‚·‚Å‚ÉUŠJ‚µ‚½‚©
     [NonSerialized]
-    private float gripHoldTime;
+    private bool scatterTriggered;
 
     private List<AsteroidCubePiece> Pieces
     {
@@ -203,6 +207,49 @@ public class Asteroid : TriggerBehaviour
 
                 break;
         }
+    }
+
+    // ==================================================
+    // Value Input
+    // ==================================================
+
+    protected override void OnValueInput(
+        TriggerValueControl control,
+        float value)
+    {
+        if (control != TriggerValueControl.Grip)
+            return;
+
+        // ‹­§‰ğœ’†‚ÍUŠJ‚³‚¹‚È‚¢
+        if (IsForceReleasingInput)
+            return;
+
+        // Grip‚ªƒfƒWƒ^ƒ‹“ü—Í‚³‚ê‚Ä‚¢‚È‚¢
+        if (!gripPressing)
+            return;
+
+        // ¡‰ñ‚Ì‘€ì‚Å‚·‚Å‚ÉUŠJÏ‚İ
+        if (scatterTriggered)
+            return;
+
+        // •ªŠ„‚³‚ê‚Ä‚¢‚È‚¢ê‡‚ÍUŠJ‚µ‚È‚¢
+        if (!isSplit)
+            return;
+
+        RemoveDestroyedPieces();
+
+        if (Pieces.Count == 0)
+            return;
+
+        // Grip‚Ì‰Ÿ‚µ‚İ—Ê‚ğ”»’è
+        if (value < scatterGripThreshold)
+            return;
+
+        // UŠJˆ—‚æ‚èæ‚Éƒtƒ‰ƒO‚ğ—§‚Ä‚é
+        // “¯‚¶Grip‘€ì‚Å•¡”‰ñÀs‚³‚ê‚é‚±‚Æ‚ğ–h~
+        scatterTriggered = true;
+
+        ScatterPieces();
     }
 
     // ==================================================
@@ -1199,7 +1246,8 @@ public class Asteroid : TriggerBehaviour
 
         gripPressing = true;
 
-        gripHoldTime = 0f;
+        // ¡‰ñ‚ÌGrip‘€ì‚ğ‰Šú‰»
+        scatterTriggered = false;
 
         // ‰Ÿ‚µ‚½uŠÔ‚É’Ç]‚ğ‰ğœ‚µ‚Ä•‚—Vó‘Ô‚É‚·‚é
         foreach (AsteroidCubePiece piece in Pieces)
@@ -1224,29 +1272,34 @@ public class Asteroid : TriggerBehaviour
         if (!gripPressing)
             return;
 
+        // ----------------------------------------------
+        // ‹­§“ü—Í‰ğœ
+        // ----------------------------------------------
+
         if (IsForceReleasingInput)
         {
             gripPressing = false;
-            gripHoldTime = 0f;
+            scatterTriggered = false;
+
             return;
         }
 
         gripPressing = false;
 
-        bool shouldScatter =
-            isSplit &&
-            gripHoldTime >= scatterHoldSeconds;
+        // ----------------------------------------------
+        // ’Êí‚ÌGrip‰ğ•ú
+        // ----------------------------------------------
 
-        if (shouldScatter)
+        if (!scatterTriggered)
         {
-            ScatterPieces();
-        }
-        else
-        {
+            // UŠJ‚µ‚Ä‚¢‚È‚¯‚ê‚ÎA‚»‚Ìê‚Å•‚—V
             HoldPieces();
         }
 
-        gripHoldTime = 0f;
+        // UŠJÏ‚İ‚Ìê‡‚Í‰½‚à‚µ‚È‚¢B
+        // UŠJó‘Ô‚ğ‚»‚Ì‚Ü‚ÜˆÛ‚·‚éB
+
+        scatterTriggered = false;
     }
 
     // ==================================================
@@ -1347,11 +1400,6 @@ public class Asteroid : TriggerBehaviour
             }
         }
 
-        // Grip’·‰Ÿ‚µ
-        if (gripPressing)
-        {
-            gripHoldTime += deltaTime;
-        }
     }
 
     // ==================================================
@@ -1442,7 +1490,7 @@ public class Asteroid : TriggerBehaviour
         menuOpenAttempted = false;
 
         gripPressing = false;
-        gripHoldTime = 0f;
+        scatterTriggered = false;
     }
 
     // ==================================================
