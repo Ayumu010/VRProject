@@ -96,6 +96,7 @@
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\Actions\TestDummyProjectileAction.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuWeaponEditor.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponState.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerInputTestBehaviour.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Test\ScorpionDamageDebugTarget.cs" />

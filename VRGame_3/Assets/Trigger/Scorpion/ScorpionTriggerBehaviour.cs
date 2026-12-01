@@ -123,6 +123,10 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     [SerializeField]
     private float branchBladeRollOffset = 0f;
 
+    [Tooltip("枝刃の自動整列後に適用する、キャラクターのローカル座標系を基準にした追加Euler角度補正。")]
+    [SerializeField]
+    private Vector3 branchBladeDirectionEulerOffset = Vector3.zero;
+
     [SerializeField, Min(0f)]
     private float branchBladeDamage = 10f;
 
@@ -554,6 +558,15 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
         if (desiredDirection.sqrMagnitude < 0.0001f)
             desiredDirection = characterForward;
         desiredDirection.Normalize();
+
+        // 前方・外側の基準方向を作った後、キャラクターのローカル座標系で
+        // 追加のEuler補正を適用する。左右どちらでも同じ調整値を使える。
+        if (branchBladeDirectionEulerOffset.sqrMagnitude > 0.0001f)
+        {
+            Vector3 localDirection = animator.transform.InverseTransformDirection(desiredDirection);
+            localDirection = Quaternion.Euler(branchBladeDirectionEulerOffset) * localDirection;
+            desiredDirection = animator.transform.TransformDirection(localDirection).normalized;
+        }
 
         Vector3 targetBasePosition =
             elbowAttach.position +

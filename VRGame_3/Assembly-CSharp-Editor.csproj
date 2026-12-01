@@ -63,6 +63,7 @@
   <ItemGroup>
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\Editor\KogetsuAssetSetupWindow.cs" />
     <Compile Include="Assets\HumanoidHandPoseHelper\Editor\HumanoidHandPoseHelperEditor.cs" />
+    <Compile Include="Assets\Trigger\Scorpion\Editor\Scorpion\ScorpionPosePivotInstaller.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">
