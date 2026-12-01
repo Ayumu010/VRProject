@@ -246,7 +246,14 @@ public sealed class KogetsuAssetSetupWindow : EditorWindow
             KogetsuCollisionGrabTransformer collisionTransformer =
                 root.AddComponent<KogetsuCollisionGrabTransformer>();
 
-            XRGrabInteractable grab = root.AddComponent<XRGrabInteractable>();
+            KogetsuGrabInteractable grab =
+                root.AddComponent<KogetsuGrabInteractable>();
+
+            SetObjectReference(
+                grab,
+                "scabbardAttachTransform",
+                scabbardAttach);
+            
             grab.selectMode = InteractableSelectMode.Single;
             grab.movementType = XRBaseInteractable.MovementType.Kinematic;
             grab.trackPosition = true;
