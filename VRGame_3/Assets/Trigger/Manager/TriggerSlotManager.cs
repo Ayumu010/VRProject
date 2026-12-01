@@ -295,16 +295,17 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerControl control,
         bool pressed)
     {
-        TriggerSlotData slot =
-            GetSlot(side, GetSelectedSlotIndex(side));
+        for (int i = 0; i < SlotCount; i++)
+        {
+            TriggerSlotData slot = GetSlot(side, i);
 
-        if (slot == null || slot.RuntimeInstance == null)
-            return;
+            if (slot == null || slot.RuntimeInstance == null)
+                continue;
 
-        slot.RuntimeInstance.ReceiveInput(
-            control,
-            pressed
-        );
+            slot.RuntimeInstance.ReceiveInput(
+                control,
+                pressed);
+        }
     }
 
     /// <summary>
@@ -315,13 +316,17 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerValueControl control,
         float value)
     {
-        TriggerSlotData slot =
-            GetSlot(side, GetSelectedSlotIndex(side));
+        for (int i = 0; i < SlotCount; i++)
+        {
+            TriggerSlotData slot = GetSlot(side, i);
 
-        if (slot == null || slot.RuntimeInstance == null)
-            return;
+            if (slot == null || slot.RuntimeInstance == null)
+                continue;
 
-        slot.RuntimeInstance.ReceiveValueInput(control, value);
+            slot.RuntimeInstance.ReceiveValueInput(
+                control,
+                value);
+        }
     }
 
     /// <summary>
@@ -332,30 +337,35 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerTouchControl control,
         bool touched)
     {
-        TriggerSlotData slot =
-            GetSlot(side, GetSelectedSlotIndex(side));
+        for (int i = 0; i < SlotCount; i++)
+        {
+            TriggerSlotData slot = GetSlot(side, i);
 
-        if (slot == null || slot.RuntimeInstance == null)
-            return;
+            if (slot == null || slot.RuntimeInstance == null)
+                continue;
 
-        slot.RuntimeInstance.ReceiveTouchInput(control, touched);
+            slot.RuntimeInstance.ReceiveTouchInput(
+                control,
+                touched);
+        }
     }
-
 
     /// <summary>
     /// ì¸óÕå≥Ç™ñ≥å¯Ç…Ç»Ç¡ÇΩèÍçáÇÃã≠êßâèú
     /// </summary>
     public void ReleaseInputs(TriggerSide side)
     {
-        TriggerSlotData slot =
-            GetSlot(side, GetSelectedSlotIndex(side));
-
-        if (slot != null && slot.RuntimeInstance != null)
+        for (int i = 0; i < SlotCount; i++)
         {
+            TriggerSlotData slot = GetSlot(side, i);
+
+            if (slot == null || slot.RuntimeInstance == null)
+                continue;
+
             slot.RuntimeInstance.ReleaseAllInputs();
         }
     }
-
+    
     // ==================================================
     // èÓïÒéÊìæ
     // ==================================================

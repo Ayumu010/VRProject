@@ -18,17 +18,21 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
     [SerializeField, Min(0f)]
     private float inputDeadZone = 0.2f;
 
+    [Tooltip("方向ジャンプ時の最高速度 (m/s)")]
     [SerializeField, Min(0f)]
-    private float launchSpeed = 6f;
+    private float launchSpeed = 12f;
 
+    [Tooltip("最高速度に到達するための加速度 (m/s^2)")]
     [SerializeField, Min(0f)]
-    private float acceleration = 30f;
+    private float acceleration = 80f;
 
+    [Tooltip("加速して最高速度を維持する時間")]
     [SerializeField, Min(0f)]
-    private float accelerationDuration = 0.18f;
+    private float accelerationDuration = 0.15f;
 
+    [Tooltip("加速終了後の減速度 (m/s^2)")]
     [SerializeField, Min(0f)]
-    private float deceleration = 10f;
+    private float deceleration = 16f;
 
     private readonly XROriginMovement transformation =
         new XROriginMovement();
@@ -41,15 +45,22 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
 
     private const float StopVelocitySqrMagnitude = 0.0004f;
 
-    private void Awake()
+    // ==================================================
+    // Lifecycle
+    // ==================================================
+
+    protected override void Awake()
     {
-        // 移動入力・ジャンプ処理より後、
-        // GravityProviderより前に変換を適用する。
+        base.Awake();
+
+        // Move / Jumpより後、Gravityより前に適用する。
         transformationPriority = 1;
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
+
         if (gravityProvider != null)
         {
             gravityProvider.onGroundedChanged.AddListener(
@@ -58,13 +69,32 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         }
     }
 
+    protected override void OnDisable()
+    {
+        if (gravityProvider != null)
+        {
+            gravityProvider.onGroundedChanged.RemoveListener(
+                HandleGroundedChanged
+            );
+        }
+
+        ClearMomentum();
+
+        base.OnDisable();
+    }
+
+    // ==================================================
+    // Launch
+    // ==================================================
+
     /// <summary>
-    /// 現在の移動スティック方向へ加速を開始する。
-    /// 新しいジャンプでは前の速度を加算せず上書きする。
+    /// 現在のスティック入力方向に高速で飛び出す。
+    /// 既存の水平速度は引き継がず、新しい速度に置き換える。
     /// </summary>
     public bool LaunchFromCurrentInput()
     {
-        if (moveProvider == null)
+        if (moveProvider == null ||
+            launchSpeed <= 0f)
         {
             ClearMomentum();
             return false;
@@ -82,22 +112,18 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         accelerationTimer = accelerationDuration;
         boostActive = true;
 
+        // 加速時間0の場合は即座に最高速度にする。
+        if (accelerationTimer <= 0f)
+        {
+            currentVelocity = targetVelocity;
+        }
+
         return true;
     }
 
-    /// <summary>
-    /// 水平方向の加速を解除する。
-    /// </summary>
-    public void ClearMomentum()
-    {
-        currentVelocity = Vector3.zero;
-        targetVelocity = Vector3.zero;
-
-        accelerationTimer = 0f;
-        boostActive = false;
-
-        TryEndLocomotion();
-    }
+    // ==================================================
+    // Movement
+    // ==================================================
 
     private void Update()
     {
@@ -111,6 +137,7 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
 
         if (accelerationTimer > 0f)
         {
+            // 指定時間で最高速度まで加速する。
             currentVelocity = Vector3.MoveTowards(
                 currentVelocity,
                 targetVelocity,
@@ -121,6 +148,7 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         }
         else
         {
+            // 最高速度到達後は徐々に停止する。
             currentVelocity = Vector3.MoveTowards(
                 currentVelocity,
                 Vector3.zero,
@@ -128,7 +156,6 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
             );
         }
 
-        // 水平方向の移動のみを適用する。
         if (currentVelocity.sqrMagnitude >
             StopVelocitySqrMagnitude)
         {
@@ -139,6 +166,7 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
 
             if (locomotionState == LocomotionState.Moving)
             {
+                // 上下移動はJumpProviderとGravityProviderに任せる。
                 transformation.motion =
                     currentVelocity * deltaTime;
 
@@ -150,18 +178,14 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
             currentVelocity.sqrMagnitude <=
             StopVelocitySqrMagnitude)
         {
-            currentVelocity = Vector3.zero;
-            targetVelocity = Vector3.zero;
-            boostActive = false;
-
-            TryEndLocomotion();
+            ClearMomentum();
         }
     }
 
-    /// <summary>
-    /// 移動スティックからワールド座標の水平方向を取得する。
-    /// DynamicMoveProviderと同じ前方基準を使用する。
-    /// </summary>
+    // ==================================================
+    // Input Direction
+    // ==================================================
+
     private bool TryGetInputDirection(out Vector3 direction)
     {
         direction = Vector3.zero;
@@ -209,19 +233,8 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         if (forwardSource == null)
             return false;
 
-        // Fly設定時は前方・右方向をそのまま使用する。
-        if (moveProvider.enableFly)
-        {
-            direction =
-                forwardSource.right * inputMove.x +
-                forwardSource.forward * inputMove.z;
-
-            direction.Normalize();
-
-            return direction.sqrMagnitude > 0f;
-        }
-
         Vector3 originUp = originTransform.up;
+
         Vector3 inputForward = forwardSource.forward;
 
         if (Mathf.Approximately(
@@ -266,29 +279,45 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         if (direction.sqrMagnitude < 0.0001f)
             return false;
 
+        // 入力の強さではなく、方向だけを使う。
         direction.Normalize();
 
         return true;
     }
 
+    // ==================================================
+    // Reset
+    // ==================================================
+
+    public void ClearMomentum()
+    {
+        currentVelocity = Vector3.zero;
+        targetVelocity = Vector3.zero;
+
+        accelerationTimer = 0f;
+        boostActive = false;
+
+        if (locomotionState == LocomotionState.Moving ||
+            locomotionState == LocomotionState.Preparing)
+        {
+            TryEndLocomotion();
+        }
+    }
+
     private void HandleGroundedChanged(bool grounded)
     {
-        // 着地したら空中加速を必ず解除する。
         if (grounded)
         {
             ClearMomentum();
         }
     }
 
-    private void OnDisable()
+    private void OnValidate()
     {
-        if (gravityProvider != null)
-        {
-            gravityProvider.onGroundedChanged.RemoveListener(
-                HandleGroundedChanged
-            );
-        }
-
-        ClearMomentum();
+        inputDeadZone = Mathf.Max(0f, inputDeadZone);
+        launchSpeed = Mathf.Max(0f, launchSpeed);
+        acceleration = Mathf.Max(0f, acceleration);
+        accelerationDuration = Mathf.Max(0f, accelerationDuration);
+        deceleration = Mathf.Max(0f, deceleration);
     }
 }

@@ -733,16 +733,22 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
         }
 
+        // Senkuが現在の保持手と同じ手に登録されていること。
         if (senkuBehaviour.RegisteredSide != holderSide)
             return false;
 
+        // Senku自身がスロットに登録されていること。
         if (slotManager == null ||
-            slotManager.GetSelectedTrigger(holderSide) != senkuBehaviour)
+            !senkuBehaviour.IsRegistered ||
+            slotManager.GetRuntimeTrigger(
+                holderSide,
+                senkuBehaviour.RegisteredSlotIndex) != senkuBehaviour)
         {
             return false;
         }
 
-        return senkuBehaviour.IsSelected;
+        // Senku自身の選択状態は要求しない。
+        return true;
     }
 
     // ==================================================

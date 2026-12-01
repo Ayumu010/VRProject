@@ -24,6 +24,11 @@ public abstract class TriggerBehaviour : ScriptableObject
     /// <summary>True while input states are being cleared by a lifecycle transition.</summary>
     protected bool IsForceReleasingInput => isForceReleasingInput;
 
+    /// <summary>
+    /// 非選択状態でも入力を受け取るオプショントリガーかどうか。
+    /// </summary>
+    protected virtual bool ReceivesInputWhenNotSelected => false;
+
     protected TriggerSlotManager Manager => context?.Manager;
     protected TriggerDefinition Definition => context?.Definition;
     protected TriggerSide Side => context.Side;
@@ -80,7 +85,7 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         if (pressed)
         {
-            if (!isSelected)
+            if (!isSelected && !ReceivesInputWhenNotSelected)
                 return;
 
             if (!pressedControls.Add(control))
@@ -108,8 +113,11 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         if (touched)
         {
-            if (!isSelected || !touchedControls.Add(control))
+            if ((!isSelected && !ReceivesInputWhenNotSelected) ||
+                !touchedControls.Add(control))
+            {
                 return;
+            }
 
             OnTouchInput(control, true);
         }
@@ -128,8 +136,13 @@ public abstract class TriggerBehaviour : ScriptableObject
 
     internal void ReceiveValueInput(TriggerValueControl control, float value)
     {
-        if (!isRegistered || (!isSelected && !isForceReleasingInput))
+        if (!isRegistered ||
+            (!isSelected &&
+             !ReceivesInputWhenNotSelected &&
+             !isForceReleasingInput))
+        {
             return;
+        }
 
         if (float.IsNaN(value) || float.IsInfinity(value))
             value = 0f;

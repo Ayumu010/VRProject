@@ -951,14 +951,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GrasshopperDirectionalJumpMovement
   m_Mediator: {fileID: 6564149796258996560}
-  m_TransformationPriority: 0
+  m_TransformationPriority: 1
   moveProvider: {fileID: 3700690712463620563}
   gravityProvider: {fileID: 6229039248771427863}
   inputDeadZone: 0.2
-  launchSpeed: 6
-  acceleration: 30
-  accelerationDuration: 0.18
-  deceleration: 10
+  launchSpeed: 12
+  acceleration: 80
+  accelerationDuration: 0.15
+  deceleration: 16
 --- !u!4 &984794060 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 780270278251679399, guid: 27024f5809f4a4347b9cd7f26a1bdf93, type: 3}

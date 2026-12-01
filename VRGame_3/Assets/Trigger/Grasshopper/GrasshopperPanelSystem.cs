@@ -135,11 +135,17 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             return false;
         }
 
+
         GameObject instance = Instantiate(
             panelEffectPrefab,
             position,
             rotation
         );
+
+        // Prefabに設定されているスケールを毎回明示的に適用する。
+        // 現在のPrefabの値は (0.4, 0.5, 0.5)。
+        instance.transform.localScale =
+            panelEffectPrefab.transform.localScale;
 
         instance.name = $"GrasshopperPanelPreview_{side}";
 
@@ -158,22 +164,32 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             return false;
         }
 
-
-        emitter.playOnStart = false;
-        emitter.isLooping = false;
-        emitter.paused = false;
-
-        // GrasshopperEffectPlayback側の自動再生を止め、
-        // PanelSystem側で再生・一時停止を一元管理する。
         GrasshopperEffectPlayback playback =
             instance.GetComponent<GrasshopperEffectPlayback>();
 
-        if (playback != null)
+        if (playback == null)
         {
-            playback.UseExternalPlaybackControl();
-            playback.PlaybackSpeed = 2f;
+            Debug.LogError(
+                "GrasshopperPanelSystem: " +
+                "GrasshopperEffectPlayback is missing.",
+                instance
+            );
+
+            Destroy(instance);
+            return false;
         }
 
+        // 再生処理はPanelSystem側に統一する。
+        // EffectPlaybackのStartによる二重再生を防ぐ。
+        playback.UseExternalPlaybackControl();
+        playback.PlaybackSpeed = 2f;
+
+        emitter.playOnStart = false;
+        emitter.isLooping = false;
+        emitter.speed = 2f;
+        emitter.paused = false;
+
+        // ここで1回だけ再生する。
         emitter.Play();
 
         PreviewSession session = new PreviewSession

@@ -43,6 +43,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     public bool IsInCooldown => runtimeState == RuntimeState.Cooldown;
 
     public TriggerSide RegisteredSide => Side;
+    public int RegisteredSlotIndex => SlotIndex;
 
     public float ExtensionLength => extensionLength;
     public float ActivationWindow => activationWindow;
@@ -51,24 +52,32 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     public float DamageMultiplier => damageMultiplier;
     public float MinimumSwingSpeed => minimumSwingSpeed;
 
+    // Senkuはオプショントリガーなので、非選択でも入力を受け取る。
+    protected override bool ReceivesInputWhenNotSelected => true;
+
     /// <summary>
     /// 旋空の待機を開始する。
-    /// この時点では刀身を延長しない。
+    /// 選択状態ではなく、スロットへの登録状態で判定する。
     /// </summary>
     public bool TryArm()
     {
         if (!IsRegistered ||
-            !IsSelected ||
             runtimeState != RuntimeState.Idle ||
             Manager == null)
         {
             return false;
         }
 
-        if (Manager.GetSelectedTrigger(Side) != this)
+        // 登録されているスロットとRuntimeInstanceが一致するか確認。
+        if (Manager.GetRuntimeTrigger(
+                Side,
+                RegisteredSlotIndex) != this)
+        {
             return false;
+        }
 
-        KogetsuWeaponManager weaponManager = ResolveWeaponManager();
+        KogetsuWeaponManager weaponManager =
+            ResolveWeaponManager();
 
         if (weaponManager == null)
             return false;
@@ -83,8 +92,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     }
 
     /// <summary>
-    /// 既存のデバッグコードとの互換性を維持する。
-    /// 現在は即時発動ではなく Armed 開始となる。
+    /// 既存APIとの互換性用。
     /// </summary>
     public bool TryActivate()
     {
@@ -95,7 +103,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
         TriggerControl control,
         bool pressed)
     {
-        // 弧月を保持中にトリガーを押したら旋空の発動待機を開始する。
+        // トリガーを押したときに旋空の発動待機を開始する。
         if (control != TriggerControl.Trigger || !pressed)
             return;
 
@@ -104,18 +112,20 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
 
     protected override void OnTick(float deltaTime)
     {
+        // 非選択でも登録されていれば動作を継続する。
+        if (Manager == null ||
+            Manager.GetRuntimeTrigger(
+                Side,
+                RegisteredSlotIndex) != this)
+        {
+            CancelForLifecycle();
+            return;
+        }
+
         switch (runtimeState)
         {
             case RuntimeState.Armed:
                 {
-                    if (!IsSelected ||
-                        Manager == null ||
-                        Manager.GetSelectedTrigger(Side) != this)
-                    {
-                        CancelForLifecycle();
-                        return;
-                    }
-
                     stateTimeRemaining -= deltaTime;
 
                     if (stateTimeRemaining <= 0f)
@@ -134,14 +144,6 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
 
             case RuntimeState.Active:
                 {
-                    if (!IsSelected ||
-                        Manager == null ||
-                        Manager.GetSelectedTrigger(Side) != this)
-                    {
-                        CancelForLifecycle();
-                        return;
-                    }
-
                     stateTimeRemaining -= deltaTime;
 
                     if (stateTimeRemaining <= 0f)
@@ -174,7 +176,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     }
 
     /// <summary>
-    /// WeaponManager から Active 開始を通知された場合に呼ぶ。
+    /// WeaponManagerからActive開始を通知された場合に呼ぶ。
     /// </summary>
     internal bool BeginActiveFromManager()
     {
@@ -187,11 +189,10 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
         return true;
     }
 
-    protected override void OnDeselected()
-    {
-        CancelForLifecycle();
-    }
-
+    /// <summary>
+    /// 登録解除時に旋空を終了する。
+    /// 単なる非選択化では終了しない。
+    /// </summary>
     protected override void OnUnregistered()
     {
         CancelForLifecycle();
@@ -205,7 +206,8 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
             return;
         }
 
-        bool wasActive = runtimeState == RuntimeState.Active;
+        bool wasActive =
+            runtimeState == RuntimeState.Active;
 
         KogetsuWeaponManager weaponManager =
             ResolveWeaponManager();
@@ -234,7 +236,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     }
 
     /// <summary>
-    /// WeaponManager 側から強制キャンセルされた場合の状態同期。
+    /// WeaponManager側から強制キャンセルされた場合の状態同期。
     /// </summary>
     internal void CancelFromWeaponManager(bool enterCooldown)
     {

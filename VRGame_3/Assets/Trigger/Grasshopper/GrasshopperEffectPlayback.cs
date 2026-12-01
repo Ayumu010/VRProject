@@ -15,7 +15,6 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
     private int pauseAfterFrames = 3;
 
     [Header("Playback Speed")]
-    [Tooltip("1 = 通常速度、2 = 2倍速")]
     [SerializeField, Min(0.01f)]
     private float playbackSpeed = 2f;
 
@@ -59,10 +58,10 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
 
     private void ApplyPlaybackSpeed()
     {
-        if (emitter == null)
-            return;
-
-        emitter.speed = playbackSpeed;
+        if (emitter != null)
+        {
+            emitter.speed = playbackSpeed;
+        }
     }
 
     private void Start()
@@ -76,6 +75,20 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
 
         prepareCoroutine =
             StartCoroutine(PrepareAndPause());
+    }
+
+    // ==================================================
+    // External Playback Control
+    // ==================================================
+
+    /// <summary>
+    /// 外部システムが再生タイミングを管理する場合に呼ぶ。
+    /// Startからの自動再生・自動停止を無効化する。
+    /// </summary>
+    public void UseExternalPlaybackControl()
+    {
+        playbackCommandReceived = true;
+        StopPrepareRoutine();
     }
 
     // ==================================================
@@ -103,26 +116,16 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         prepareCoroutine = null;
     }
 
-    /// <summary>
-    /// 外部システムが再生・一時停止を管理する場合に使用する。
-    /// 自動的な事前再生を無効化する。
-    /// </summary>
-    public void UseExternalPlaybackControl()
-    {
-        playbackCommandReceived = true;
-        StopPrepareRoutine();
-    }
-
     // ==================================================
     // Pause / Resume
     // ==================================================
 
     public void PauseEffect()
     {
-        if (emitter == null)
-            return;
-
-        emitter.paused = true;
+        if (emitter != null)
+        {
+            emitter.paused = true;
+        }
     }
 
     public void ResumeEffect()
@@ -178,10 +181,10 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
 
     public void StopRootEffect()
     {
-        if (emitter == null)
-            return;
-
-        emitter.StopRoot();
+        if (emitter != null)
+        {
+            emitter.StopRoot();
+        }
     }
 
     public void StopRootAndDestroyWhenFinished()
@@ -266,7 +269,6 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         }
 
         finishCoroutine = null;
-
         Destroy(gameObject);
     }
 
