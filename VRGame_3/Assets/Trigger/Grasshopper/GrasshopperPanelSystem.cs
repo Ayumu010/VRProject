@@ -158,9 +158,21 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             return false;
         }
 
+
         emitter.playOnStart = false;
         emitter.isLooping = false;
         emitter.paused = false;
+
+        // GrasshopperEffectPlayback‘¤‚Ì©“®Ä¶‚ğ~‚ßA
+        // PanelSystem‘¤‚ÅÄ¶Eˆê’â~‚ğˆêŒ³ŠÇ—‚·‚éB
+        GrasshopperEffectPlayback playback =
+            instance.GetComponent<GrasshopperEffectPlayback>();
+
+        if (playback != null)
+        {
+            playback.UseExternalPlaybackControl();
+            playback.PlaybackSpeed = 2f;
+        }
 
         emitter.Play();
 

@@ -130,6 +130,40 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     [SerializeField, Min(0f)]
     private float branchBladeDamage = 10f;
 
+    [Header("Mantis")]
+    [Tooltip("マンティスのON/OFF入力を受け付ける手。Main=右手、Sub=左手。")]
+    [SerializeField]
+    private TriggerSide mantisActivationSide = TriggerSide.Main;
+
+    [Tooltip("通常刃の先端から、マンティス曲線の制御点を伸ばす距離。原作の固定値ではなく調整用。")]
+    [SerializeField, Min(0.05f)]
+    private float mantisTangentLength = 2f;
+
+    [Tooltip("マンティス中央部の追従遅延。大きいほど鞭のような遅れが強くなる。")]
+    [SerializeField, Min(0f)]
+    private float mantisFlexResponseTime = 0.06f;
+
+    [SerializeField, Range(8, 96)]
+    private int mantisCurveResolution = 32;
+
+    [SerializeField, Min(0.005f)]
+    private float mantisBladeWidth = 0.045f;
+
+    [SerializeField, Min(0.001f)]
+    private float mantisBladeThickness = 0.012f;
+
+    [SerializeField, Min(0f)]
+    private float mantisDamage = 15f;
+
+    [SerializeField, Min(0.01f)]
+    private float mantisMinimumSwingSpeed = 1.2f;
+
+    [SerializeField, Min(0.001f)]
+    private float mantisSweepRadius = 0.04f;
+
+    [SerializeField, Min(0.01f)]
+    private float mantisSwingResetDelay = 0.15f;
+
     [Header("Debug")]
     [SerializeField]
     private bool logStateChanges;
@@ -217,6 +251,50 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     }
 
     /// <summary>
+    /// Thumbstick PressはマンティスのON/OFF切り替え専用。
+    /// 入力元の手はInspectorでMain/右またはSub/左を選ぶ。
+    /// </summary>
+    protected override void OnInput(TriggerControl control, bool pressed)
+    {
+        if (control != TriggerControl.ThumbstickPress ||
+            !pressed ||
+            Side != mantisActivationSide)
+        {
+            return;
+        }
+
+        ResolveCoordinator();
+        if (coordinator == null)
+            return;
+
+        if (coordinator.IsMantisActive)
+        {
+            coordinator.StopMantis();
+            if (logStateChanges)
+                Debug.Log("Scorpion Mantis disabled.", this);
+            return;
+        }
+
+        bool started = coordinator.TryStartMantis(
+            Side,
+            PlayerRoot,
+            mantisTangentLength,
+            mantisFlexResponseTime,
+            mantisCurveResolution,
+            mantisBladeWidth,
+            mantisBladeThickness,
+            mantisDamage,
+            mantisMinimumSwingSpeed,
+            mantisSweepRadius,
+            mantisSwingResetDelay,
+            damageLayers,
+            logDamageHits);
+
+        if (started && logStateChanges)
+            Debug.Log($"Scorpion Mantis enabled by {Side}.", this);
+    }
+
+    /// <summary>
     /// Trigger Touchは通常刃の生成・収納専用。
     /// Trigger Floatとは別入力経路で処理する。
     /// </summary>
@@ -238,6 +316,12 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
                 break;
 
             case TriggerTouchControl.Primary:
+                if (coordinator != null && coordinator.IsMantisActive)
+                {
+                    branchBladeTouched = false;
+                    return;
+                }
+
                 branchBladeTouched = touched;
                 if (touched)
                 {
@@ -258,6 +342,16 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     /// </summary>
     protected override void OnValueInput(TriggerValueControl control, float value)
     {
+        // マンティス中のTrigger/Grip Floatは専用仕様が未確定のため受け付けない。
+        // Trigger値は有効化前の値を保持し、解除時に通常刃の長さへ戻す。
+        if (coordinator != null && coordinator.IsMantisActive)
+        {
+            // Trigger Floatは使用中に反映しないが、解除後に戻す値として保持する。
+            if (control == TriggerValueControl.Trigger)
+                triggerValue = Mathf.Clamp01(value);
+            return;
+        }
+
         value = Mathf.Clamp01(value);
 
         if (control == TriggerValueControl.Trigger)
@@ -316,6 +410,48 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
         handPositionSamples.Clear();
         coordinator = null;
         spawnConfigurationErrorLogged = false;
+    }
+
+    /// <summary>
+    /// Coordinatorがマンティスを開始できるか確認する。
+    /// 左右それぞれに通常刃があり、枝刃・投擲準備と競合していないことが条件。
+    /// </summary>
+    internal bool CanStartMantis =>
+        IsRegistered &&
+        IsSelected &&
+        normalBladeInstance != null &&
+        normalBladeInstance.activeInHierarchy &&
+        bladeVisual != null &&
+        bladeVisual.IsInitialized &&
+        branchBladeInstance == null &&
+        !branchBladeTouched &&
+        !isThrowGripHeld &&
+        throwScorpionInstance == null;
+
+    /// <summary>
+    /// マンティス中は通常刃を最大長にし、単独刃の攻撃判定を停止する。
+    /// 解除時は現在保存されているTrigger Float値へ戻す。
+    /// </summary>
+    internal void SetMantisMode(bool active)
+    {
+        if (normalBladeInstance == null || bladeVisual == null)
+            return;
+
+        if (bladeAttack != null)
+        {
+            if (active)
+            {
+                bladeAttack.ResetAttackTracking();
+                bladeAttack.enabled = false;
+            }
+            else
+            {
+                bladeAttack.enabled = true;
+                bladeAttack.ResetAttackTracking();
+            }
+        }
+
+        bladeVisual.SetNormalizedLength(active ? 1f : triggerValue);
     }
 
     // ==================================================
@@ -457,6 +593,9 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
         if (normalBladeInstance == null || bladeVisual == null)
             return;
 
+        if (coordinator != null && coordinator.IsMantisActive)
+            return;
+
         bladeVisual.SetNormalizedLength(triggerValue);
     }
 
@@ -486,6 +625,9 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     private void TryCreateBranchBlade()
     {
         if (!IsRegistered || !IsSelected || !branchBladeTouched || branchBladeInstance != null)
+            return;
+
+        if (coordinator != null && coordinator.IsMantisActive)
             return;
 
         if (branchBladePrefab == null)
@@ -717,7 +859,7 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
 
     private void HandleThrowGripValue(float value)
     {
-        if (!IsSelected)
+        if (!IsSelected || (coordinator != null && coordinator.IsMantisActive))
             return;
 
         if (!isThrowGripHeld && value >= Mathf.Clamp01(throwCreateGripThreshold))
@@ -742,8 +884,12 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
 
     private void TryCreateHeldThrowScorpion()
     {
-        if (throwScorpionInstance != null || !IsSelected)
+        if (throwScorpionInstance != null ||
+            !IsSelected ||
+            (coordinator != null && coordinator.IsMantisActive))
+        {
             return;
+        }
 
         if (throwScorpionPrefab == null)
         {

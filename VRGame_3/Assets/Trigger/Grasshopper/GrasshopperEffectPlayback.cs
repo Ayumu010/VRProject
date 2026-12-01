@@ -14,6 +14,11 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
     [SerializeField, Min(0)]
     private int pauseAfterFrames = 3;
 
+    [Header("Playback Speed")]
+    [Tooltip("1 = 通常速度、2 = 2倍速")]
+    [SerializeField, Min(0.01f)]
+    private float playbackSpeed = 2f;
+
     [Header("Playback Settings")]
     [SerializeField]
     private bool destroyAfterResume = true;
@@ -25,6 +30,16 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
 
     private bool playbackCommandReceived;
 
+    public float PlaybackSpeed
+    {
+        get => playbackSpeed;
+        set
+        {
+            playbackSpeed = Mathf.Max(0.01f, value);
+            ApplyPlaybackSpeed();
+        }
+    }
+
     private void Awake()
     {
         emitter = GetComponent<EffekseerEmitter>();
@@ -32,7 +47,22 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         if (emitter != null)
         {
             emitter.isLooping = false;
+            ApplyPlaybackSpeed();
         }
+    }
+
+    private void OnValidate()
+    {
+        playbackSpeed = Mathf.Max(0.01f, playbackSpeed);
+        pauseAfterFrames = Mathf.Max(0, pauseAfterFrames);
+    }
+
+    private void ApplyPlaybackSpeed()
+    {
+        if (emitter == null)
+            return;
+
+        emitter.speed = playbackSpeed;
     }
 
     private void Start()
@@ -54,8 +84,9 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
 
     private IEnumerator PrepareAndPause()
     {
-        emitter.paused = false;
+        ApplyPlaybackSpeed();
 
+        emitter.paused = false;
         emitter.Stop();
         emitter.Play();
 
@@ -70,6 +101,16 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         }
 
         prepareCoroutine = null;
+    }
+
+    /// <summary>
+    /// 外部システムが再生・一時停止を管理する場合に使用する。
+    /// 自動的な事前再生を無効化する。
+    /// </summary>
+    public void UseExternalPlaybackControl()
+    {
+        playbackCommandReceived = true;
+        StopPrepareRoutine();
     }
 
     // ==================================================
@@ -92,6 +133,8 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         StopPrepareRoutine();
 
         playbackCommandReceived = true;
+
+        ApplyPlaybackSpeed();
 
         emitter.paused = false;
 
@@ -172,8 +215,9 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         if (emitter == null)
             return;
 
-        emitter.paused = false;
+        ApplyPlaybackSpeed();
 
+        emitter.paused = false;
         emitter.Stop();
         emitter.Play();
     }
@@ -191,10 +235,6 @@ public sealed class GrasshopperEffectPlayback : MonoBehaviour
         StartFinishRoutine();
     }
 
-    /// <summary>
-    /// 生成直後に再生し、エフェクト終了後に削除する。
-    /// ジャンプエフェクトなどのワンショット再生用。
-    /// </summary>
     public void PlayImmediateAndDestroy()
     {
         PlayFromStartAndDestroy();

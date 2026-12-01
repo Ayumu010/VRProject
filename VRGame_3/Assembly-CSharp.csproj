@@ -65,6 +65,7 @@
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperTriggerBehaviour.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuController.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\VideoPlayerRenderTexture.cs" />
+    <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisBladeAttack.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeapon.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\Rotator.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\XRKnob.cs" />
@@ -85,6 +86,8 @@
     <Compile Include="Assets\Trigger\Kogetu\KogetsuCollisionGrabTransformer.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSurface.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperDirectionalJumpMovement.cs" />
+    <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisBladeVisual.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuPlayerDamageReceiver.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuUI.cs" />
     <Compile Include="Assets\Player\Component\PlayerIdentity.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuTriggerBehaviour.cs" />
@@ -135,6 +138,7 @@
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionBladeAttack.cs" />
     <Compile Include="Assets\Trigger\Input\CombatMenuSlotConnector.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelSystem.cs" />
+    <Compile Include="Assets\Player\Component\IPlayerHealth.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerControl.cs" />
     <Compile Include="Assets\Trigger\syuusei\KogetsuPrefabRepairUtility.cs" />
     <Compile Include="Assets\Trigger\Asteroid\ProjectileController.cs" />
@@ -149,6 +153,7 @@
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuDefinition.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerSlotData.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\TestDummyTriggerAction.cs" />
+    <Compile Include="Assets\Player\Component\PlayerHealth.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionDamageInfo.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\StepManager.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidCubePiece.cs" />

@@ -32,6 +32,33 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 手ごとの旋空状態。
+    /// Main = 右手、Sub = 左手。
+    /// 武器の生成元ではなく、現在その武器を保持している手を基準に管理する。
+    /// </summary>
+    private sealed class SenkuSideState
+    {
+        public readonly TriggerSide HolderSide;
+
+        public SenkuTriggerBehaviour ArmedBehaviour;
+        public SenkuTriggerBehaviour ActiveBehaviour;
+
+        public KogetsuWeapon ArmedWeapon;
+        public KogetsuWeapon ActiveWeapon;
+
+        public SenkuSideState(TriggerSide holderSide)
+        {
+            HolderSide = holderSide;
+        }
+    }
+
+    private readonly SenkuSideState mainSenkuState =
+        new SenkuSideState(TriggerSide.Main);
+
+    private readonly SenkuSideState subSenkuState =
+        new SenkuSideState(TriggerSide.Sub);
+
     private readonly WeaponSet mainSet =
         new WeaponSet(TriggerSide.Main);
 
@@ -50,14 +77,6 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     private Transform hips;
     private Transform leftWaistAnchor;
     private Transform rightWaistAnchor;
-
-    // 現段階では旋空の待機・Active管理は従来どおり1組。
-    // 左右別の旋空状態管理は次段階で実装する。
-    private SenkuTriggerBehaviour armedSenkuBehaviour;
-    private SenkuTriggerBehaviour activeSenkuBehaviour;
-
-    private KogetsuWeapon armedSenkuWeapon;
-    private KogetsuWeapon activeSenkuWeapon;
 
     /// <summary>
     /// 既存コードとの互換性用。
@@ -440,6 +459,66 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     }
 
     // ==================================================
+    // 旋空：状態取得
+    // ==================================================
+
+    private SenkuSideState GetSenkuState(TriggerSide holderSide)
+    {
+        switch (holderSide)
+        {
+            case TriggerSide.Main:
+                return mainSenkuState;
+
+            case TriggerSide.Sub:
+                return subSenkuState;
+
+            default:
+                return null;
+        }
+    }
+
+    private SenkuSideState FindSenkuState(
+        SenkuTriggerBehaviour senkuBehaviour)
+    {
+        if (senkuBehaviour == null)
+            return null;
+
+        if (mainSenkuState.ArmedBehaviour == senkuBehaviour ||
+            mainSenkuState.ActiveBehaviour == senkuBehaviour)
+        {
+            return mainSenkuState;
+        }
+
+        if (subSenkuState.ArmedBehaviour == senkuBehaviour ||
+            subSenkuState.ActiveBehaviour == senkuBehaviour)
+        {
+            return subSenkuState;
+        }
+
+        return null;
+    }
+
+    private SenkuSideState FindSenkuState(KogetsuWeapon weapon)
+    {
+        if (weapon == null)
+            return null;
+
+        if (mainSenkuState.ArmedWeapon == weapon ||
+            mainSenkuState.ActiveWeapon == weapon)
+        {
+            return mainSenkuState;
+        }
+
+        if (subSenkuState.ArmedWeapon == weapon ||
+            subSenkuState.ActiveWeapon == weapon)
+        {
+            return subSenkuState;
+        }
+
+        return null;
+    }
+
+    // ==================================================
     // 旋空：待機開始
     // ==================================================
 
@@ -447,8 +526,13 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         TriggerSide holderSide,
         SenkuTriggerBehaviour senkuBehaviour)
     {
-        if (armedSenkuBehaviour != null ||
-            activeSenkuBehaviour != null)
+        SenkuSideState sideState =
+            GetSenkuState(holderSide);
+
+        if (sideState == null ||
+            sideState.ArmedBehaviour != null ||
+            sideState.ActiveBehaviour != null ||
+            FindSenkuState(senkuBehaviour) != null)
         {
             return false;
         }
@@ -464,8 +548,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
         }
 
-        armedSenkuBehaviour = senkuBehaviour;
-        armedSenkuWeapon = weapon;
+        sideState.ArmedBehaviour = senkuBehaviour;
+        sideState.ArmedWeapon = weapon;
 
         return true;
     }
@@ -478,15 +562,25 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         KogetsuWeapon attackingWeapon,
         float swingSpeed)
     {
-        SenkuTriggerBehaviour senkuBehaviour =
-            armedSenkuBehaviour;
-
-        if (senkuBehaviour == null ||
-            attackingWeapon == null ||
-            armedSenkuWeapon != attackingWeapon)
+        if (attackingWeapon == null ||
+            !attackingWeapon.CurrentHolderSide.HasValue)
         {
             return false;
         }
+
+        SenkuSideState sideState =
+            GetSenkuState(
+                attackingWeapon.CurrentHolderSide.Value);
+
+        if (sideState == null ||
+            sideState.ArmedBehaviour == null ||
+            sideState.ArmedWeapon != attackingWeapon)
+        {
+            return false;
+        }
+
+        SenkuTriggerBehaviour senkuBehaviour =
+            sideState.ArmedBehaviour;
 
         float requiredSpeed =
             Mathf.Max(
@@ -497,7 +591,7 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
             return false;
 
         if (!CanUseSenku(
-                senkuBehaviour.RegisteredSide,
+                sideState.HolderSide,
                 senkuBehaviour,
                 attackingWeapon))
         {
@@ -507,20 +601,20 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
         if (!senkuBehaviour.BeginActiveFromManager())
         {
-            armedSenkuBehaviour = null;
-            armedSenkuWeapon = null;
+            sideState.ArmedBehaviour = null;
+            sideState.ArmedWeapon = null;
 
             senkuBehaviour.CancelFromWeaponManager(false);
             return false;
         }
 
-        armedSenkuBehaviour = null;
-        armedSenkuWeapon = null;
+        sideState.ArmedBehaviour = null;
+        sideState.ArmedWeapon = null;
 
-        activeSenkuBehaviour = senkuBehaviour;
-        activeSenkuWeapon = attackingWeapon;
+        sideState.ActiveBehaviour = senkuBehaviour;
+        sideState.ActiveWeapon = attackingWeapon;
 
-        activeSenkuWeapon.SetSenkuExtension(
+        attackingWeapon.SetSenkuExtension(
             true,
             senkuBehaviour.ExtensionLength,
             senkuBehaviour.DamageMultiplier,
@@ -530,12 +624,33 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 既存コードとの互換性用。
+    /// 旧APIとの互換性用。
+    /// 左右両方が待機中の場合、対象の武器を特定できないため発動しない。
+    /// 新しい処理では武器を明示すること。
     /// </summary>
+    [System.Obsolete(
+        "Pass the attacking KogetsuWeapon explicitly. " +
+        "Both hands can arm Senku independently.")]
     public bool TryActivateArmedSenku(float swingSpeed)
     {
+        bool mainArmed =
+            mainSenkuState.ArmedBehaviour != null;
+
+        bool subArmed =
+            subSenkuState.ArmedBehaviour != null;
+
+        // どちらも待機していない、または両方待機していて
+        // 対象武器を特定できない場合は使用しない。
+        if (mainArmed == subArmed)
+            return false;
+
+        SenkuSideState sideState =
+            mainArmed
+                ? mainSenkuState
+                : subSenkuState;
+
         return TryActivateArmedSenku(
-            armedSenkuWeapon,
+            sideState.ArmedWeapon,
             swingSpeed);
     }
 
@@ -546,14 +661,17 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void CancelArmedSenku(
         SenkuTriggerBehaviour senkuBehaviour)
     {
-        if (senkuBehaviour == null ||
-            armedSenkuBehaviour != senkuBehaviour)
+        SenkuSideState sideState =
+            FindSenkuState(senkuBehaviour);
+
+        if (sideState == null ||
+            sideState.ArmedBehaviour != senkuBehaviour)
         {
             return;
         }
 
-        armedSenkuBehaviour = null;
-        armedSenkuWeapon = null;
+        sideState.ArmedBehaviour = null;
+        sideState.ArmedWeapon = null;
     }
 
     // ==================================================
@@ -563,16 +681,20 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void EndSenku(
         SenkuTriggerBehaviour senkuBehaviour)
     {
-        if (senkuBehaviour == null ||
-            senkuBehaviour != activeSenkuBehaviour)
+        SenkuSideState sideState =
+            FindSenkuState(senkuBehaviour);
+
+        if (sideState == null ||
+            sideState.ActiveBehaviour != senkuBehaviour)
         {
             return;
         }
 
-        KogetsuWeapon weapon = activeSenkuWeapon;
+        KogetsuWeapon weapon =
+            sideState.ActiveWeapon;
 
-        activeSenkuBehaviour = null;
-        activeSenkuWeapon = null;
+        sideState.ActiveBehaviour = null;
+        sideState.ActiveWeapon = null;
 
         if (weapon != null)
         {
@@ -634,24 +756,30 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         if (senkuBehaviour == null)
             return;
 
+        SenkuSideState sideState =
+            FindSenkuState(senkuBehaviour);
+
         bool wasArmed =
-            armedSenkuBehaviour == senkuBehaviour;
+            sideState != null &&
+            sideState.ArmedBehaviour == senkuBehaviour;
 
         bool wasActive =
-            activeSenkuBehaviour == senkuBehaviour;
+            sideState != null &&
+            sideState.ActiveBehaviour == senkuBehaviour;
 
         if (wasArmed)
         {
-            armedSenkuBehaviour = null;
-            armedSenkuWeapon = null;
+            sideState.ArmedBehaviour = null;
+            sideState.ArmedWeapon = null;
         }
 
         if (wasActive)
         {
-            KogetsuWeapon weapon = activeSenkuWeapon;
+            KogetsuWeapon weapon =
+                sideState.ActiveWeapon;
 
-            activeSenkuBehaviour = null;
-            activeSenkuWeapon = null;
+            sideState.ActiveBehaviour = null;
+            sideState.ActiveWeapon = null;
 
             if (weapon != null)
             {
@@ -674,18 +802,35 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void NotifySourceKogetsuDeselected(
         TriggerSide sourceSide)
     {
-        if (armedSenkuWeapon != null &&
-            armedSenkuWeapon.SourceSide == sourceSide &&
-            armedSenkuBehaviour != null)
+        CancelSenkuForSource(
+            mainSenkuState,
+            sourceSide);
+
+        CancelSenkuForSource(
+            subSenkuState,
+            sourceSide);
+    }
+
+    private void CancelSenkuForSource(
+        SenkuSideState sideState,
+        TriggerSide sourceSide)
+    {
+        if (sideState.ArmedBehaviour != null &&
+            sideState.ArmedWeapon != null &&
+            sideState.ArmedWeapon.SourceSide == sourceSide)
         {
-            CancelSenku(armedSenkuBehaviour, false);
+            CancelSenku(
+                sideState.ArmedBehaviour,
+                false);
         }
 
-        if (activeSenkuWeapon != null &&
-            activeSenkuWeapon.SourceSide == sourceSide &&
-            activeSenkuBehaviour != null)
+        if (sideState.ActiveBehaviour != null &&
+            sideState.ActiveWeapon != null &&
+            sideState.ActiveWeapon.SourceSide == sourceSide)
         {
-            CancelSenku(activeSenkuBehaviour, true);
+            CancelSenku(
+                sideState.ActiveBehaviour,
+                true);
         }
     }
 
@@ -700,23 +845,43 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         if (weapon == null)
             return;
 
-        if (armedSenkuWeapon == weapon &&
-            armedSenkuBehaviour != null)
+        CancelSenkuForHolderChange(
+            mainSenkuState,
+            weapon,
+            newHolderSide);
+
+        CancelSenkuForHolderChange(
+            subSenkuState,
+            weapon,
+            newHolderSide);
+    }
+
+    private void CancelSenkuForHolderChange(
+        SenkuSideState sideState,
+        KogetsuWeapon weapon,
+        TriggerSide? newHolderSide)
+    {
+        if (sideState.ArmedWeapon == weapon &&
+            sideState.ArmedBehaviour != null)
         {
             if (!newHolderSide.HasValue ||
-                armedSenkuBehaviour.RegisteredSide != newHolderSide.Value)
+                sideState.ArmedBehaviour.RegisteredSide != newHolderSide.Value)
             {
-                CancelSenku(armedSenkuBehaviour, false);
+                CancelSenku(
+                    sideState.ArmedBehaviour,
+                    false);
             }
         }
 
-        if (activeSenkuWeapon == weapon &&
-            activeSenkuBehaviour != null)
+        if (sideState.ActiveWeapon == weapon &&
+            sideState.ActiveBehaviour != null)
         {
             if (!newHolderSide.HasValue ||
-                activeSenkuBehaviour.RegisteredSide != newHolderSide.Value)
+                sideState.ActiveBehaviour.RegisteredSide != newHolderSide.Value)
             {
-                CancelSenku(activeSenkuBehaviour, true);
+                CancelSenku(
+                    sideState.ActiveBehaviour,
+                    true);
             }
         }
     }
@@ -742,22 +907,15 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public void NotifyWeaponDestroyed(
         KogetsuWeapon destroyedWeapon)
     {
-        WeaponSet set = FindWeaponSet(destroyedWeapon);
+        WeaponSet set =
+            FindWeaponSet(destroyedWeapon);
 
         if (set == null)
             return;
 
-        if (armedSenkuWeapon == destroyedWeapon &&
-            armedSenkuBehaviour != null)
-        {
-            CancelSenku(armedSenkuBehaviour, false);
-        }
-
-        if (activeSenkuWeapon == destroyedWeapon &&
-            activeSenkuBehaviour != null)
-        {
-            CancelSenku(activeSenkuBehaviour, false);
-        }
+        CancelSenkuForWeapon(
+            destroyedWeapon,
+            false);
 
         if (set.Socket != null)
             set.Socket.SetSocketActive(false);
@@ -773,12 +931,38 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         set.Socket = null;
     }
 
+    private void CancelSenkuForWeapon(
+        KogetsuWeapon weapon,
+        bool enterCooldown)
+    {
+        SenkuSideState sideState =
+            FindSenkuState(weapon);
+
+        if (sideState == null)
+            return;
+
+        if (sideState.ArmedWeapon == weapon &&
+            sideState.ArmedBehaviour != null)
+        {
+            CancelSenku(
+                sideState.ArmedBehaviour,
+                false);
+        }
+
+        if (sideState.ActiveWeapon == weapon &&
+            sideState.ActiveBehaviour != null)
+        {
+            CancelSenku(
+                sideState.ActiveBehaviour,
+                enterCooldown);
+        }
+    }
+
     // ==================================================
     // 内部：ダメージ元判定
     // ==================================================
 
-    private bool CanDealDamageSourceOnly(
-        KogetsuWeapon weapon)
+    private bool CanDealDamageSourceOnly(KogetsuWeapon weapon)
     {
         WeaponSet set = FindWeaponSet(weapon);
 
@@ -906,17 +1090,9 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
 
         if (oldWeapon != null)
         {
-            if (armedSenkuWeapon == oldWeapon &&
-                armedSenkuBehaviour != null)
-            {
-                CancelSenku(armedSenkuBehaviour, false);
-            }
-
-            if (activeSenkuWeapon == oldWeapon &&
-                activeSenkuBehaviour != null)
-            {
-                CancelSenku(activeSenkuBehaviour, false);
-            }
+            CancelSenkuForWeapon(
+                oldWeapon,
+                false);
         }
 
         if (oldSocket != null)
