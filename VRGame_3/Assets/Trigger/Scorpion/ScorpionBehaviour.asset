@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e444c80a71e7b204c805568ea16ebf0f, type: 3}
+  m_Script: {fileID: 11500000, guid: 702a0149b73665c47a748d7b2ba698c8, type: 3}
   m_Name: ScorpionBehaviour
   m_EditorClassIdentifier: Assembly-CSharp::ScorpionTriggerBehaviour
   scorpionPrefab: {fileID: 6097541978086242127, guid: 0a744acc737ebdf4c999c851b06f864a, type: 3}
@@ -39,8 +39,18 @@ MonoBehaviour:
   maximumThrowSpeed: 30
   throwDamage: 15
   throwShieldDamage: 10
-  throwFlightLifetime: 5
   throwSpinDegreesPerSecond: 720
-  throwImpactDestroyDelay: 0.02
+  throwImpactEmbedDistance: 0.02
+  branchBladePrefab: {fileID: 7381964924073849710, guid: 1e7840931fb0abf4088862717c839bc5, type: 3}
+  branchBladeLengthAxis: 1
+  branchBladeBaseEnd: 0
+  branchBladeOutsideOffset: 3.9
+  branchBladeForwardOffset: 17.52
+  branchBladeUpOffset: 3.33
+  branchBladeForwardWeight: 3.96
+  branchBladeOutwardWeight: 6.48
+  branchBladeUpWeight: 0.15
+  branchBladeRollOffset: 0
+  branchBladeDamage: 10
   logStateChanges: 0
   logDamageHits: 0

@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using Debug = UnityEngine.Debug;
 
 namespace AdaptiveHands
@@ -64,18 +65,31 @@ namespace AdaptiveHands
 
         private InputAction trigger;
         private InputAction grip;
+
         private InputAction triggerTouch;
         private InputAction triggerProximity;
         private InputAction triggerCurl;
         private InputAction triggerSlide;
         private InputAction triggerForce;
+
         private InputAction thumbProximity;
         private InputAction thumbrestTouched;
         private InputAction thumbstickTouched;
         private InputAction primaryTouched;
         private InputAction secondaryTouched;
 
+        // Generic XRController fallbacks for XR Device Simulator.
+        private InputAction fallbackThumbstickTouched;
+        private InputAction fallbackPrimaryTouched;
+        private InputAction fallbackSecondaryTouched;
+
         private bool initialized;
+
+        private const float TriggerTouchFallbackThreshold = 0.05f;
+
+        // =====================================================
+        // Initialization
+        // =====================================================
 
         private void Awake()
         {
@@ -90,6 +104,7 @@ namespace AdaptiveHands
                 Debug.LogError(
                     "RiggedHand reference is missing.",
                     this);
+
                 return;
             }
 
@@ -98,6 +113,7 @@ namespace AdaptiveHands
                 Debug.LogError(
                     "HandPoseController reference is missing.",
                     this);
+
                 return;
             }
 
@@ -106,7 +122,8 @@ namespace AdaptiveHands
             if (inputActions != null)
             {
                 map = inputActions.FindActionMap(
-                    "AdaptiveHands", false);
+                    "AdaptiveHands",
+                    false);
             }
 
             if (map != null)
@@ -116,17 +133,21 @@ namespace AdaptiveHands
 
                 trigger = FindAction(map, prefix + "Trigger");
                 grip = FindAction(map, prefix + "Grip");
+
                 triggerTouch = FindAction(map, prefix + "TriggerTouch");
                 triggerProximity = FindAction(map, prefix + "TriggerProximity");
                 triggerCurl = FindAction(map, prefix + "TriggerCurl");
                 triggerSlide = FindAction(map, prefix + "TriggerSlide");
                 triggerForce = FindAction(map, prefix + "TriggerForce");
+
                 thumbProximity = FindAction(map, prefix + "ThumbProximity");
                 thumbrestTouched = FindAction(map, prefix + "ThumbrestTouched");
                 thumbstickTouched = FindAction(map, prefix + "ThumbstickTouched");
                 primaryTouched = FindAction(map, prefix + "PrimaryTouched");
                 secondaryTouched = FindAction(map, prefix + "SecondaryTouched");
             }
+
+            CreateFallbackActions();
 
 #if UNITY_EDITOR
             if (useDebugInput)
@@ -141,6 +162,7 @@ namespace AdaptiveHands
                 Debug.LogError(
                     "AdaptiveHandsInputActions is not assigned.",
                     this);
+
                 return;
             }
 
@@ -149,6 +171,7 @@ namespace AdaptiveHands
                 Debug.LogError(
                     "Action Map 'AdaptiveHands' was not found.",
                     this);
+
                 return;
             }
 
@@ -159,7 +182,9 @@ namespace AdaptiveHands
             InputActionMap map,
             string actionName)
         {
-            InputAction action = map.FindAction(actionName, false);
+            InputAction action = map.FindAction(
+                actionName,
+                false);
 
             if (action == null)
             {
@@ -171,6 +196,65 @@ namespace AdaptiveHands
             return action;
         }
 
+        // =====================================================
+        // Fallback Actions
+        // =====================================================
+
+        private void CreateFallbackActions()
+        {
+            string handUsage =
+                handSide == HandSide.Left
+                    ? "LeftHand"
+                    : "RightHand";
+
+            fallbackThumbstickTouched ??= new InputAction(
+                name: "AdaptiveHands_ThumbstickTouch_Fallback",
+                type: InputActionType.Button,
+                binding: $"<XRController>{{{handUsage}}}/primary2DAxisTouch",
+                expectedControlType: "Button");
+
+            fallbackPrimaryTouched ??= new InputAction(
+                name: "AdaptiveHands_PrimaryTouch_Fallback",
+                type: InputActionType.Button,
+                binding: $"<XRController>{{{handUsage}}}/primaryTouch",
+                expectedControlType: "Button");
+
+            fallbackSecondaryTouched ??= new InputAction(
+                name: "AdaptiveHands_SecondaryTouch_Fallback",
+                type: InputActionType.Button,
+                binding: $"<XRController>{{{handUsage}}}/secondaryTouch",
+                expectedControlType: "Button");
+        }
+
+        private void OnEnable()
+        {
+            fallbackThumbstickTouched?.Enable();
+            fallbackPrimaryTouched?.Enable();
+            fallbackSecondaryTouched?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            fallbackThumbstickTouched?.Disable();
+            fallbackPrimaryTouched?.Disable();
+            fallbackSecondaryTouched?.Disable();
+        }
+
+        private void OnDestroy()
+        {
+            fallbackThumbstickTouched?.Dispose();
+            fallbackPrimaryTouched?.Dispose();
+            fallbackSecondaryTouched?.Dispose();
+
+            fallbackThumbstickTouched = null;
+            fallbackPrimaryTouched = null;
+            fallbackSecondaryTouched = null;
+        }
+
+        // =====================================================
+        // Input Reading
+        // =====================================================
+
         private float ReadAxis(InputAction action)
         {
             if (action == null || !action.enabled)
@@ -179,12 +263,55 @@ namespace AdaptiveHands
             return Mathf.Clamp01(action.ReadValue<float>());
         }
 
-        private bool ReadButton(InputAction action)
+        private static bool HasResolvedControls(InputAction action)
         {
             return action != null &&
                    action.enabled &&
-                   action.IsPressed();
+                   action.controls.Count > 0;
         }
+
+        private static bool ReadButton(InputAction action)
+        {
+            if (!HasResolvedControls(action))
+                return false;
+
+            var controls = action.controls;
+
+            for (int i = 0; i < controls.Count; i++)
+            {
+                ButtonControl button = controls[i] as ButtonControl;
+
+                if (button != null && button.isPressed)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool ReadButtonWithFallback(
+            InputAction preferredAction,
+            InputAction fallbackAction)
+        {
+            if (HasResolvedControls(preferredAction))
+                return ReadButton(preferredAction);
+
+            return ReadButton(fallbackAction);
+        }
+
+        private bool ReadTriggerTouch()
+        {
+            // Actual capacitive touch is preferred on Quest.
+            if (HasResolvedControls(triggerTouch))
+                return ReadButton(triggerTouch);
+
+            // The simulator does not provide Quest-specific triggerTouched.
+            // Use a small analog threshold as an approximation.
+            return ReadAxis(trigger) >= TriggerTouchFallbackThreshold;
+        }
+
+        // =====================================================
+        // Update
+        // =====================================================
 
         private void Update()
         {
@@ -213,18 +340,16 @@ namespace AdaptiveHands
                 );
 
                 poseController.ProcessInput(inputState);
-
-                // Dynamic collision processing is excluded
-                // from manual pose debugging.
                 return;
             }
 #endif
 
-            // Read actual controller inputs.
+            // Actual controller analog inputs.
             float triggerValue = ReadAxis(trigger);
             float gripValue = ReadAxis(grip);
 
-            bool isTriggerTouched = ReadButton(triggerTouch);
+            // Quest capacitive trigger touch, with simulator fallback.
+            bool isTriggerTouched = ReadTriggerTouch();
 
             float proximityValue = ReadAxis(triggerProximity);
             float curlValue = ReadAxis(triggerCurl);
@@ -234,9 +359,18 @@ namespace AdaptiveHands
             float thumbValue = ReadAxis(thumbProximity);
 
             bool thumbrest = ReadButton(thumbrestTouched);
-            bool thumbstick = ReadButton(thumbstickTouched);
-            bool primary = ReadButton(primaryTouched);
-            bool secondary = ReadButton(secondaryTouched);
+
+            bool thumbstick = ReadButtonWithFallback(
+                thumbstickTouched,
+                fallbackThumbstickTouched);
+
+            bool primary = ReadButtonWithFallback(
+                primaryTouched,
+                fallbackPrimaryTouched);
+
+            bool secondary = ReadButtonWithFallback(
+                secondaryTouched,
+                fallbackSecondaryTouched);
 
             inputState = new HandInputState(
                 triggerValue,
@@ -256,11 +390,8 @@ namespace AdaptiveHands
             // Process input and apply the resulting hand pose.
             poseController.ProcessInput(inputState);
 
-            //// Preserve original dynamic collision behavior.
-            //if (triggerValue >= 0.999f)
-            //{
-            //    riggedHand.PoseHandDynamic();
-            //}
+            // Keep PoseHandDynamic out of the normal trigger path.
+            // Calling it here previously caused the arm to snap.
         }
     }
 }

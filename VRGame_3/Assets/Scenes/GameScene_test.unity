@@ -1577,7 +1577,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b67f21665269694c954a7517db7c914, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatMenuController
-  menuHoldAction: {fileID: 7287462780750291931, guid: f5410e5528840cc4bbcde83fc232eae1, type: 3}
+  inputActions: {fileID: -944628639613478452, guid: f5410e5528840cc4bbcde83fc232eae1, type: 3}
+  actionMapName: CombatMenu
+  menuActionName: MenuHoldRight
   handTransform: {fileID: 2084956018515864777}
   headTransform: {fileID: 3032034205518036776}
   menuAnchor: {fileID: 463183687}
@@ -2000,7 +2002,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b67f21665269694c954a7517db7c914, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatMenuController
-  menuHoldAction: {fileID: -9147650739606847903, guid: f5410e5528840cc4bbcde83fc232eae1, type: 3}
+  inputActions: {fileID: -944628639613478452, guid: f5410e5528840cc4bbcde83fc232eae1, type: 3}
+  actionMapName: CombatMenu
+  menuActionName: MenuHoldLeft
   handTransform: {fileID: 3763990021881666154}
   headTransform: {fileID: 3032034205518036776}
   menuAnchor: {fileID: 1886617865}
@@ -2065,7 +2069,7 @@ MonoBehaviour:
   - slotName: 1
     triggerDefinition: {fileID: 11400000, guid: 649838d270451cc4594ea02b5d2cbf0f, type: 2}
   - slotName: 2
-    triggerDefinition: {fileID: 11400000, guid: 35fef6703dc231247b7aa2f6861336f7, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: 5afdc42c72375e44486319edd509e3c9, type: 2}
   - slotName: 3
     triggerDefinition: {fileID: 11400000, guid: bf0be7ed53fd1a94f8d7420aa4eaabdc, type: 2}
   - slotName: 4
@@ -2074,7 +2078,7 @@ MonoBehaviour:
   - slotName: 1
     triggerDefinition: {fileID: 11400000, guid: 649838d270451cc4594ea02b5d2cbf0f, type: 2}
   - slotName: 2
-    triggerDefinition: {fileID: 11400000, guid: 35fef6703dc231247b7aa2f6861336f7, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: 5afdc42c72375e44486319edd509e3c9, type: 2}
   - slotName: 3
     triggerDefinition: {fileID: 11400000, guid: bf0be7ed53fd1a94f8d7420aa4eaabdc, type: 2}
   - slotName: 4
@@ -2146,269 +2150,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TriggerInputRouter
   slotManager: {fileID: 2118681341}
-  mainActions:
-    trigger:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 2e06f5df-c296-4c55-b7b4-5165be5ef6cf
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 8207083569876280856, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    grip:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 4928dde9-91a7-4f74-96f9-c23f4615dcb4
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 5144565637370594836, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: c58ea04a-3fb7-4bd1-bd11-201d23dadece
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -7309555436124410195, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 965d9531-9b42-4b19-9a4f-c0f12b3dc3d6
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 6946604686552525648, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    triggerValue:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger Value
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 53e1f377-8ebe-4098-960f-a8c22efc2920
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -6404322851833511166, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    gripValue:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip Value
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: d90c3aa3-b313-4d60-b832-42257ec6eb52
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -2383829619810379226, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    triggerTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 9685fa8a-d637-40b1-981b-edc2d8e13745
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 4995529818627153875, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primaryTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: ce71da29-7957-4fb3-918a-9def651604a6
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -5591122501857496737, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondaryTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: a4e4236b-478e-4ff5-8c46-2ac8e59db0c3
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 3766074500335321900, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    thumbstickPress:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Thumbstick Press
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 8eee8675-9e76-46a5-aa75-063e4e199d12
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -6477096695134078063, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-  subActions:
-    trigger:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: f9b8e9ea-5864-4afe-978a-23bfcb5d9fb5
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 2906026160465214005, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    grip:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: d75d886d-97f8-44c6-b29d-d29abc703fa5
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -5278671455216614854, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: c183725f-17de-456d-bf0c-49c59942bbcf
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 3116105464564526681, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondary:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 5d605e69-55f2-40a2-91f8-4e6df7a4c8d9
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 7312496546944570184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    triggerValue:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger Value
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 2eef00d5-23f5-486d-894c-313ed6a20079
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -8082727871286374804, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    gripValue:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Grip Value
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: ff776e2a-ef65-4b95-9be4-471978b1faee
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 1224197852588482466, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    triggerTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Trigger Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: f978dfa0-714a-4bb8-9d59-6e5a15fc3e0f
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 2076621184308401534, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    primaryTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Primary Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: fcb61608-ffc5-4973-89f6-9942e0f5c4cf
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 9078759619496943755, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    secondaryTouch:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Secondary Touch
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 476b2538-75b2-4f26-9abd-3f6486d3b46b
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: -7461487097410434067, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-    thumbstickPress:
-      m_UseReference: 1
-      m_Action:
-        m_Name: Thumbstick Press
-        m_Type: 0
-        m_ExpectedControlType: 
-        m_Id: 42f139f3-9b27-4477-9da6-a6753e85d87c
-        m_Processors: 
-        m_Interactions: 
-        m_SingletonActionBindings: []
-        m_Flags: 0
-        m_Priority: 0
-      m_Reference: {fileID: 162063729983929184, guid: 15cac02771ae401418b218e7cb827670, type: 3}
-  enableActionsIfNeeded: 1
+  inputActions: {fileID: -944628639613478452, guid: 15cac02771ae401418b218e7cb827670, type: 3}
+  actionMapName: AdaptiveHands
+  digitalPressThreshold: 0.5
+  touchFallbackThreshold: 0.05
 --- !u!114 &2118681346
 MonoBehaviour:
   m_ObjectHideFlags: 0

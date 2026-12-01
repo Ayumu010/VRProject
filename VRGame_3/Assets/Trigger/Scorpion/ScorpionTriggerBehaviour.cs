@@ -86,14 +86,45 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     [SerializeField, Min(0f)]
     private float throwShieldDamage = 10f;
 
-    [SerializeField, Min(0.1f)]
-    private float throwFlightLifetime = 5f;
-
     [SerializeField, Min(0f)]
     private float throwSpinDegreesPerSecond = 720f;
 
     [SerializeField, Min(0f)]
-    private float throwImpactDestroyDelay = 0.02f;
+    private float throwImpactEmbedDistance = 0.02f;
+
+    [Header("Branch Blade")]
+    [SerializeField]
+    private GameObject branchBladePrefab;
+
+    [SerializeField]
+    private ScorpionBladeVisual.LocalAxis branchBladeLengthAxis = ScorpionBladeVisual.LocalAxis.X;
+
+    [SerializeField]
+    private ScorpionBladeVisual.BaseEnd branchBladeBaseEnd = ScorpionBladeVisual.BaseEnd.NearestToPivot;
+
+    [SerializeField, Min(0f)]
+    private float branchBladeOutsideOffset = 0.04f;
+
+    [SerializeField]
+    private float branchBladeForwardOffset = 0.02f;
+
+    [SerializeField]
+    private float branchBladeUpOffset = 0f;
+
+    [SerializeField, Min(0f)]
+    private float branchBladeForwardWeight = 1f;
+
+    [SerializeField, Min(0f)]
+    private float branchBladeOutwardWeight = 1f;
+
+    [SerializeField, Min(0f)]
+    private float branchBladeUpWeight = 0.15f;
+
+    [SerializeField]
+    private float branchBladeRollOffset = 0f;
+
+    [SerializeField, Min(0f)]
+    private float branchBladeDamage = 10f;
 
     [Header("Debug")]
     [SerializeField]
@@ -130,8 +161,22 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     [System.NonSerialized]
     private ScorpionThrownProjectile throwProjectile;
 
+    // 発射済み投擲物を手ごとに1つだけ追跡する。
+    // 次の武器生成またはScorpion選択解除で破棄する。
+    [System.NonSerialized]
+    private GameObject launchedThrowScorpionInstance;
+
     [System.NonSerialized]
     private bool isThrowGripHeld;
+
+    [System.NonSerialized]
+    private bool branchBladeTouched;
+
+    [System.NonSerialized]
+    private GameObject branchBladeInstance;
+
+    [System.NonSerialized]
+    private ScorpionBladeAttack branchBladeAttack;
 
     [System.NonSerialized]
     private float gripValue;
@@ -173,19 +218,33 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     /// </summary>
     protected override void OnTouchInput(TriggerTouchControl control, bool touched)
     {
-        if (control != TriggerTouchControl.Trigger)
-            return;
-
-        triggerTouched = touched;
-
-        if (touched)
+        switch (control)
         {
-            TryCreateNormalBlade();
-        }
-        else
-        {
-            DestroyNormalBlade();
-            spawnConfigurationErrorLogged = false;
+            case TriggerTouchControl.Trigger:
+                triggerTouched = touched;
+                if (touched)
+                {
+                    TryCreateNormalBlade();
+                }
+                else
+                {
+                    DestroyNormalBlade();
+                    spawnConfigurationErrorLogged = false;
+                }
+                break;
+
+            case TriggerTouchControl.Primary:
+                branchBladeTouched = touched;
+                if (touched)
+                {
+                    TryCreateBranchBlade();
+                }
+                else
+                {
+                    DestroyBranchBlade();
+                    spawnConfigurationErrorLogged = false;
+                }
+                break;
         }
     }
 
@@ -223,12 +282,15 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
     protected override void OnDeselected()
     {
         triggerTouched = false;
+        branchBladeTouched = false;
         gripValue = 0f;
         isThrowGripHeld = false;
 
-        // 選択解除・強制入力解除では、保持中の投擲物を発射せずに破棄する。
+        // 選択解除時は保持中の投擲物を発射せず、発射済み・刺さり中の物も破棄する。
         CancelHeldThrowScorpion();
+        DestroyLaunchedThrowScorpion();
         DestroyNormalBlade();
+        DestroyBranchBlade();
         handPositionSamples.Clear();
 
         if (logStateChanges)
@@ -241,9 +303,12 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
         triggerValue = 0f;
         gripValue = 0f;
         isThrowGripHeld = false;
+        branchBladeTouched = false;
 
         CancelHeldThrowScorpion();
+        DestroyLaunchedThrowScorpion();
         DestroyNormalBlade();
+        DestroyBranchBlade();
         handPositionSamples.Clear();
         coordinator = null;
         spawnConfigurationErrorLogged = false;
@@ -357,6 +422,7 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
             }
 
             registeredWithCoordinator = true;
+            DestroyLaunchedThrowScorpion();
             normalBladeInstance = instance;
             bladeVisual = visual;
             bladeAttack = attack;
@@ -407,6 +473,229 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
 
         if (coordinator != null)
             coordinator.UnregisterNormalBlade(this, Side);
+    }
+
+    // ==================================================
+    // Branch Blade
+    // ==================================================
+
+    private void TryCreateBranchBlade()
+    {
+        if (!IsRegistered || !IsSelected || !branchBladeTouched || branchBladeInstance != null)
+            return;
+
+        if (branchBladePrefab == null)
+        {
+            LogSpawnConfigurationError(
+                "Scorpion: Branch Blade Prefab is not assigned on ScorpionBehaviour.asset.");
+            return;
+        }
+
+        if (PlayerRoot == null)
+        {
+            LogSpawnConfigurationError("Scorpion: PlayerRoot is missing for Branch Blade.");
+            return;
+        }
+
+        Animator animator = ResolveHumanoidAnimator();
+        if (animator == null)
+        {
+            LogSpawnConfigurationError(
+                "Scorpion: Humanoid Animator was not found above or below PlayerRoot. Branch Blade needs a Humanoid Avatar.");
+            return;
+        }
+
+        HumanBodyBones lowerArmBone = Side == TriggerSide.Main
+            ? HumanBodyBones.RightLowerArm
+            : HumanBodyBones.LeftLowerArm;
+
+        Transform elbowAttach = animator.GetBoneTransform(lowerArmBone);
+        if (elbowAttach == null)
+        {
+            LogSpawnConfigurationError(
+                $"Scorpion: {lowerArmBone} is missing. Check the Humanoid Avatar bone mapping.");
+            return;
+        }
+
+        Transform centerBone = animator.GetBoneTransform(HumanBodyBones.Chest);
+        if (centerBone == null)
+            centerBone = animator.GetBoneTransform(HumanBodyBones.UpperChest);
+        if (centerBone == null)
+            centerBone = animator.GetBoneTransform(HumanBodyBones.Hips);
+
+        Vector3 characterUp = animator.transform.up;
+        Vector3 characterForward = Vector3.ProjectOnPlane(animator.transform.forward, characterUp);
+        if (characterForward.sqrMagnitude < 0.0001f)
+            characterForward = animator.transform.forward;
+        characterForward.Normalize();
+
+        Vector3 expectedOutward = animator.transform.right *
+            (Side == TriggerSide.Main ? 1f : -1f);
+
+        Vector3 outward = centerBone != null
+            ? Vector3.ProjectOnPlane(elbowAttach.position - centerBone.position, characterUp)
+            : expectedOutward;
+
+        if (outward.sqrMagnitude < 0.0001f)
+            outward = expectedOutward;
+        else
+            outward.Normalize();
+
+        if (Vector3.Dot(outward, expectedOutward) < 0f)
+            outward = -outward;
+
+        Vector3 desiredDirection =
+            characterForward * Mathf.Max(0f, branchBladeForwardWeight) +
+            outward * Mathf.Max(0f, branchBladeOutwardWeight) +
+            characterUp * branchBladeUpWeight;
+
+        if (desiredDirection.sqrMagnitude < 0.0001f)
+            desiredDirection = characterForward + outward;
+        if (desiredDirection.sqrMagnitude < 0.0001f)
+            desiredDirection = characterForward;
+        desiredDirection.Normalize();
+
+        Vector3 targetBasePosition =
+            elbowAttach.position +
+            outward * branchBladeOutsideOffset +
+            characterForward * branchBladeForwardOffset +
+            characterUp * branchBladeUpOffset;
+
+        GameObject instance = null;
+        try
+        {
+            instance = Instantiate(branchBladePrefab, elbowAttach, false);
+            if (instance == null)
+                return;
+
+            instance.name = $"Scorpion_BranchBlade_{Side}_Runtime";
+            instance.transform.localScale = Vector3.one;
+            instance.transform.position = targetBasePosition;
+
+            ScorpionBladeVisual visual = instance.GetComponent<ScorpionBladeVisual>();
+            if (visual == null)
+                visual = instance.AddComponent<ScorpionBladeVisual>();
+
+            // BranchBladeは固定長。Visualは攻撃判定の根元・先端アンカー取得に使う。
+            if (!visual.InitializeAuto(
+                    instance.transform,
+                    branchBladeLengthAxis,
+                    branchBladeBaseEnd,
+                    1f,
+                    1f,
+                    0f))
+            {
+                instance.SetActive(false);
+                Destroy(instance);
+                LogSpawnConfigurationError(
+                    "Scorpion: BranchBlade.prefab has no detectable mesh. Check its nested Blade prefab.");
+                return;
+            }
+
+            Vector3 currentBladeAxis = visual.BladeTip.position - visual.BladeBase.position;
+            if (currentBladeAxis.sqrMagnitude < 0.0001f)
+            {
+                instance.SetActive(false);
+                Destroy(instance);
+                LogSpawnConfigurationError(
+                    "Scorpion: Branch Blade base/tip could not be resolved. Check Branch Blade Length Axis and Base End.");
+                return;
+            }
+
+            // Prefabのローカル長手方向を、肘の外側から前方へ向かう方向に合わせる。
+            // 回転後もBladeBaseが肘の指定位置に残るよう、rootからの基準オフセットを補正する。
+            Vector3 baseOffsetLocal = instance.transform.InverseTransformVector(
+                visual.BladeBase.position - instance.transform.position);
+
+            Quaternion alignRotation = Quaternion.FromToRotation(
+                currentBladeAxis.normalized,
+                desiredDirection);
+
+            instance.transform.rotation = alignRotation * instance.transform.rotation;
+            if (Mathf.Abs(branchBladeRollOffset) > 0.001f)
+            {
+                instance.transform.rotation = Quaternion.AngleAxis(
+                    branchBladeRollOffset,
+                    desiredDirection) * instance.transform.rotation;
+            }
+
+            instance.transform.position = targetBasePosition -
+                instance.transform.TransformVector(baseOffsetLocal);
+
+            ScorpionBladeAttack attack = instance.GetComponent<ScorpionBladeAttack>();
+            if (attack == null)
+                attack = instance.AddComponent<ScorpionBladeAttack>();
+
+            if (!attack.Initialize(
+                    visual,
+                    PlayerRoot,
+                    Side,
+                    instance.transform,
+                    branchBladeDamage,
+                    minimumSwingSpeed,
+                    sweepRadius,
+                    maximumSampleSpacing,
+                    maximumSampleCount,
+                    swingResetDelay,
+                    damageLayers,
+                    logDamageHits))
+            {
+                instance.SetActive(false);
+                Destroy(instance);
+                LogSpawnConfigurationError(
+                    "Scorpion: Failed to initialize Branch Blade attack detection.");
+                return;
+            }
+
+            // 新しい剣が生成されたため、同じ手で以前に投げて刺さっている投擲物を片付ける。
+            DestroyLaunchedThrowScorpion();
+
+            branchBladeInstance = instance;
+            branchBladeAttack = attack;
+            spawnConfigurationErrorLogged = false;
+
+            if (logStateChanges)
+                Debug.Log($"Scorpion branch blade generated: {Side}, elbow={elbowAttach.name}", instance);
+        }
+        catch (System.Exception exception)
+        {
+            if (instance != null)
+            {
+                instance.SetActive(false);
+                Destroy(instance);
+            }
+
+            branchBladeInstance = null;
+            branchBladeAttack = null;
+            Debug.LogException(exception, this);
+        }
+    }
+
+    private Animator ResolveHumanoidAnimator()
+    {
+        if (PlayerRoot == null)
+            return null;
+
+        Animator animator = PlayerRoot.GetComponentInParent<Animator>();
+        if (animator == null)
+            animator = PlayerRoot.GetComponentInChildren<Animator>(true);
+
+        return animator;
+    }
+
+    private void DestroyBranchBlade()
+    {
+        if (branchBladeAttack != null)
+            branchBladeAttack.ResetAttackTracking();
+
+        if (branchBladeInstance != null)
+        {
+            branchBladeInstance.SetActive(false);
+            Destroy(branchBladeInstance);
+        }
+
+        branchBladeInstance = null;
+        branchBladeAttack = null;
     }
 
     // ==================================================
@@ -479,9 +768,8 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
                     Side,
                     throwDamage,
                     throwShieldDamage,
-                    throwFlightLifetime,
                     throwSpinDegreesPerSecond,
-                    throwImpactDestroyDelay))
+                    throwImpactEmbedDistance))
             {
                 instance.SetActive(false);
                 Destroy(instance);
@@ -489,6 +777,9 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
                     "Scorpion: Failed to prepare ThrowScorpion.prefab for Rigidbody flight.");
                 return;
             }
+
+            // 新しい投擲剣を生成したため、同じ手の前回投擲物を破棄する。
+            DestroyLaunchedThrowScorpion();
 
             throwScorpionInstance = instance;
             throwProjectile = projectile;
@@ -569,7 +860,8 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
                 throwScorpionInstance);
         }
 
-        // 発射後はBehaviourから所有参照を外す。弾は独立して飛翔・衝突・寿命管理を行う。
+        // 発射後も所有参照を保持し、次の剣生成または選択解除時に破棄できるようにする。
+        launchedThrowScorpionInstance = throwScorpionInstance;
         throwScorpionInstance = null;
         throwProjectile = null;
         isThrowGripHeld = false;
@@ -585,6 +877,17 @@ public sealed class ScorpionTriggerBehaviour : TriggerBehaviour
 
         throwScorpionInstance = null;
         throwProjectile = null;
+    }
+
+    private void DestroyLaunchedThrowScorpion()
+    {
+        if (launchedThrowScorpionInstance != null)
+        {
+            launchedThrowScorpionInstance.SetActive(false);
+            Destroy(launchedThrowScorpionInstance);
+        }
+
+        launchedThrowScorpionInstance = null;
     }
 
     private void SampleHandPosition()
