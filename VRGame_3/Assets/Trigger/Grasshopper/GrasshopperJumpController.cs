@@ -406,4 +406,3 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         RestoreOriginalSettings();
     }
 }
-TriggerInputRouter
