@@ -2165,7 +2165,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GrasshopperJumpController
   jumpProvider: {fileID: 7991962589005912109}
   moveProvider: {fileID: 3700690712463620563}
-  directionalMovement: {fileID: 0}
+  directionalMovement: {fileID: 6564149796258996562}
   gravityProvider: {fileID: 6229039248771427863}
   characterController: {fileID: 7096276085829451762}
   jumpEffectPrefab: {fileID: 3706650145976951630, guid: b77ace1416cccb7448ca727aa60f7097, type: 3}
@@ -3625,6 +3625,7 @@ GameObject:
   - component: {fileID: 6564149796258996560}
   - component: {fileID: 332543926235925991}
   - component: {fileID: 6564149796258996561}
+  - component: {fileID: 6564149796258996562}
   m_Layer: 2
   m_Name: Locomotion
   m_TagString: Untagged
@@ -7025,6 +7026,28 @@ MonoBehaviour:
   horizontalImpulseSpeed: 2.5
   maximumHorizontalSpeed: 0
   horizontalDeceleration: 3.5
+--- !u!114 &6564149796258996562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1620779114972814420}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f1d96923cb460e4684fb57354fca689, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GrasshopperDirectionalJumpMovement
+  m_Mediator: {fileID: 6564149796258996560}
+  m_TransformationPriority: 0
+  moveProvider: {fileID: 3700690712463620563}
+  gravityProvider: {fileID: 6229039248771427863}
+  inputDeadZone: 0.2
+  launchSpeed: 12
+  acceleration: 80
+  accelerationDuration: 0.15
+  deceleration: 16
+  diveDeceleration: 60
 --- !u!4 &6564682065884094842
 Transform:
   m_ObjectHideFlags: 0
