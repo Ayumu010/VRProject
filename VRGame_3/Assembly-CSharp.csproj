@@ -84,6 +84,7 @@
     <Compile Include="Assets\Scripts\CombatMenu\TriggerSlotMenuSession.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerSide.cs" />
     <Compile Include="Assets\Trigger\Kogetu\KogetsuCollisionGrabTransformer.cs" />
+    <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelBounceReceiver.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSurface.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperDirectionalJumpMovement.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisBladeVisual.cs" />
@@ -97,6 +98,7 @@
     <Compile Include="Assets\VRTemplateAssets\Scripts\BezierCurve.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\LaunchProjectile.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionThrownProjectile.cs" />
+    <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelSurface.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\Actions\TestDummyProjectileAction.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />

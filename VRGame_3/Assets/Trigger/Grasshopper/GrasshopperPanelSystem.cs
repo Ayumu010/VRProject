@@ -59,6 +59,7 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
         public GameObject Root;
         public Transform HandAttachPoint;
         public EffekseerEmitter Emitter;
+        public GrasshopperPanelSurface Surface;
 
         public bool HasValidity;
         public bool LastCanPlace;
@@ -143,9 +144,20 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
         );
 
         // Prefabに設定されているスケールを毎回明示的に適用する。
-        // 現在のPrefabの値は (0.4, 0.5, 0.5)。
         instance.transform.localScale =
             panelEffectPrefab.transform.localScale;
+
+        // パネルの物理衝突面を作成する。
+        // プレビュー中はColliderが無効になる。
+        GrasshopperPanelSurface surface =
+            instance.GetComponent<GrasshopperPanelSurface>();
+
+        if (surface == null)
+        {
+            surface = instance.AddComponent<GrasshopperPanelSurface>();
+        }
+
+        surface.Configure(panelSize, panelThickness);
 
         instance.name = $"GrasshopperPanelPreview_{side}";
 
@@ -179,6 +191,7 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             return false;
         }
 
+
         // 再生処理はPanelSystem側に統一する。
         // EffectPlaybackのStartによる二重再生を防ぐ。
         playback.UseExternalPlaybackControl();
@@ -196,7 +209,8 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
         {
             Root = instance,
             HandAttachPoint = handAttachPoint,
-            Emitter = emitter
+            Emitter = emitter,
+            Surface = surface
         };
 
         previews.Add(side, session);
@@ -411,7 +425,35 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             );
         }
 
+        if (session.Surface == null)
+        {
+            Debug.LogError(
+                "GrasshopperPanelSystem: " +
+                "Panel collision surface is missing.",
+                this
+            );
+
+            CancelPreview(side);
+            return false;
+        }
+
+        session.Surface.EnableCollision();
+
         placedPanels.Add(session.Root);
+
+        if (session.Surface == null)
+        {
+            Debug.LogError(
+                "GrasshopperPanelSystem: " +
+                "Panel collision surface is missing.",
+                this
+            );
+
+            CancelPreview(side);
+            return false;
+        }
+
+        session.Surface.EnableCollision();
 
         Destroy(
             session.Root,

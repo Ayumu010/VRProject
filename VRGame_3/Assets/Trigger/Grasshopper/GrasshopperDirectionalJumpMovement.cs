@@ -83,18 +83,17 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         base.OnDisable();
     }
 
+
     // ==================================================
     // Launch
     // ==================================================
 
     /// <summary>
     /// 現在のスティック入力方向に高速で飛び出す。
-    /// 既存の水平速度は引き継がず、新しい速度に置き換える。
     /// </summary>
     public bool LaunchFromCurrentInput()
     {
-        if (moveProvider == null ||
-            launchSpeed <= 0f)
+        if (moveProvider == null || launchSpeed <= 0f)
         {
             ClearMomentum();
             return false;
@@ -106,19 +105,62 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
             return false;
         }
 
+        BeginBoost(direction);
+        return true;
+    }
+
+    /// <summary>
+    /// 指定されたワールド方向へ水平加速する。
+    /// パネルとの接触反発など、スティック入力以外から使用する。
+    /// </summary>
+    public bool LaunchFromWorldDirection(Vector3 worldDirection)
+    {
+        if (moveProvider == null || launchSpeed <= 0f)
+        {
+            return false;
+        }
+
+        Vector3 up = GetOriginUp();
+
+        Vector3 direction = Vector3.ProjectOnPlane(
+            worldDirection,
+            up
+        );
+
+        if (direction.sqrMagnitude < 0.0001f)
+        {
+            return false;
+        }
+
+        BeginBoost(direction.normalized);
+        return true;
+    }
+
+    private void BeginBoost(Vector3 direction)
+    {
+        // 前回の水平速度を引き継がず、新しい方向に置き換える。
         currentVelocity = Vector3.zero;
         targetVelocity = direction * launchSpeed;
 
         accelerationTimer = accelerationDuration;
         boostActive = true;
 
-        // 加速時間0の場合は即座に最高速度にする。
         if (accelerationTimer <= 0f)
         {
             currentVelocity = targetVelocity;
         }
+    }
 
-        return true;
+    private Vector3 GetOriginUp()
+    {
+        if (mediator != null &&
+            mediator.xrOrigin != null &&
+            mediator.xrOrigin.Origin != null)
+        {
+            return mediator.xrOrigin.Origin.transform.up;
+        }
+
+        return transform.up;
     }
 
     // ==================================================

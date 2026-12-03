@@ -54,6 +54,8 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
     private TriggerSlotManager slotManager;
 
+    private GrasshopperPanelBounceReceiver panelBounceReceiver;
+
     private bool mainGrasshopperSelected;
     private bool subGrasshopperSelected;
 
@@ -79,12 +81,14 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     {
         ResolveReferences();
         CaptureOriginalSettings();
+        ResolvePanelBounceReceiver();
     }
 
     private void OnEnable()
     {
         ResolveReferences();
         CaptureOriginalSettings();
+        ResolvePanelBounceReceiver();
 
         if (inputRouter != null)
         {
@@ -102,6 +106,33 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
         if (inputRouter == null)
             inputRouter = GetComponent<TriggerInputRouter>();
+    }
+
+    private void ResolvePanelBounceReceiver()
+    {
+        if (characterController == null)
+        {
+            Debug.LogError(
+                "GrasshopperJumpController: " +
+                "CharacterController is missing. " +
+                "Panel bounce cannot be initialized.",
+                this
+            );
+
+            return;
+        }
+
+        panelBounceReceiver =
+            characterController.GetComponent<GrasshopperPanelBounceReceiver>();
+
+        if (panelBounceReceiver == null)
+        {
+            panelBounceReceiver =
+                characterController.gameObject
+                    .AddComponent<GrasshopperPanelBounceReceiver>();
+        }
+
+        panelBounceReceiver.Initialize(this);
     }
 
     private void CaptureOriginalSettings()
@@ -288,6 +319,72 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     }
 
     // ==================================================
+    // Panel Bounce
+    // ==================================================
+
+    /// <summary>
+    /// パネルとの接触時に、接触面の法線方向へ反発する。
+    /// 上向きの面はJumpProvider、横方向はDirectionalMovementを使用する。
+    /// </summary>
+    public bool TryBounceFromPanel(Vector3 surfaceNormal)
+    {
+        if (!IsGrasshopperActive)
+        {
+            return false;
+        }
+
+        if (surfaceNormal.sqrMagnitude < 0.0001f)
+        {
+            return false;
+        }
+
+        Vector3 up = characterController != null
+            ? characterController.transform.up
+            : Vector3.up;
+
+        Vector3 normal = surfaceNormal.normalized;
+
+        float verticalDot = Vector3.Dot(normal, up);
+
+        // 下向きの面、つまり天井側からの接触では反発しない。
+        if (verticalDot < -0.25f)
+        {
+            return false;
+        }
+
+        bool bounced = false;
+
+        // 上向きの面なら通常ジャンプを発生させる。
+        if (verticalDot >= 0.35f)
+        {
+            if (jumpProvider != null &&
+                jumpProvider.isActiveAndEnabled &&
+                jumpProvider.CanJump())
+            {
+                jumpProvider.Jump();
+                bounced = true;
+            }
+        }
+
+        // 水平成分がある場合は、その方向へ反発する。
+        Vector3 horizontalDirection =
+            Vector3.ProjectOnPlane(normal, up);
+
+        if (horizontalDirection.sqrMagnitude > 0.01f &&
+            directionalMovement != null)
+        {
+            bool horizontalBounced =
+                directionalMovement.LaunchFromWorldDirection(
+                    horizontalDirection
+                );
+
+            bounced |= horizontalBounced;
+        }
+
+        return bounced;
+    }
+
+    // ==================================================
     // Jump Effect
     // ==================================================
 
@@ -401,6 +498,11 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         {
             inputRouter.DigitalInputForwarded -=
                 HandleDigitalInput;
+        }
+
+        if (panelBounceReceiver != null)
+        {
+            panelBounceReceiver.Initialize(null);
         }
 
         RestoreOriginalSettings();
