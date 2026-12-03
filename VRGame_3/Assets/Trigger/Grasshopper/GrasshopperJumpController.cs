@@ -52,9 +52,32 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     [SerializeField, Range(0f, 1f)]
     private float grasshopperInAirControl = 1f;
 
+    [Header("Dive")]
+    [Tooltip("急降下時の下方向速度 (m/s)")]
+    [SerializeField, Min(0f)]
+    private float diveDownwardSpeed = 14f;
+
+    [Tooltip("急降下速度を維持する時間")]
+    [SerializeField, Min(0f)]
+    private float diveHoldDuration = 0.15f;
+
+    [Tooltip("地上入力から離陸を待つ最大時間")]
+    [SerializeField, Min(0.1f)]
+    private float diveTakeoffWaitTimeout = 0.8f;
+
+
     private TriggerSlotManager slotManager;
 
     private GrasshopperPanelBounceReceiver panelBounceReceiver;
+
+
+    private bool mainPrimaryHeld;
+    private bool subThumbstickPressHeld;
+
+    private bool diveInputConsumed;
+    private bool divePendingUntilAirborne;
+
+    private float divePendingStartTime;
 
     private bool mainGrasshopperSelected;
     private bool subGrasshopperSelected;
@@ -198,9 +221,15 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
         bool isActive = IsGrasshopperActive;
 
+
         if (!wasActive && isActive)
         {
+            ResetDiveInputState();
             ReleaseMainPrimaryInput();
+        }
+        else if (wasActive && !isActive)
+        {
+            ResetDiveInputState();
         }
 
         ApplyProviderSettings();
@@ -282,18 +311,81 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     // Jump Input
     // ==================================================
 
+
     private void HandleDigitalInput(
         TriggerSide side,
         TriggerControl control,
         bool pressed)
     {
-        if (side != TriggerSide.Main ||
-            control != TriggerControl.Primary ||
-            !pressed)
+        // ==================================================
+        // Main / Right Primary (A)
+        // ==================================================
+
+        if (side == TriggerSide.Main &&
+            control == TriggerControl.Primary)
         {
+            mainPrimaryHeld = pressed;
+
+            if (!pressed)
+            {
+                // 離陸待ちの急降下は、既に成立した入力なので維持する。
+                if (!divePendingUntilAirborne)
+                {
+                    diveInputConsumed = false;
+                }
+
+                return;
+            }
+
+            if (!IsGrasshopperActive)
+                return;
+
+            // L3が押されている場合は急降下コンボとして扱う。
+            if (subThumbstickPressHeld &&
+                TryBeginDiveOrQueue())
+            {
+                // AボタンのJumpProvider入力自体は既存設定に任せる。
+                // ここでは足元エフェクトのみ再生する。
+                SpawnJumpEffectAtFeet();
+                return;
+            }
+
+            HandleNormalJumpFeedback();
             return;
         }
 
+
+
+        // ==================================================
+        // Sub / Left Thumbstick Press (L3)
+        // ==================================================
+
+        if (side == TriggerSide.Sub &&
+            control == TriggerControl.ThumbstickPress)
+        {
+            subThumbstickPressHeld = pressed;
+
+            if (!pressed)
+            {
+                if (!divePendingUntilAirborne)
+                {
+                    diveInputConsumed = false;
+                }
+
+                return;
+            }
+
+            // Aボタンを押している状態でL3が押された場合も検出する。
+            if (mainPrimaryHeld && IsGrasshopperActive)
+            {
+                TryBeginDiveOrQueue();
+            }
+        }
+    }
+
+
+    private void HandleNormalJumpFeedback()
+    {
         if (!IsGrasshopperActive)
             return;
 
@@ -303,13 +395,10 @@ public sealed class GrasshopperJumpController : MonoBehaviour
             return;
         }
 
-        // JumpProvider側でジャンプできない場合は
-        // 加速とエフェクトを発生させない。
         if (!jumpProvider.CanJump())
             return;
 
-        // スティック方向があれば水平加速を発生させる。
-        // 方向入力がなければ前回の加速を解除し、垂直ジャンプにする。
+        // 通常ジャンプ時の方向ブースト。
         if (directionalMovement != null)
         {
             directionalMovement.LaunchFromCurrentInput();
@@ -317,6 +406,90 @@ public sealed class GrasshopperJumpController : MonoBehaviour
 
         SpawnJumpEffectAtFeet();
     }
+
+
+    private bool TryBeginDiveOrQueue()
+    {
+        if (diveInputConsumed ||
+            !IsGrasshopperActive ||
+            !mainPrimaryHeld ||
+            !subThumbstickPressHeld)
+        {
+            return false;
+        }
+
+        if (jumpProvider == null ||
+            !jumpProvider.isActiveAndEnabled ||
+            !jumpProvider.CanJump())
+        {
+            return false;
+        }
+
+        if (gravityProvider == null ||
+            directionalMovement == null)
+        {
+            return false;
+        }
+
+        diveInputConsumed = true;
+
+        // 地上の場合、Aボタンによるジャンプ後に急降下する。
+        if (gravityProvider.isGrounded)
+        {
+            divePendingUntilAirborne = true;
+            divePendingStartTime = Time.time;
+            return true;
+        }
+
+        return StartDiveNow();
+    }
+
+    private bool StartDiveNow()
+    {
+        divePendingUntilAirborne = false;
+
+        if (directionalMovement == null)
+        {
+            diveInputConsumed = false;
+            return false;
+        }
+
+        bool started = directionalMovement.LaunchDive(
+            diveDownwardSpeed,
+            diveHoldDuration
+        );
+
+        if (!started)
+        {
+            diveInputConsumed = false;
+            return false;
+        }
+
+        Debug.Log(
+            $"Grasshopper Dive started. " +
+            $"Speed={diveDownwardSpeed:F1}m/s"
+        );
+
+        // 入力を既に離していた場合は次のコンボを受け付けられるようにする。
+        if (!mainPrimaryHeld || !subThumbstickPressHeld)
+        {
+            diveInputConsumed = false;
+        }
+
+        return true;
+    }
+
+    private void ResetDiveInputState()
+    {
+        mainPrimaryHeld = false;
+        subThumbstickPressHeld = false;
+
+        diveInputConsumed = false;
+        divePendingUntilAirborne = false;
+
+        divePendingStartTime = 0f;
+    }
+
 
     // ==================================================
     // Panel Bounce
@@ -326,14 +499,11 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     /// パネルとの接触時に、接触面の法線方向へ反発する。
     /// 上向きの面はJumpProvider、横方向はDirectionalMovementを使用する。
     /// </summary>
+
     public bool TryBounceFromPanel(Vector3 surfaceNormal)
     {
-        if (!IsGrasshopperActive)
-        {
-            return false;
-        }
-
-        if (surfaceNormal.sqrMagnitude < 0.0001f)
+        if (!IsGrasshopperActive ||
+            surfaceNormal.sqrMagnitude < 0.0001f)
         {
             return false;
         }
@@ -343,45 +513,52 @@ public sealed class GrasshopperJumpController : MonoBehaviour
             : Vector3.up;
 
         Vector3 normal = surfaceNormal.normalized;
-
         float verticalDot = Vector3.Dot(normal, up);
 
-        // 下向きの面、つまり天井側からの接触では反発しない。
+        // 天井側からの接触では反発させない。
         if (verticalDot < -0.25f)
         {
             return false;
         }
 
-        bool bounced = false;
+        bool canJump =
+            verticalDot >= 0.35f &&
+            jumpProvider != null &&
+            jumpProvider.isActiveAndEnabled &&
+            jumpProvider.CanJump();
 
-        // 上向きの面なら通常ジャンプを発生させる。
-        if (verticalDot >= 0.35f)
-        {
-            if (jumpProvider != null &&
-                jumpProvider.isActiveAndEnabled &&
-                jumpProvider.CanJump())
-            {
-                jumpProvider.Jump();
-                bounced = true;
-            }
-        }
-
-        // 水平成分がある場合は、その方向へ反発する。
         Vector3 horizontalDirection =
             Vector3.ProjectOnPlane(normal, up);
 
-        if (horizontalDirection.sqrMagnitude > 0.01f &&
-            directionalMovement != null)
-        {
-            bool horizontalBounced =
-                directionalMovement.LaunchFromWorldDirection(
-                    horizontalDirection
-                );
+        bool canPushHorizontally =
+            horizontalDirection.sqrMagnitude > 0.01f &&
+            directionalMovement != null;
 
-            bounced |= horizontalBounced;
+        if (!canJump && !canPushHorizontally)
+        {
+            return false;
         }
 
-        return bounced;
+        // 急降下中の下向き速度が反発を打ち消さないようにリセットする。
+        if (directionalMovement != null)
+        {
+            directionalMovement.ClearMomentum();
+        }
+
+        if (canJump)
+        {
+            jumpProvider.Jump();
+            SpawnJumpEffectAtFeet();
+        }
+
+        if (canPushHorizontally)
+        {
+            directionalMovement.LaunchFromWorldDirection(
+                horizontalDirection
+            );
+        }
+
+        return true;
     }
 
     // ==================================================
@@ -472,6 +649,41 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         );
     }
 
+    private void Update()
+    {
+        if (!divePendingUntilAirborne)
+            return;
+
+        if (!IsGrasshopperActive)
+        {
+            ResetDiveInputState();
+            return;
+        }
+
+        if (gravityProvider == null)
+        {
+            divePendingUntilAirborne = false;
+            diveInputConsumed = false;
+            return;
+        }
+
+        // ジャンプして接地状態が解除された瞬間に急降下を開始する。
+        if (!gravityProvider.isGrounded)
+        {
+            StartDiveNow();
+            return;
+        }
+
+        // 離陸できなかった場合に入力状態が残り続けないようにする。
+        if (Time.time - divePendingStartTime >
+            diveTakeoffWaitTimeout)
+        {
+            divePendingUntilAirborne = false;
+            diveInputConsumed = false;
+        }
+    }
+
+
     // ==================================================
     // Lifecycle
     // ==================================================
@@ -482,6 +694,7 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         {
             inputRouter.DigitalInputForwarded -=
                 HandleDigitalInput;
+            ResetDiveInputState();
         }
 
         if (directionalMovement != null)
@@ -506,5 +719,12 @@ public sealed class GrasshopperJumpController : MonoBehaviour
         }
 
         RestoreOriginalSettings();
+    }
+
+    private void OnValidate()
+    {
+        diveDownwardSpeed = Mathf.Max(0f, diveDownwardSpeed);
+        diveHoldDuration = Mathf.Max(0f, diveHoldDuration);
+        diveTakeoffWaitTimeout = Mathf.Max(0.1f, diveTakeoffWaitTimeout);
     }
 }

@@ -136,6 +136,41 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         return true;
     }
 
+
+    /// <summary>
+    /// ワールドの上方向を基準に、真下へ高速移動する。
+    /// 指定時間は速度を維持し、その後は既存のDecelerationで減速する。
+    /// </summary>
+    public bool LaunchDive(float downwardSpeed, float holdDuration)
+    {
+        if (!isActiveAndEnabled ||
+            moveProvider == null ||
+            downwardSpeed <= 0f)
+        {
+            return false;
+        }
+
+        Vector3 up = GetOriginUp();
+
+        if (up.sqrMagnitude < 0.0001f)
+        {
+            return false;
+        }
+
+        Vector3 diveVelocity =
+            -up.normalized * downwardSpeed;
+
+        // 既存の水平ブーストを解除して急降下速度に置き換える。
+        currentVelocity = diveVelocity;
+        targetVelocity = diveVelocity;
+
+        accelerationTimer = Mathf.Max(0f, holdDuration);
+        boostActive = true;
+
+        return true;
+    }
+
+
     private void BeginBoost(Vector3 direction)
     {
         // 前回の水平速度を引き継がず、新しい方向に置き換える。

@@ -382,6 +382,7 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
     /// <summary>
     /// Trigger解放時にプレビューを確定する。
     /// </summary>
+
     public bool CommitPreview(
         TriggerSide side,
         Transform handAttachPoint)
@@ -405,14 +406,26 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
         UpdatePreviewPose(session);
         UpdatePreviewValidity(session);
 
-        // 解放時点でもう一度設置可能か確認する。
         if (!CanPlaceAt(session.Root.transform))
         {
             CancelPreview(side);
             return false;
         }
 
-        // Previewではなく設置済み板として固定する。
+        // 衝突面がない場合はPreviewの状態でキャンセルする。
+        if (session.Surface == null)
+        {
+            Debug.LogError(
+                "GrasshopperPanelSystem: " +
+                "Panel collision surface is missing.",
+                this
+            );
+
+            CancelPreview(side);
+            return false;
+        }
+
+        // ここから設置確定。
         previews.Remove(side);
 
         session.Root.name =
@@ -425,42 +438,16 @@ public sealed class GrasshopperPanelSystem : MonoBehaviour
             );
         }
 
-        if (session.Surface == null)
-        {
-            Debug.LogError(
-                "GrasshopperPanelSystem: " +
-                "Panel collision surface is missing.",
-                this
-            );
-
-            CancelPreview(side);
-            return false;
-        }
-
+        // Colliderを一度だけ有効化する。
         session.Surface.EnableCollision();
 
         placedPanels.Add(session.Root);
-
-        if (session.Surface == null)
-        {
-            Debug.LogError(
-                "GrasshopperPanelSystem: " +
-                "Panel collision surface is missing.",
-                this
-            );
-
-            CancelPreview(side);
-            return false;
-        }
-
-        session.Surface.EnableCollision();
 
         Destroy(
             session.Root,
             panelLifetime
         );
 
-        // クールダウンはプレイヤー全体で共有する。
         nextPlacementTime =
             Time.time + placementCooldown;
 
