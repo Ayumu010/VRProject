@@ -1,9 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// マンティスの状態。
-/// Phase 1ではOff/Readyまでを実装し、刃の展開以降は後続Phaseで接続する。
-/// </summary>
+/// <summary>マンティスの動作状態。</summary>
 public enum ScorpionMantisState
 {
     Off,
@@ -18,7 +15,7 @@ public enum ScorpionMantisState
 
 /// <summary>
 /// マンティスのモードと状態遷移を管理する。
-/// 武器メッシュ・攻撃判定・グラップリング処理には依存しない。
+/// Phase 2では刃の展開・一定時間保持・自動収納までを担当する。
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ScorpionMantisController : MonoBehaviour
@@ -29,8 +26,14 @@ public sealed class ScorpionMantisController : MonoBehaviour
     private ScorpionPlayerCoordinator coordinator;
     private ScorpionTriggerBehaviour ownerBehaviour;
     private TriggerSide ownerSide;
+    private ScorpionMantisDeployBladeVisual activeBlade;
+
     private bool modeEnabled;
     private bool initialized;
+    private float phaseElapsed;
+    private float deployDuration = 0.12f;
+    private float activeDuration = 0.4f;
+    private float retractDuration = 0.18f;
 
     public ScorpionMantisState State { get; private set; } = ScorpionMantisState.Off;
     public bool IsModeEnabled => modeEnabled;
@@ -76,6 +79,7 @@ public sealed class ScorpionMantisController : MonoBehaviour
         ownerBehaviour = requester;
         ownerSide = requester.RuntimeSide;
         modeEnabled = true;
+        phaseElapsed = 0f;
         ChangeState(ScorpionMantisState.Ready);
 
         coordinator?.OnMantisModeChanged(true, ownerSide);
@@ -86,21 +90,138 @@ public sealed class ScorpionMantisController : MonoBehaviour
         return true;
     }
 
-    internal bool IsOwner(ScorpionTriggerBehaviour behaviour)
+    /// <summary>
+    /// 所有Behaviourからの入力を受け取る。Trigger押下だけを展開要求として扱う。
+    /// Trigger解放は収納要求にせず、設定時間経過後に自動収納する。
+    /// </summary>
+    internal void HandleOwnerInput(
+        ScorpionTriggerBehaviour requester,
+        TriggerControl control,
+        bool pressed)
     {
-        return modeEnabled && ownerBehaviour == behaviour;
+        if (!modeEnabled || requester == null || requester != ownerBehaviour)
+            return;
+
+        if (control != TriggerControl.Trigger || !pressed)
+            return;
+
+        // Deploying/Active/Retracting中の連打でタイマーや展開率をリセットしない。
+        if (State != ScorpionMantisState.Ready)
+            return;
+
+        BeginDeployment();
     }
 
-    internal void NotifyBehaviourDeselected(ScorpionTriggerBehaviour behaviour)
+    private void BeginDeployment()
     {
-        if (IsOwner(behaviour))
-            DisableMode("Owner trigger deselected");
+        if (ownerBehaviour == null)
+            return;
+
+        activeBlade = ownerBehaviour.CreateMantisBladeVisual();
+        if (activeBlade == null)
+        {
+            Debug.LogError("Scorpion Mantis: Failed to create the deploy blade visual.", this);
+            return;
+        }
+
+        deployDuration = ownerBehaviour.MantisDeployDuration;
+        activeDuration = ownerBehaviour.MantisActiveDuration;
+        retractDuration = ownerBehaviour.MantisRetractDuration;
+        phaseElapsed = 0f;
+        activeBlade.SetExtension(0f);
+        ChangeState(ScorpionMantisState.Deploying);
     }
 
-    internal void NotifyBehaviourUnregistered(ScorpionTriggerBehaviour behaviour)
+    private void Update()
     {
-        if (IsOwner(behaviour))
-            DisableMode("Owner trigger unregistered");
+        if (!modeEnabled)
+            return;
+
+        switch (State)
+        {
+            case ScorpionMantisState.Deploying:
+                UpdateDeploying();
+                break;
+
+            case ScorpionMantisState.Active:
+                UpdateActive();
+                break;
+
+            case ScorpionMantisState.Retracting:
+                UpdateRetracting();
+                break;
+        }
+    }
+
+    private void UpdateDeploying()
+    {
+        if (activeBlade == null)
+        {
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        phaseElapsed += Time.deltaTime;
+        float normalizedTime = Mathf.Clamp01(phaseElapsed / deployDuration);
+        activeBlade.SetExtension(EaseOutCubic(normalizedTime));
+
+        if (normalizedTime >= 1f)
+        {
+            activeBlade.SetExtension(1f);
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Active);
+        }
+    }
+
+    private void UpdateActive()
+    {
+        if (activeBlade == null)
+        {
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        activeBlade.SetExtension(1f);
+        phaseElapsed += Time.deltaTime;
+
+        if (phaseElapsed >= activeDuration)
+            BeginRetraction();
+    }
+
+    private void BeginRetraction()
+    {
+        if (activeBlade == null)
+        {
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        phaseElapsed = 0f;
+        ChangeState(ScorpionMantisState.Retracting);
+    }
+
+    private void UpdateRetracting()
+    {
+        if (activeBlade == null)
+        {
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        phaseElapsed += Time.deltaTime;
+        float normalizedTime = Mathf.Clamp01(phaseElapsed / retractDuration);
+        float remainingExtension = 1f - EaseInOutSine(normalizedTime);
+        activeBlade.SetExtension(remainingExtension);
+
+        if (normalizedTime >= 1f)
+        {
+            DestroyActiveBlade();
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Ready);
+        }
     }
 
     private void DisableMode(string reason)
@@ -110,7 +231,10 @@ public sealed class ScorpionMantisController : MonoBehaviour
 
         TriggerSide previousOwnerSide = ownerSide;
 
-        // Coordinatorへ通知する前にOFFへ変更し、通常武器の再生成を許可する。
+        // 通常Scorpionを再生成する前に、展開中のMantis刃を即時非表示・破棄する。
+        DestroyActiveBlade();
+        phaseElapsed = 0f;
+
         modeEnabled = false;
         ownerBehaviour = null;
         ChangeState(ScorpionMantisState.Off);
@@ -119,6 +243,19 @@ public sealed class ScorpionMantisController : MonoBehaviour
 
         if (logStateChanges)
             Debug.Log($"Scorpion Mantis mode disabled: {previousOwnerSide} ({reason})", this);
+    }
+
+    private void DestroyActiveBlade()
+    {
+        if (activeBlade == null)
+            return;
+
+        GameObject bladeObject = activeBlade.gameObject;
+        activeBlade = null;
+
+        // Destroyはフレーム終端なので、先に無効化して表示を即時停止する。
+        bladeObject.SetActive(false);
+        Destroy(bladeObject);
     }
 
     private void ChangeState(ScorpionMantisState nextState)
@@ -133,16 +270,34 @@ public sealed class ScorpionMantisController : MonoBehaviour
             Debug.Log($"Scorpion Mantis state: {previousState} -> {nextState}", this);
     }
 
+    private static float EaseOutCubic(float value)
+    {
+        float inverse = 1f - value;
+        return 1f - inverse * inverse * inverse;
+    }
+
+    private static float EaseInOutSine(float value)
+    {
+        return -(Mathf.Cos(Mathf.PI * value) - 1f) * 0.5f;
+    }
+
     /// <summary>
     /// TriggerSlotManagerの破棄開始時に呼ばれる。
-    /// 武器の再生成などの通知を行わず、状態だけを初期化する。
+    /// 後続Behaviourの終了処理より先にMantis刃を破棄する。
     /// </summary>
     internal void ResetForShutdown()
     {
+        DestroyActiveBlade();
+        phaseElapsed = 0f;
         modeEnabled = false;
         ownerBehaviour = null;
         State = ScorpionMantisState.Off;
         coordinator = null;
         initialized = false;
+    }
+
+    private void OnDestroy()
+    {
+        DestroyActiveBlade();
     }
 }

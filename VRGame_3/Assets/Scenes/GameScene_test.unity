@@ -2120,7 +2120,7 @@ MonoBehaviour:
   menuAnchor: {fileID: 123021049}
   mainSlots:
   - slotName: 1
-    triggerDefinition: {fileID: 11400000, guid: 649838d270451cc4594ea02b5d2cbf0f, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: b00700a36ff31a6418a393d3a947d9ac, type: 2}
   - slotName: 2
     triggerDefinition: {fileID: 11400000, guid: 5afdc42c72375e44486319edd509e3c9, type: 2}
   - slotName: 3
@@ -2129,7 +2129,7 @@ MonoBehaviour:
     triggerDefinition: {fileID: 11400000, guid: 4ac9b34f55c94664aad600a42edba0a8, type: 2}
   subSlots:
   - slotName: 1
-    triggerDefinition: {fileID: 11400000, guid: 649838d270451cc4594ea02b5d2cbf0f, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: b00700a36ff31a6418a393d3a947d9ac, type: 2}
   - slotName: 2
     triggerDefinition: {fileID: 11400000, guid: 5afdc42c72375e44486319edd509e3c9, type: 2}
   - slotName: 3
@@ -2197,6 +2197,9 @@ MonoBehaviour:
   grasshopperJumpHeight: 1.8
   grasshopperGravityModifier: 0.7
   grasshopperInAirControl: 1
+  diveDownwardSpeed: 14
+  diveHoldDuration: 0.15
+  diveTakeoffWaitTimeout: 0.8
 --- !u!114 &2118681345
 MonoBehaviour:
   m_ObjectHideFlags: 0

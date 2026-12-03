@@ -1,138 +1,165 @@
-//using System;
-//using System.Diagnostics;
-//using UnityEngine;
 
-///// <summary>
-///// プレイヤーが弧月のダメージを受け取るためのコンポーネント。
-/////
-///// KogetsuBladeDamageから呼び出され、
-///// IPlayerHealthを実装したHP管理コンポーネントへダメージを渡す。
-///// </summary>
-//[DisallowMultipleComponent]
-//public sealed class KogetsuPlayerDamageReceiver :
-//    MonoBehaviour,
-//    IKogetsuDamageReceiver
-//{
-//    [Header("Player Health")]
-//    [SerializeField]
-//    private MonoBehaviour healthComponent;
+using System;
+using UnityEngine;
 
-//    private IPlayerHealth playerHealth;
+/// <summary>
+/// プレイヤーが弧月のダメージを受け取るためのコンポーネント。
+///
+/// KogetsuBladeDamageからダメージ情報を受け取り、
+/// IPlayerHealthを実装したHP管理コンポーネントへ渡す。
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class KogetsuPlayerDamageReceiver :
+    MonoBehaviour,
+    IKogetsuDamageReceiver
+{
+    [Header("Player Health")]
+    [SerializeField]
+    private MonoBehaviour healthComponent;
 
-//    private bool warnedMissingHealth;
-//    private bool warnedInvalidHealth;
+    private IPlayerHealth playerHealth;
+    private MonoBehaviour cachedHealthComponent;
 
-//    /// <summary>
-//    /// ダメージが正常に適用されたときに通知する。
-//    /// </summary>
-//    public event Action<KogetsuDamageInfo> DamageReceived;
+    private bool warnedMissingHealth;
+    private bool warnedInvalidHealth;
 
-//    private void Awake()
-//    {
-//        ResolveHealth();
-//    }
+    /// <summary>
+    /// ダメージが正常に適用されたときに通知する。
+    /// </summary>
+    public event Action<KogetsuDamageInfo> DamageReceived;
 
-//    /// <summary>
-//    /// 弧月からダメージを受け取る。
-//    /// </summary>
-//    public void ReceiveKogetsuDamage(
-//        KogetsuDamageInfo damageInfo)
-//    {
-//        if (!isActiveAndEnabled)
-//            return;
+    private void Awake()
+    {
+        ResolveHealth();
+    }
 
-//        if (!ResolveHealth())
-//        {
-//            if (!warnedMissingHealth)
-//            {
-//                Debug.LogError(
-//                    "KogetsuPlayerDamageReceiver: " +
-//                    "IPlayerHealth implementation is missing.",
-//                    this);
+    /// <summary>
+    /// 弧月からダメージを受け取る。
+    /// </summary>
+    public void ReceiveKogetsuDamage(
+        KogetsuDamageInfo damageInfo)
+    {
+        if (!isActiveAndEnabled)
+            return;
 
-//                warnedMissingHealth = true;
-//            }
+        if (!ResolveHealth())
+        {
+            if (!warnedMissingHealth)
+            {
+                Debug.LogError(
+                    "KogetsuPlayerDamageReceiver: " +
+                    "IPlayerHealth implementation is missing.",
+                    this);
 
-//            return;
-//        }
+                warnedMissingHealth = true;
+            }
 
-//        // 自分自身の剣からのダメージを除外する。
-//        if (IsOwnPlayer(damageInfo.PlayerRoot))
-//            return;
+            return;
+        }
 
-//        // HP管理側へダメージを渡す。
-//        bool applied = playerHealth.ApplyDamage(
-//            damageInfo.Damage
-//        );
+        // 自分自身の剣からのダメージを除外する。
+        if (IsOwnPlayer(damageInfo.PlayerRoot))
+            return;
 
-//        if (!applied)
-//            return;
+        // HP管理側へダメージを渡す。
+        bool applied = playerHealth.ApplyDamage(
+            damageInfo.Damage);
 
-//        DamageReceived?.Invoke(damageInfo);
-//    }
+        if (!applied)
+            return;
 
-//    /// <summary>
-//    /// HP管理コンポーネントを取得する。
-//    /// Inspector参照がない場合は自分自身と親階層から探す。
-//    /// </summary>
-//    private bool ResolveHealth()
-//    {
-//        if (playerHealth != null)
-//            return true;
+        DamageReceived?.Invoke(damageInfo);
+    }
 
-//        if (healthComponent != null)
-//        {
-//            if (healthComponent is IPlayerHealth assignedHealth)
-//            {
-//                playerHealth = assignedHealth;
-//                return true;
-//            }
+    /// <summary>
+    /// HP管理コンポーネントを取得する。
+    ///
+    /// Inspector参照が設定されていない場合は、
+    /// 自分自身と親階層から自動検索する。
+    /// </summary>
+    private bool ResolveHealth()
+    {
+        if (cachedHealthComponent != null &&
+            cachedHealthComponent.isActiveAndEnabled &&
+            playerHealth != null)
+        {
+            return true;
+        }
 
-//            if (!warnedInvalidHealth)
-//            {
-//                Debug.LogError(
-//                    "KogetsuPlayerDamageReceiver: " +
-//                    "Health Component does not implement IPlayerHealth.",
-//                    this);
+        cachedHealthComponent = null;
+        playerHealth = null;
 
-//                warnedInvalidHealth = true;
-//            }
+        // Inspectorに設定されているコンポーネントを優先する。
+        if (healthComponent != null)
+        {
+            if (TryAssignHealth(healthComponent))
+                return true;
 
-//            healthComponent = null;
-//        }
+            if (!warnedInvalidHealth)
+            {
+                Debug.LogError(
+                    "KogetsuPlayerDamageReceiver: " +
+                    "Health Component does not implement " +
+                    "IPlayerHealth or is disabled.",
+                    this);
 
-//        MonoBehaviour[] components =
-//            GetComponentsInParent<MonoBehaviour>(true);
+                warnedInvalidHealth = true;
+            }
+        }
 
-//        foreach (MonoBehaviour component in components)
-//        {
-//            if (component == null)
-//                continue;
+        // 同じGameObjectと親階層から検索する。
+        MonoBehaviour[] components =
+            GetComponentsInParent<MonoBehaviour>(true);
 
-//            if (component is IPlayerHealth foundHealth)
-//            {
-//                healthComponent = component;
-//                playerHealth = foundHealth;
-//                return true;
-//            }
-//        }
+        foreach (MonoBehaviour component in components)
+        {
+            if (component == null)
+                continue;
 
-//        return false;
-//    }
+            if (TryAssignHealth(component))
+                return true;
+        }
 
-//    /// <summary>
-//    /// 攻撃者と受信側が同じプレイヤー階層に属していないか確認する。
-//    /// </summary>
-//    private bool IsOwnPlayer(Transform attackerRoot)
-//    {
-//        if (attackerRoot == null || healthComponent == null)
-//            return false;
+        return false;
+    }
 
-//        Transform targetRoot =
-//            healthComponent.transform;
+    /// <summary>
+    /// IPlayerHealthを実装したコンポーネントを登録する。
+    /// </summary>
+    private bool TryAssignHealth(MonoBehaviour component)
+    {
+        if (component == null ||
+            !component.isActiveAndEnabled)
+        {
+            return false;
+        }
 
-//        return attackerRoot == targetRoot ||
-//               attackerRoot.IsChildOf(targetRoot) ||
-//               targetRoot.IsChildOf(attackerRoot);
-//    }
-//}
+        if (!(component is IPlayerHealth health))
+            return false;
+
+        healthComponent = component;
+        cachedHealthComponent = component;
+        playerHealth = health;
+
+        return true;
+    }
+
+    /// <summary>
+    /// 攻撃者と受信側が同じプレイヤー階層に属していないか確認する。
+    /// </summary>
+    private bool IsOwnPlayer(Transform attackerRoot)
+    {
+        if (attackerRoot == null ||
+            cachedHealthComponent == null)
+        {
+            return false;
+        }
+
+        Transform targetRoot =
+            cachedHealthComponent.transform;
+
+        return attackerRoot == targetRoot ||
+               attackerRoot.IsChildOf(targetRoot) ||
+               targetRoot.IsChildOf(attackerRoot);
+    }
+}

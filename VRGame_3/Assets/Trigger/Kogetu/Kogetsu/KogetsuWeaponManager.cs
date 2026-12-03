@@ -1204,13 +1204,28 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
         TriggerSide holderSide =
             weapon.CurrentHolderSide.Value;
 
-        TriggerBehaviour selectedTrigger =
-            slotManager.GetSelectedTrigger(holderSide);
+        SenkuTriggerBehaviour senku = null;
 
-        if (!(selectedTrigger is SenkuTriggerBehaviour senku))
+        // 保持手側の4スロットから登録済みの旋空を探す。
+        for (int slotIndex = 0; slotIndex < 4; slotIndex++)
+        {
+            TriggerBehaviour runtime =
+                slotManager.GetRuntimeTrigger(
+                    holderSide,
+                    slotIndex);
+
+            if (runtime is SenkuTriggerBehaviour candidate &&
+                candidate.IsRegistered)
+            {
+                senku = candidate;
+                break;
+            }
+        }
+
+        if (senku == null)
         {
             Debug.LogWarning(
-                $"Senku: Senku must be selected on the holder side ({holderSide}).",
+                $"Senku: No registered Senku trigger on {holderSide}.",
                 this);
             return;
         }

@@ -98,6 +98,22 @@ public sealed class ScorpionPlayerCoordinator : MonoBehaviour
     }
 
     /// <summary>
+    /// Mantisモード中の所有側入力をMantisControllerへ転送する。
+    /// TriggerSlotManagerが入力を各RuntimeInstanceへ配信する構成でも、
+    /// Controller側で所有Behaviourを再確認する。
+    /// </summary>
+    internal void HandleMantisInput(
+        ScorpionTriggerBehaviour requester,
+        TriggerControl control,
+        bool pressed)
+    {
+        if (shuttingDown || mantisController == null)
+            return;
+
+        mantisController.HandleOwnerInput(requester, control, pressed);
+    }
+
+    /// <summary>
     /// マンティス所有側以外のTrigger入力を遮断する。
     /// TriggerSlotManagerのbool/touch/float各ルートから共通で呼ぶ。
     /// </summary>

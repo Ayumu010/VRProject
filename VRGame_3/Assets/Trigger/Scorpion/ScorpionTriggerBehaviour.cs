@@ -11,6 +11,43 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
     [SerializeField]
     private GameObject scorpionPrefab;
 
+    [Header("Mantis Blade Settings")]
+    [SerializeField]
+    private Material mantisBladeMaterial;
+
+    [SerializeField, Min(0.1f)]
+    private float mantisBladeLength = 1.8f;
+
+    [SerializeField, Min(0.002f)]
+    private float mantisBladeWidth = 0.055f;
+
+    [SerializeField, Min(0.001f)]
+    private float mantisBladeThickness = 0.012f;
+
+    [SerializeField]
+    private Vector3 mantisBladeLocalPosition = new Vector3(0f, 0f, 0.06f);
+
+    [SerializeField]
+    private Vector3 mantisBladeLocalDirection = Vector3.forward;
+
+    [SerializeField, Min(0f)]
+    private float mantisBladeFlexResponseTime = 0.075f;
+
+    [SerializeField, Min(0f)]
+    private float mantisBladeSagAmount = 0.12f;
+
+    [SerializeField, Range(8, 64)]
+    private int mantisBladeMeshResolution = 24;
+
+    [SerializeField, Min(0.01f)]
+    private float mantisDeployDuration = 0.12f;
+
+    [SerializeField, Min(0f)]
+    private float mantisActiveDuration = 0.4f;
+
+    [SerializeField, Min(0.01f)]
+    private float mantisRetractDuration = 0.18f;
+
     // ScriptableObjectのアセット本体ではなく、TriggerSlotManagerが生成した
     // 実行インスタンスごとに保持する状態。
     [NonSerialized]
@@ -26,6 +63,10 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
     private bool mantisModeSuppressed;
 
     internal TriggerSide RuntimeSide => Side;
+
+    internal float MantisDeployDuration => Mathf.Max(0.01f, mantisDeployDuration);
+    internal float MantisActiveDuration => Mathf.Max(0f, mantisActiveDuration);
+    internal float MantisRetractDuration => Mathf.Max(0.01f, mantisRetractDuration);
 
     protected override void OnRegistered()
     {
@@ -88,10 +129,13 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
             return;
         }
 
-        // マンティスモード中は所有側のTriggerもマンティス専用入力として予約する。
-        // 展開動作そのものはPhase 2でScorpionMantisBladeへ接続する。
+        // Mantisモード中は所有側のTrigger入力をMantisControllerへ渡す。
+        // Gripなどの入力は後続Phaseで刺突・グラップリング用に利用する。
         if (coordinator != null && coordinator.IsMantisModeEnabled)
+        {
+            coordinator.HandleMantisInput(this, control, pressed);
             return;
+        }
 
         if (control == TriggerControl.Trigger)
         {
@@ -137,6 +181,49 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
 
         if (IsSelected)
             CreateNormalScorpion();
+    }
+
+    /// <summary>
+    /// MantisControllerが展開刃の実行インスタンスを生成する。
+    /// 刃はこのBehaviourが所有する手のアタッチポイントの子として配置する。
+    /// </summary>
+    internal ScorpionMantisDeployBladeVisual CreateMantisBladeVisual()
+    {
+        if (HandAttachPoint == null)
+        {
+            Debug.LogError(
+                $"Scorpion Mantis: HandAttachPoint is missing ({Side}).",
+                this);
+            return null;
+        }
+
+        GameObject bladeObject = new GameObject($"ScorpionMantisBlade_{Side}_Runtime");
+        bladeObject.transform.SetParent(HandAttachPoint, false);
+
+        ScorpionMantisDeployBladeVisual visual =
+            bladeObject.AddComponent<ScorpionMantisDeployBladeVisual>();
+
+        bool initialized = visual.Initialize(
+            HandAttachPoint,
+            PlayerRoot,
+            mantisBladeLocalPosition,
+            mantisBladeLocalDirection,
+            mantisBladeLength,
+            mantisBladeWidth,
+            mantisBladeThickness,
+            mantisBladeFlexResponseTime,
+            mantisBladeSagAmount,
+            mantisBladeMeshResolution,
+            mantisBladeMaterial);
+
+        if (!initialized)
+        {
+            DestroySpawned(bladeObject);
+            return null;
+        }
+
+        visual.SetExtension(0f);
+        return visual;
     }
 
     private void CreateNormalScorpion()
@@ -207,7 +294,7 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
         if (!IsSelected || mantisModeSuppressed)
             return;
 
-        // チャージ中の処理などを後続実装で追加する。
+        // 通常Scorpion側の追加処理は既存仕様を維持する。
     }
 
     // --------------------------------------------------
