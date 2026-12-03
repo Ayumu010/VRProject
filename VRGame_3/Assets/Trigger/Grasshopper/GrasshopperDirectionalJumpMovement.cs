@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity;
@@ -26,22 +25,31 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
     [SerializeField, Min(0f)]
     private float acceleration = 80f;
 
-    [Tooltip("加速して最高速度を維持する時間")]
+    [Tooltip("最高速度まで加速を続ける時間")]
     [SerializeField, Min(0f)]
     private float accelerationDuration = 0.15f;
 
-    [Tooltip("加速終了後の減速度 (m/s^2)")]
+    [Tooltip("方向ブースト終了後の減速度 (m/s^2)")]
     [SerializeField, Min(0f)]
     private float deceleration = 16f;
 
-    private readonly XROriginMovement transformation =
-        new XROriginMovement();
+    [Header("Dive")]
+    [Tooltip("急降下の維持時間経過後、下方向速度を減衰させる減速度 (m/s^2)")]
+    [SerializeField, Min(0f)]
+    private float diveDeceleration = 60f;
 
-    private Vector3 currentVelocity;
-    private Vector3 targetVelocity;
+    private readonly XROriginMovement transformation = new XROriginMovement();
 
-    private float accelerationTimer;
-    private bool boostActive;
+    // 水平方向ブーストと急降下速度は独立して保持する。
+    // 急降下を開始しても、既に得ている水平方向の慣性は失わない。
+    private Vector3 horizontalVelocity;
+    private Vector3 targetHorizontalVelocity;
+    private float horizontalAccelerationTimer;
+    private bool horizontalBoostActive;
+
+    private Vector3 diveVelocity;
+    private float diveHoldTimer;
+    private bool diveBoostActive;
 
     private const float StopVelocitySqrMagnitude = 0.0004f;
 
@@ -63,9 +71,7 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
 
         if (gravityProvider != null)
         {
-            gravityProvider.onGroundedChanged.AddListener(
-                HandleGroundedChanged
-            );
+            gravityProvider.onGroundedChanged.AddListener(HandleGroundedChanged);
         }
     }
 
@@ -73,117 +79,83 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
     {
         if (gravityProvider != null)
         {
-            gravityProvider.onGroundedChanged.RemoveListener(
-                HandleGroundedChanged
-            );
+            gravityProvider.onGroundedChanged.RemoveListener(HandleGroundedChanged);
         }
 
         ClearMomentum();
-
         base.OnDisable();
     }
-
 
     // ==================================================
     // Launch
     // ==================================================
 
     /// <summary>
-    /// 現在のスティック入力方向に高速で飛び出す。
+    /// 現在のスティック入力が示す方向へ水平ブーストする。
+    /// 入力がデッドゾーン内なら、既存の慣性には触れず新規ブーストだけを行わない。
     /// </summary>
     public bool LaunchFromCurrentInput()
     {
-        if (moveProvider == null || launchSpeed <= 0f)
-        {
-            ClearMomentum();
+        if (!isActiveAndEnabled || launchSpeed <= 0f)
             return false;
-        }
 
         if (!TryGetInputDirection(out Vector3 direction))
-        {
-            ClearMomentum();
             return false;
-        }
 
-        BeginBoost(direction);
+        BeginHorizontalBoost(direction);
         return true;
     }
 
     /// <summary>
-    /// 指定されたワールド方向へ水平加速する。
-    /// パネルとの接触反発など、スティック入力以外から使用する。
+    /// 指定ワールド方向の水平成分へブーストする。
+    /// パネル反発など、スティック入力以外から使用する。
     /// </summary>
     public bool LaunchFromWorldDirection(Vector3 worldDirection)
     {
-        if (moveProvider == null || launchSpeed <= 0f)
-        {
+        if (!isActiveAndEnabled || launchSpeed <= 0f)
             return false;
-        }
 
         Vector3 up = GetOriginUp();
-
-        Vector3 direction = Vector3.ProjectOnPlane(
-            worldDirection,
-            up
-        );
+        Vector3 direction = Vector3.ProjectOnPlane(worldDirection, up);
 
         if (direction.sqrMagnitude < 0.0001f)
-        {
             return false;
-        }
 
-        BeginBoost(direction.normalized);
+        BeginHorizontalBoost(direction.normalized);
         return true;
     }
 
-
     /// <summary>
-    /// ワールドの上方向を基準に、真下へ高速移動する。
-    /// 指定時間は速度を維持し、その後は既存のDecelerationで減速する。
+    /// 下方向の追加速度を開始する。
+    /// 通常のGravityProviderによる落下は維持しつつ、急降下分だけを加算する。
+    /// 既存の水平ブーストは維持し、同じ急降下入力による速度の積み重ねは行わない。
     /// </summary>
     public bool LaunchDive(float downwardSpeed, float holdDuration)
     {
-        if (!isActiveAndEnabled ||
-            moveProvider == null ||
-            downwardSpeed <= 0f)
-        {
+        if (!isActiveAndEnabled || downwardSpeed <= 0f)
             return false;
-        }
 
         Vector3 up = GetOriginUp();
-
         if (up.sqrMagnitude < 0.0001f)
-        {
             return false;
-        }
 
-        Vector3 diveVelocity =
-            -up.normalized * downwardSpeed;
-
-        // 既存の水平ブーストを解除して急降下速度に置き換える。
-        currentVelocity = diveVelocity;
-        targetVelocity = diveVelocity;
-
-        accelerationTimer = Mathf.Max(0f, holdDuration);
-        boostActive = true;
-
+        diveVelocity = -up.normalized * downwardSpeed;
+        diveHoldTimer = Mathf.Max(0f, holdDuration);
+        diveBoostActive = true;
         return true;
     }
 
-
-    private void BeginBoost(Vector3 direction)
+    private void BeginHorizontalBoost(Vector3 direction)
     {
-        // 前回の水平速度を引き継がず、新しい方向に置き換える。
-        currentVelocity = Vector3.zero;
-        targetVelocity = direction * launchSpeed;
+        // 新しい方向ブーストは前回の水平速度を置き換える。
+        // これによりジャンプを連続で入力しても速度が無制限に加算されない。
+        horizontalVelocity = Vector3.zero;
+        targetHorizontalVelocity = direction * launchSpeed;
+        horizontalAccelerationTimer = accelerationDuration;
+        horizontalBoostActive = true;
 
-        accelerationTimer = accelerationDuration;
-        boostActive = true;
-
-        if (accelerationTimer <= 0f)
-        {
-            currentVelocity = targetVelocity;
-        }
+        if (horizontalAccelerationTimer <= 0f)
+            horizontalVelocity = targetHorizontalVelocity;
     }
 
     private Vector3 GetOriginUp()
@@ -192,10 +164,10 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
             mediator.xrOrigin != null &&
             mediator.xrOrigin.Origin != null)
         {
-            return mediator.xrOrigin.Origin.transform.up;
+            return mediator.xrOrigin.Origin.transform.up.normalized;
         }
 
-        return transform.up;
+        return transform.up.normalized;
     }
 
     // ==================================================
@@ -204,58 +176,105 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
 
     private void Update()
     {
-        if (!boostActive)
+        if (!horizontalBoostActive && !diveBoostActive)
+        {
+            EndLocomotionIfNeeded();
             return;
+        }
 
         float deltaTime = Time.deltaTime;
-
         if (deltaTime <= 0f)
             return;
 
-        if (accelerationTimer > 0f)
+        UpdateHorizontalVelocity(deltaTime);
+        UpdateDiveVelocity(deltaTime);
+
+        Vector3 totalVelocity = horizontalVelocity + diveVelocity;
+        if (totalVelocity.sqrMagnitude <= StopVelocitySqrMagnitude)
         {
-            // 指定時間で最高速度まで加速する。
-            currentVelocity = Vector3.MoveTowards(
-                currentVelocity,
-                targetVelocity,
+            EndLocomotionIfNeeded();
+            return;
+        }
+
+        if (locomotionState != LocomotionState.Moving)
+            TryStartLocomotionImmediately();
+
+        if (locomotionState != LocomotionState.Moving)
+            return;
+
+        // 方向ブーストと急降下の合成速度を、1つのBody Transformationで適用する。
+        transformation.motion = totalVelocity * deltaTime;
+        TryQueueTransformation(transformation);
+    }
+
+    private void UpdateHorizontalVelocity(float deltaTime)
+    {
+        if (!horizontalBoostActive)
+            return;
+
+        if (horizontalAccelerationTimer > 0f)
+        {
+            horizontalVelocity = Vector3.MoveTowards(
+                horizontalVelocity,
+                targetHorizontalVelocity,
                 acceleration * deltaTime
             );
 
-            accelerationTimer -= deltaTime;
+            horizontalAccelerationTimer = Mathf.Max(
+                0f,
+                horizontalAccelerationTimer - deltaTime
+            );
         }
         else
         {
-            // 最高速度到達後は徐々に停止する。
-            currentVelocity = Vector3.MoveTowards(
-                currentVelocity,
+            horizontalVelocity = Vector3.MoveTowards(
+                horizontalVelocity,
                 Vector3.zero,
                 deceleration * deltaTime
             );
         }
 
-        if (currentVelocity.sqrMagnitude >
-            StopVelocitySqrMagnitude)
+        if (horizontalVelocity.sqrMagnitude <= StopVelocitySqrMagnitude)
         {
-            if (locomotionState != LocomotionState.Moving)
-            {
-                TryStartLocomotionImmediately();
-            }
+            horizontalVelocity = Vector3.zero;
+            targetHorizontalVelocity = Vector3.zero;
+            horizontalAccelerationTimer = 0f;
+            horizontalBoostActive = false;
+        }
+    }
 
-            if (locomotionState == LocomotionState.Moving)
-            {
-                // 上下移動はJumpProviderとGravityProviderに任せる。
-                transformation.motion =
-                    currentVelocity * deltaTime;
+    private void UpdateDiveVelocity(float deltaTime)
+    {
+        if (!diveBoostActive)
+            return;
 
-                TryQueueTransformation(transformation);
-            }
+        if (diveHoldTimer > 0f)
+        {
+            diveHoldTimer = Mathf.Max(0f, diveHoldTimer - deltaTime);
+        }
+        else
+        {
+            diveVelocity = Vector3.MoveTowards(
+                diveVelocity,
+                Vector3.zero,
+                diveDeceleration * deltaTime
+            );
         }
 
-        if (accelerationTimer <= 0f &&
-            currentVelocity.sqrMagnitude <=
-            StopVelocitySqrMagnitude)
+        if (diveVelocity.sqrMagnitude <= StopVelocitySqrMagnitude)
         {
-            ClearMomentum();
+            diveVelocity = Vector3.zero;
+            diveHoldTimer = 0f;
+            diveBoostActive = false;
+        }
+    }
+
+    private void EndLocomotionIfNeeded()
+    {
+        if (locomotionState == LocomotionState.Moving ||
+            locomotionState == LocomotionState.Preparing)
+        {
+            TryEndLocomotion();
         }
     }
 
@@ -267,98 +286,67 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
     {
         direction = Vector3.zero;
 
-        if (moveProvider == null || mediator == null)
+        if (moveProvider == null || mediator == null ||
+            mediator.xrOrigin == null || mediator.xrOrigin.Origin == null)
+        {
             return false;
+        }
 
         Vector2 input =
             moveProvider.leftHandMoveInput.ReadValue() +
             moveProvider.rightHandMoveInput.ReadValue();
 
-        Vector3 inputMove = Vector3.ClampMagnitude(
-            new Vector3(
-                moveProvider.enableStrafe ? input.x : 0f,
-                0f,
-                input.y
-            ),
-            1f
-        );
+        // Xはストレーフ設定が有効な場合だけ使用する。
+        input.x = moveProvider.enableStrafe ? input.x : 0f;
+        input = Vector2.ClampMagnitude(input, 1f);
 
-        if (inputMove.sqrMagnitude <
-            inputDeadZone * inputDeadZone)
-        {
+        if (input.sqrMagnitude < inputDeadZone * inputDeadZone)
             return false;
-        }
 
-        Transform originTransform =
-            mediator.xrOrigin != null &&
-            mediator.xrOrigin.Origin != null
-                ? mediator.xrOrigin.Origin.transform
-                : null;
-
-        if (originTransform == null)
-            return false;
+        Transform originTransform = mediator.xrOrigin.Origin.transform;
+        Vector3 up = originTransform.up.normalized;
 
         Transform forwardSource = moveProvider.forwardSource;
-
-        if (forwardSource == null &&
-            mediator.xrOrigin.Camera != null)
-        {
-            forwardSource =
-                mediator.xrOrigin.Camera.transform;
-        }
+        if (forwardSource == null && mediator.xrOrigin.Camera != null)
+            forwardSource = mediator.xrOrigin.Camera.transform;
 
         if (forwardSource == null)
             return false;
 
-        Vector3 originUp = originTransform.up;
+        // HMDの前方向を水平面へ投影する。
+        // XR Originの向きと頭の向きのヨー差を二重適用しないよう、
+        // 「Origin空間の方向を回転させてから再度TransformDirectionする」方式は使わない。
+        Vector3 forward = Vector3.ProjectOnPlane(forwardSource.forward, up);
 
-        Vector3 inputForward = forwardSource.forward;
-
-        if (Mathf.Approximately(
-            Mathf.Abs(Vector3.Dot(inputForward, originUp)),
-            1f))
+        // 真上・真下を向いている場合は、HMDの右方向から水平前方向を復元する。
+        if (forward.sqrMagnitude < 0.0001f)
         {
-            inputForward = -forwardSource.up;
+            Vector3 projectedRight = Vector3.ProjectOnPlane(
+                forwardSource.right,
+                up
+            );
+
+            if (projectedRight.sqrMagnitude >= 0.0001f)
+                forward = Vector3.Cross(projectedRight.normalized, up);
         }
 
-        Vector3 projectedForward =
-            Vector3.ProjectOnPlane(inputForward, originUp);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.ProjectOnPlane(originTransform.forward, up);
 
-        if (projectedForward.sqrMagnitude < 0.0001f)
-        {
-            projectedForward =
-                Vector3.ProjectOnPlane(
-                    originTransform.forward,
-                    originUp
-                );
-        }
-
-        if (projectedForward.sqrMagnitude < 0.0001f)
+        if (forward.sqrMagnitude < 0.0001f)
             return false;
 
-        Quaternion forwardRotation =
-            Quaternion.FromToRotation(
-                originTransform.forward,
-                projectedForward.normalized
-            );
+        forward.Normalize();
+        Vector3 right = Vector3.Cross(up, forward).normalized;
 
-        Vector3 directionInRigSpace =
-            forwardRotation * inputMove;
-
-        direction =
-            originTransform.TransformDirection(
-                directionInRigSpace
-            );
-
-        direction =
-            Vector3.ProjectOnPlane(direction, originUp);
+        direction = right * input.x + forward * input.y;
+        direction = Vector3.ProjectOnPlane(direction, up);
 
         if (direction.sqrMagnitude < 0.0001f)
             return false;
 
-        // 入力の強さではなく、方向だけを使う。
+        // 入力の強さではなく、方向だけをブースト方向として使う。
         direction.Normalize();
-
         return true;
     }
 
@@ -366,27 +354,38 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
     // Reset
     // ==================================================
 
+    /// <summary>
+    /// 急降下の追加速度だけを解除し、水平方向の慣性は維持する。
+    /// 通常のジャンプ入力で上昇へ切り替える場合に使用する。
+    /// </summary>
+    public void CancelDive()
+    {
+        diveVelocity = Vector3.zero;
+        diveHoldTimer = 0f;
+        diveBoostActive = false;
+
+        if (!horizontalBoostActive)
+            EndLocomotionIfNeeded();
+    }
+
     public void ClearMomentum()
     {
-        currentVelocity = Vector3.zero;
-        targetVelocity = Vector3.zero;
+        horizontalVelocity = Vector3.zero;
+        targetHorizontalVelocity = Vector3.zero;
+        horizontalAccelerationTimer = 0f;
+        horizontalBoostActive = false;
 
-        accelerationTimer = 0f;
-        boostActive = false;
+        diveVelocity = Vector3.zero;
+        diveHoldTimer = 0f;
+        diveBoostActive = false;
 
-        if (locomotionState == LocomotionState.Moving ||
-            locomotionState == LocomotionState.Preparing)
-        {
-            TryEndLocomotion();
-        }
+        EndLocomotionIfNeeded();
     }
 
     private void HandleGroundedChanged(bool grounded)
     {
         if (grounded)
-        {
             ClearMomentum();
-        }
     }
 
     private void OnValidate()
@@ -396,5 +395,6 @@ public sealed class GrasshopperDirectionalJumpMovement : LocomotionProvider
         acceleration = Mathf.Max(0f, acceleration);
         accelerationDuration = Mathf.Max(0f, accelerationDuration);
         deceleration = Mathf.Max(0f, deceleration);
+        diveDeceleration = Mathf.Max(0f, diveDeceleration);
     }
 }

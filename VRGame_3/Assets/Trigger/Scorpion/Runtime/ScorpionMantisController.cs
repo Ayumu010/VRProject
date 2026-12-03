@@ -14,8 +14,8 @@ public enum ScorpionMantisState
 }
 
 /// <summary>
-/// マンティスのモードと状態遷移を管理する。
-/// Phase 2では刃の展開・一定時間保持・自動収納までを担当する。
+/// マンティスの所有者と展開・自動収納の状態を管理する。
+/// 現段階では片手から伸びる蛇行刃の生成と通常攻撃判定までを担当する。
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ScorpionMantisController : MonoBehaviour
@@ -76,6 +76,18 @@ public sealed class ScorpionMantisController : MonoBehaviour
             return true;
         }
 
+        if (!requester.CanEnterMantisMode)
+        {
+            if (logStateChanges)
+            {
+                Debug.LogWarning(
+                    "Scorpion Mantis activation was rejected because a Branch Blade or held Throw Scorpion is active.",
+                    requester);
+            }
+
+            return false;
+        }
+
         ownerBehaviour = requester;
         ownerSide = requester.RuntimeSide;
         modeEnabled = true;
@@ -91,8 +103,8 @@ public sealed class ScorpionMantisController : MonoBehaviour
     }
 
     /// <summary>
-    /// 所有Behaviourからの入力を受け取る。Trigger押下だけを展開要求として扱う。
-    /// Trigger解放は収納要求にせず、設定時間経過後に自動収納する。
+    /// 所有Behaviourからの入力を受け取る。Trigger Pressだけを展開要求として扱う。
+    /// Trigger releaseでは収納せず、展開完了後の保持時間経過で自動収納する。
     /// </summary>
     internal void HandleOwnerInput(
         ScorpionTriggerBehaviour requester,
@@ -112,6 +124,27 @@ public sealed class ScorpionMantisController : MonoBehaviour
         BeginDeployment();
     }
 
+    /// <summary>
+    /// 所有Behaviourが選択解除されたときの通知。
+    /// 反対側のScorpionが選択解除されても、所有者でなければ解除しない。
+    /// </summary>
+    internal void NotifyBehaviourDeselected(ScorpionTriggerBehaviour behaviour)
+    {
+        if (!modeEnabled || behaviour == null || behaviour != ownerBehaviour)
+            return;
+
+        DisableMode("Owner behaviour deselected");
+    }
+
+    /// <summary>所有Behaviourがスロットから登録解除されたときの通知。</summary>
+    internal void NotifyBehaviourUnregistered(ScorpionTriggerBehaviour behaviour)
+    {
+        if (!modeEnabled || behaviour == null || behaviour != ownerBehaviour)
+            return;
+
+        DisableMode("Owner behaviour unregistered");
+    }
+
     private void BeginDeployment()
     {
         if (ownerBehaviour == null)
@@ -120,7 +153,7 @@ public sealed class ScorpionMantisController : MonoBehaviour
         activeBlade = ownerBehaviour.CreateMantisBladeVisual();
         if (activeBlade == null)
         {
-            Debug.LogError("Scorpion Mantis: Failed to create the deploy blade visual.", this);
+            Debug.LogError("Scorpion Mantis: Failed to create the snake-like blade visual.", this);
             return;
         }
 
@@ -253,7 +286,7 @@ public sealed class ScorpionMantisController : MonoBehaviour
         GameObject bladeObject = activeBlade.gameObject;
         activeBlade = null;
 
-        // Destroyはフレーム終端なので、先に無効化して表示を即時停止する。
+        // Destroyはフレーム終端なので、先に無効化して表示・攻撃判定を即時停止する。
         bladeObject.SetActive(false);
         Destroy(bladeObject);
     }

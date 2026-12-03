@@ -51,6 +51,27 @@ MonoBehaviour:
   branchBladeOutwardWeight: 6.48
   branchBladeUpWeight: 0.15
   branchBladeRollOffset: 0
+  branchBladeDirectionEulerOffset: {x: 0, y: 0, z: 0}
   branchBladeDamage: 10
+  mantisBladeMaterial: {fileID: 2100000, guid: d9b7db6d3c7d26141849e9c391be2f02, type: 2}
+  mantisBladeLength: 1.8
+  mantisBladeWidth: 0.055
+  mantisBladeThickness: 0.012
+  mantisBladeLocalPosition: {x: 0, y: 0, z: 0.06}
+  mantisBladeLocalDirection: {x: 0, y: 0, z: 1}
+  mantisSnakeAmplitude: 0.055
+  mantisSnakeCycles: 2.2
+  mantisSnakeWaveSpeed: 4
+  mantisBladeGravity: 0.12
+  mantisWaveStiffness: 22
+  mantisVelocityDamping: 0.985
+  mantisBladeMeshResolution: 32
+  mantisDeployDuration: 0.12
+  mantisActiveDuration: 0.4
+  mantisRetractDuration: 0.18
+  mantisDamage: 15
+  mantisMinimumSwingSpeed: 1.2
+  mantisSweepRadius: 0.04
+  mantisSwingResetDelay: 0.15
   logStateChanges: 0
   logDamageHits: 0

@@ -915,7 +915,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 945095416}
-  - component: {fileID: 945095417}
   m_Layer: 2
   m_Name: GrasshopperDirectionalJump
   m_TagString: Untagged
@@ -938,27 +937,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 5338641365495254221}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &945095417
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 945095415}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8f1d96923cb460e4684fb57354fca689, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GrasshopperDirectionalJumpMovement
-  m_Mediator: {fileID: 6564149796258996560}
-  m_TransformationPriority: 1
-  moveProvider: {fileID: 3700690712463620563}
-  gravityProvider: {fileID: 6229039248771427863}
-  inputDeadZone: 0.2
-  launchSpeed: 12
-  acceleration: 80
-  accelerationDuration: 0.15
-  deceleration: 16
 --- !u!4 &984794060 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 780270278251679399, guid: 27024f5809f4a4347b9cd7f26a1bdf93, type: 3}
@@ -2187,7 +2165,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GrasshopperJumpController
   jumpProvider: {fileID: 7991962589005912109}
   moveProvider: {fileID: 3700690712463620563}
-  directionalMovement: {fileID: 945095417}
+  directionalMovement: {fileID: 0}
   gravityProvider: {fileID: 6229039248771427863}
   characterController: {fileID: 7096276085829451762}
   jumpEffectPrefab: {fileID: 3706650145976951630, guid: b77ace1416cccb7448ca727aa60f7097, type: 3}
@@ -4657,6 +4635,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3928793362714317712}
+  - component: {fileID: 3928793362714317714}
+  - component: {fileID: 3928793362714317713}
   m_Layer: 0
   m_Name: root
   m_TagString: Untagged
@@ -5303,6 +5283,65 @@ Transform:
   - {fileID: 1375910560136952272}
   m_Father: {fileID: 631255140728971228}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3928793362714317713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3093078720515459748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbef81b12df17534a9d79269e5d0d794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerTrionLeakageEffect
+  trionLeakEffectPrefab: {fileID: 6362627888419294819, guid: d552356bacddb6343b91e26c4a775278, type: 3}
+  surfaceOffset: 0.01
+  effectRotationOffset: {x: 0, y: 0, z: 0}
+--- !u!114 &3928793362714317714
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3093078720515459748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2714497bc3bd6ac43beffba4c95cf0e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  maxHealth: 100
+  maxTrion: 100
+  trionCostMultiplier: 1
+  bodyParts:
+  - bodyPart: 0
+    maxDurability: 100
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 1
+  - bodyPart: 1
+    maxDurability: 100
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 1
+  - bodyPart: 2
+    maxDurability: 60
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 0.8
+  - bodyPart: 3
+    maxDurability: 60
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 0.8
+  - bodyPart: 4
+    maxDurability: 80
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 0.8
+  - bodyPart: 5
+    maxDurability: 80
+    accumulatedDamage: 0
+    disabledAtDamageRatio: 0.8
+  basicTriggerDisableRatio: 0.95
+  precisionTriggerDisableRatio: 0.5
+  weaponGripDisableRatio: 0.75
+  movementPenaltyPerFoot: 0.35
 --- !u!4 &3932195094999099545
 Transform:
   m_ObjectHideFlags: 0

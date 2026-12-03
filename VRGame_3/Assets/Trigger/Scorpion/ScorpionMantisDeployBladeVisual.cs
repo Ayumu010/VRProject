@@ -2,16 +2,17 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// マンティス用の片手展開刃を、連続した動的メッシュとして描画する。
-/// 刃の根元は手のアタッチポイントに固定し、中間点だけを遅れて追従させて
-/// 手の移動・回転に対するしなりを表現する。
-/// このPhaseでは描画のみを担当し、攻撃判定・刺突判定・グラップリングは行わない。
+/// 片手から伸びるマンティス刃の物理的な中心線とメッシュを生成する。
+/// 根元と最初の節だけを手に固定し、それより先はVerlet積分と距離制約で動かす。
+/// 手の移動・回転は根元から先端へ遅れて伝わり、先端は手の向きへ直接固定されない。
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(1000)]
 public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 {
     private const int CrossSectionVertexCount = 4;
+    private const float FixedSimulationStep = 1f / 90f;
+    private const int MaximumSubSteps = 4;
 
     private Transform handAnchor;
     private Transform playerRoot;
@@ -21,8 +22,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private MeshRenderer meshRenderer;
     private Material fallbackMaterial;
 
-    private Vector3[] centerlinePoints;
-    private Vector3[] pointVelocities;
+    private Vector3[] currentPositions;
+    private Vector3[] previousPositions;
     private Vector3[] vertices;
     private int[] triangles;
 
@@ -32,20 +33,24 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private float maximumLength;
     private float bladeWidth;
     private float bladeThickness;
-    private float flexResponseTime;
-    private float sagAmount;
+    private float waveAmplitude;
+    private float waveCycles;
+    private float waveSpeed;
+    private float gravity;
+    private float waveStiffness;
+    private float damping;
     private float extension;
+    private float simulationTime;
 
-    private bool hasCurveHistory;
+    private int constraintIterations = 7;
     private bool initialized;
+    private bool chainInitialized;
 
-    /// <summary>刃の中心線のサンプル数。後続Phaseの攻撃判定からも利用できる。</summary>
-    public int AttackPathPointCount => centerlinePoints != null ? centerlinePoints.Length : 0;
-
+    public int AttackPathPointCount => currentPositions != null ? currentPositions.Length : 0;
     public float Extension => extension;
 
     /// <summary>
-    /// 手アタッチポイントに追従する動的刃を初期化する。
+    /// 物理チェーンと描画メッシュを初期化する。
     /// localDirectionはhandAnchorローカル座標で指定する。
     /// </summary>
     public bool Initialize(
@@ -56,8 +61,12 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         float length,
         float width,
         float thickness,
-        float flexTime,
-        float sag,
+        float snakeAmplitude,
+        float snakeCycles,
+        float snakeSpeed,
+        float gravityScale,
+        float restoringStiffness,
+        float velocityDamping,
         int resolution,
         Material bladeMaterial)
     {
@@ -81,12 +90,16 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         localOriginOffset = originOffset;
         localDirection = direction.normalized;
 
-        maximumLength = Mathf.Max(0.05f, length);
+        maximumLength = Mathf.Max(0.1f, length);
         bladeWidth = Mathf.Max(0.002f, width);
         bladeThickness = Mathf.Max(0.001f, thickness);
-        flexResponseTime = Mathf.Max(0f, flexTime);
-        sagAmount = Mathf.Max(0f, sag);
-        resolution = Mathf.Clamp(resolution, 8, 64);
+        waveAmplitude = Mathf.Max(0f, snakeAmplitude);
+        waveCycles = Mathf.Max(0f, snakeCycles);
+        waveSpeed = Mathf.Max(0f, snakeSpeed);
+        gravity = Mathf.Max(0f, gravityScale);
+        waveStiffness = Mathf.Max(0f, restoringStiffness);
+        damping = Mathf.Clamp(velocityDamping, 0.8f, 1f);
+        resolution = Mathf.Clamp(resolution, 12, 64);
 
         transform.SetParent(handAnchor, false);
         transform.localPosition = Vector3.zero;
@@ -98,7 +111,7 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         generatedMesh = new Mesh
         {
-            name = "ScorpionMantisDeployBlade_Runtime"
+            name = "ScorpionMantis_SnakeBlade_Runtime"
         };
         generatedMesh.MarkDynamic();
         meshFilter.sharedMesh = generatedMesh;
@@ -119,9 +132,9 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         meshRenderer.receiveShadows = false;
         meshRenderer.enabled = false;
 
-        centerlinePoints = new Vector3[resolution + 1];
-        pointVelocities = new Vector3[centerlinePoints.Length];
-        vertices = new Vector3[centerlinePoints.Length * CrossSectionVertexCount];
+        currentPositions = new Vector3[resolution + 1];
+        previousPositions = new Vector3[resolution + 1];
+        vertices = new Vector3[currentPositions.Length * CrossSectionVertexCount];
         triangles = BuildTriangles(resolution);
 
         generatedMesh.vertices = vertices;
@@ -129,14 +142,15 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         generatedMesh.RecalculateBounds();
 
         extension = 0f;
-        hasCurveHistory = false;
+        simulationTime = 0f;
         initialized = true;
+        chainInitialized = false;
         return true;
     }
 
     /// <summary>
     /// Controllerから展開率(0～1)を受け取る。
-    /// 0から再展開するときは曲線履歴をリセットし、前回の形状が残らないようにする。
+    /// 収納時は根元を基準にチェーン全体を縮め、自然に手元へ戻す。
     /// </summary>
     public void SetExtension(float normalizedExtension)
     {
@@ -144,8 +158,25 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             return;
 
         float nextExtension = Mathf.Clamp01(normalizedExtension);
-        if (extension <= 0.001f && nextExtension > 0.001f)
-            hasCurveHistory = false;
+        float previousExtension = extension;
+
+        if (previousExtension <= 0.001f && nextExtension > 0.001f)
+        {
+            extension = nextExtension;
+            InitializeChainFromHand();
+        }
+        else if (previousExtension > 0.001f && !Mathf.Approximately(previousExtension, nextExtension))
+        {
+            // Deploy/Retractの長さ変化は根元を中心に比例させる。
+            // 前フレーム位置も同じ比率で変えることで、長さ変更自体の速度が慣性に混ざらない。
+            float ratio = nextExtension / previousExtension;
+            Vector3 root = GetRootPosition();
+            for (int i = 1; i < currentPositions.Length; i++)
+            {
+                currentPositions[i] = root + (currentPositions[i] - root) * ratio;
+                previousPositions[i] = root + (previousPositions[i] - root) * ratio;
+            }
+        }
 
         extension = nextExtension;
 
@@ -154,23 +185,26 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         if (extension <= 0.001f)
         {
-            hasCurveHistory = false;
-            if (pointVelocities != null)
+            chainInitialized = false;
+            if (currentPositions != null)
             {
-                for (int i = 0; i < pointVelocities.Length; i++)
-                    pointVelocities[i] = Vector3.zero;
+                for (int i = 0; i < currentPositions.Length; i++)
+                {
+                    currentPositions[i] = Vector3.zero;
+                    previousPositions[i] = Vector3.zero;
+                }
             }
         }
     }
 
-    /// <summary>後続Phaseで連続刃全体の攻撃経路を取得するためのサンプル点。</summary>
+    /// <summary>攻撃判定用に、根元から先端までの中心線点をワールド座標で返す。</summary>
     public Vector3 GetAttackPathPoint(int index)
     {
-        if (centerlinePoints == null || centerlinePoints.Length == 0)
+        if (currentPositions == null || currentPositions.Length == 0)
             return transform.position;
 
-        index = Mathf.Clamp(index, 0, centerlinePoints.Length - 1);
-        return centerlinePoints[index];
+        index = Mathf.Clamp(index, 0, currentPositions.Length - 1);
+        return currentPositions[index];
     }
 
     private void LateUpdate()
@@ -178,110 +212,234 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         if (!initialized || handAnchor == null || generatedMesh == null || extension <= 0.001f)
             return;
 
-        UpdateMesh(false);
+        if (!chainInitialized)
+            InitializeChainFromHand();
+
+        SimulateChain(Time.deltaTime);
+        UpdateMesh();
     }
 
-    private void UpdateMesh(bool snapToTarget)
+    private void InitializeChainFromHand()
     {
-        float currentLength = maximumLength * extension;
-        Vector3 start = handAnchor.TransformPoint(localOriginOffset);
-        Vector3 direction = handAnchor.TransformDirection(localDirection);
+        if (currentPositions == null || currentPositions.Length < 3 || handAnchor == null)
+            return;
 
-        if (direction.sqrMagnitude <= 0.000001f)
-            direction = handAnchor.forward;
+        GetHandFrame(out Vector3 root, out Vector3 forward, out Vector3 side, out Vector3 up);
 
-        direction.Normalize();
-
-        Vector3 gravityDirection = playerRoot != null
-            ? -playerRoot.up
-            : Vector3.down;
-
-        Vector3 end = start + direction * currentLength;
-        Vector3 control1 = start + direction * (currentLength * 0.32f)
-                         + gravityDirection * (sagAmount * extension * 0.18f);
-        Vector3 control2 = start + direction * (currentLength * 0.72f)
-                         + gravityDirection * (sagAmount * extension);
-
-        int segmentCount = centerlinePoints.Length - 1;
-        Vector3 previousSide = Vector3.zero;
-        float deltaTime = Mathf.Max(Time.deltaTime, 0.0001f);
-        Vector3 referenceUp = playerRoot != null ? playerRoot.up : handAnchor.up;
+        int segmentCount = currentPositions.Length - 1;
+        float currentLength = maximumLength * Mathf.Max(extension, 0.001f);
 
         for (int i = 0; i <= segmentCount; i++)
         {
             float t = i / (float)segmentCount;
-            Vector3 targetPoint = EvaluateBezier(start, control1, control2, end, t);
-            Vector3 worldPoint;
+            float phase = t * waveCycles * Mathf.PI * 2f;
+            float amplitude = waveAmplitude * extension * t;
+            Vector3 snakeOffset = side * (Mathf.Sin(phase) * amplitude)
+                                + up * (Mathf.Sin(phase * 0.5f) * amplitude * 0.22f);
 
-            // 刃の根元と先端は手・展開率に固定し、中間部分だけ慣性で遅らせる。
-            if (snapToTarget || !hasCurveHistory || i == 0 || i == segmentCount || flexResponseTime <= 0f)
+            Vector3 point = root + forward * (currentLength * t) + snakeOffset;
+            currentPositions[i] = point;
+            previousPositions[i] = point;
+        }
+
+        // 刃の付け根と最初の節だけを手の向きに固定する。
+        currentPositions[0] = root;
+        previousPositions[0] = root;
+        float restLength = currentLength / segmentCount;
+        currentPositions[1] = root + forward * restLength;
+        previousPositions[1] = currentPositions[1];
+
+        simulationTime = 0f;
+        chainInitialized = true;
+    }
+
+    private void SimulateChain(float frameDeltaTime)
+    {
+        if (frameDeltaTime <= 0f || currentPositions.Length < 3)
+            return;
+
+        float clampedDelta = Mathf.Min(frameDeltaTime, FixedSimulationStep * MaximumSubSteps);
+        int subSteps = Mathf.Clamp(
+            Mathf.CeilToInt(clampedDelta / FixedSimulationStep),
+            1,
+            MaximumSubSteps);
+        float stepDelta = clampedDelta / subSteps;
+
+        for (int step = 0; step < subSteps; step++)
+            SimulateSubStep(stepDelta);
+    }
+
+    private void SimulateSubStep(float deltaTime)
+    {
+        GetHandFrame(out Vector3 root, out Vector3 forward, out Vector3 side, out Vector3 up);
+
+        int segmentCount = currentPositions.Length - 1;
+        float currentLength = maximumLength * extension;
+        float segmentLength = currentLength / segmentCount;
+        Vector3 drivenFirstPoint = root + forward * segmentLength;
+
+        // 根元と最初の節の移動・回転を入力として固定し、残りの節は慣性で遅れて追従する。
+        currentPositions[0] = root;
+        previousPositions[0] = root;
+        currentPositions[1] = drivenFirstPoint;
+        previousPositions[1] = drivenFirstPoint;
+
+        Vector3 gravityAcceleration = -up * gravity;
+        float deltaTimeSquared = deltaTime * deltaTime;
+        float inverseSegmentCount = 1f / segmentCount;
+
+        for (int i = 2; i <= segmentCount; i++)
+        {
+            Vector3 current = currentPositions[i];
+            Vector3 previous = previousPositions[i];
+            Vector3 velocity = (current - previous) * damping;
+            previousPositions[i] = current;
+
+            float t = i * inverseSegmentCount;
+            float phase = t * waveCycles * Mathf.PI * 2f - simulationTime * waveSpeed;
+            float amplitude = waveAmplitude * extension * t;
+            Vector3 desiredWaveOffset = side * (Mathf.Sin(phase) * amplitude)
+                                      + up * (Mathf.Sin(phase * 0.5f) * amplitude * 0.22f);
+            Vector3 desiredPoint = root + forward * (currentLength * t) + desiredWaveOffset;
+
+            // 蛇行波への弱い復元力と重力を加える。強い位置追従ではなく、慣性を残す。
+            Vector3 waveAcceleration = (desiredPoint - current) * waveStiffness;
+            Vector3 acceleration = gravityAcceleration + waveAcceleration;
+            currentPositions[i] = current + velocity + acceleration * deltaTimeSquared;
+        }
+
+        // PBD距離制約。各節の長さを固定し、刃がゴムのように伸び縮みしないようにする。
+        for (int iteration = 0; iteration < constraintIterations; iteration++)
+        {
+            currentPositions[0] = root;
+            currentPositions[1] = drivenFirstPoint;
+
+            for (int i = 1; i < segmentCount; i++)
             {
-                worldPoint = targetPoint;
-                pointVelocities[i] = Vector3.zero;
+                Vector3 delta = currentPositions[i + 1] - currentPositions[i];
+                float distance = delta.magnitude;
+                if (distance <= 0.000001f)
+                    continue;
+
+                Vector3 correction = delta * ((distance - segmentLength) / distance);
+
+                if (i == 1)
+                {
+                    // 固定された1番目の節に対して、2番目以降だけを動かす。
+                    currentPositions[i + 1] -= correction;
+                }
+                else
+                {
+                    currentPositions[i] += correction * 0.5f;
+                    currentPositions[i + 1] -= correction * 0.5f;
+                }
             }
+        }
+
+        currentPositions[0] = root;
+        currentPositions[1] = drivenFirstPoint;
+        previousPositions[0] = root;
+        previousPositions[1] = drivenFirstPoint;
+        simulationTime += deltaTime;
+    }
+
+    private void UpdateMesh()
+    {
+        int pointCount = currentPositions.Length;
+        Vector3 referenceUp = playerRoot != null ? playerRoot.up : handAnchor.up;
+        Vector3 previousSide = Vector3.zero;
+
+        for (int i = 0; i < pointCount; i++)
+        {
+            Vector3 tangent;
+            if (i == 0)
+                tangent = currentPositions[1] - currentPositions[0];
+            else if (i == pointCount - 1)
+                tangent = currentPositions[i] - currentPositions[i - 1];
             else
-            {
-                worldPoint = Vector3.SmoothDamp(
-                    centerlinePoints[i],
-                    targetPoint,
-                    ref pointVelocities[i],
-                    flexResponseTime,
-                    Mathf.Infinity,
-                    deltaTime);
-            }
+                tangent = currentPositions[i + 1] - currentPositions[i - 1];
 
-            Vector3 tangent = EvaluateBezierTangent(start, control1, control2, end, t);
             if (tangent.sqrMagnitude <= 0.000001f)
-                tangent = direction;
+                tangent = handAnchor.TransformDirection(localDirection);
             tangent.Normalize();
 
-            Vector3 side;
+            Vector3 widthDirection;
             if (i > 0 && previousSide.sqrMagnitude > 0.000001f)
             {
-                side = Vector3.ProjectOnPlane(previousSide, tangent);
+                widthDirection = Vector3.ProjectOnPlane(previousSide, tangent);
             }
             else
             {
-                side = Vector3.Cross(tangent, referenceUp);
-                if (side.sqrMagnitude <= 0.000001f)
-                    side = Vector3.Cross(tangent, handAnchor.right);
+                widthDirection = Vector3.Cross(tangent, referenceUp);
+                if (widthDirection.sqrMagnitude <= 0.000001f)
+                    widthDirection = Vector3.Cross(tangent, handAnchor.right);
             }
 
-            if (side.sqrMagnitude <= 0.000001f)
-                side = Vector3.Cross(tangent, Vector3.forward);
-            if (side.sqrMagnitude <= 0.000001f)
-                side = Vector3.right;
+            if (widthDirection.sqrMagnitude <= 0.000001f)
+                widthDirection = Vector3.Cross(tangent, Vector3.forward);
+            if (widthDirection.sqrMagnitude <= 0.000001f)
+                widthDirection = Vector3.right;
 
-            side.Normalize();
-            if (previousSide.sqrMagnitude > 0.000001f && Vector3.Dot(side, previousSide) < 0f)
-                side = -side;
+            widthDirection.Normalize();
+            if (previousSide.sqrMagnitude > 0.000001f && Vector3.Dot(widthDirection, previousSide) < 0f)
+                widthDirection = -widthDirection;
 
-            Vector3 normal = Vector3.Cross(tangent, side);
+            Vector3 normal = Vector3.Cross(tangent, widthDirection);
             if (normal.sqrMagnitude <= 0.000001f)
                 normal = referenceUp;
             normal.Normalize();
+            previousSide = widthDirection;
 
-            previousSide = side;
-            centerlinePoints[i] = worldPoint;
-
-            // 先端に向けて少し細くする。極端な尖りは避けて薄い連続刃にする。
-            float widthScale = Mathf.Lerp(1f, 0.42f, t);
-            float halfWidth = bladeWidth * widthScale * 0.5f;
-            float halfThickness = bladeThickness * widthScale * 0.5f;
-            Vector3 widthOffset = side * halfWidth;
+            float t = i / (float)(pointCount - 1);
+            float taper = Mathf.Lerp(1f, 0.35f, t);
+            float halfWidth = bladeWidth * taper * 0.5f;
+            float halfThickness = bladeThickness * taper * 0.5f;
+            Vector3 widthOffset = widthDirection * halfWidth;
             Vector3 thicknessOffset = normal * halfThickness;
+            Vector3 center = currentPositions[i];
 
             int vertexIndex = i * CrossSectionVertexCount;
-            vertices[vertexIndex] = transform.InverseTransformPoint(worldPoint + widthOffset + thicknessOffset);
-            vertices[vertexIndex + 1] = transform.InverseTransformPoint(worldPoint - widthOffset + thicknessOffset);
-            vertices[vertexIndex + 2] = transform.InverseTransformPoint(worldPoint - widthOffset - thicknessOffset);
-            vertices[vertexIndex + 3] = transform.InverseTransformPoint(worldPoint + widthOffset - thicknessOffset);
+            vertices[vertexIndex] = transform.InverseTransformPoint(center + widthOffset + thicknessOffset);
+            vertices[vertexIndex + 1] = transform.InverseTransformPoint(center - widthOffset + thicknessOffset);
+            vertices[vertexIndex + 2] = transform.InverseTransformPoint(center - widthOffset - thicknessOffset);
+            vertices[vertexIndex + 3] = transform.InverseTransformPoint(center + widthOffset - thicknessOffset);
         }
 
-        hasCurveHistory = true;
         generatedMesh.vertices = vertices;
         generatedMesh.RecalculateNormals();
         generatedMesh.RecalculateBounds();
+    }
+
+    private void GetHandFrame(
+        out Vector3 root,
+        out Vector3 forward,
+        out Vector3 side,
+        out Vector3 up)
+    {
+        root = handAnchor.TransformPoint(localOriginOffset);
+        forward = handAnchor.TransformDirection(localDirection);
+        if (forward.sqrMagnitude <= 0.000001f)
+            forward = handAnchor.forward;
+        forward.Normalize();
+
+        up = playerRoot != null ? playerRoot.up : handAnchor.up;
+        side = Vector3.Cross(forward, up);
+        if (side.sqrMagnitude <= 0.000001f)
+            side = Vector3.Cross(forward, handAnchor.right);
+        if (side.sqrMagnitude <= 0.000001f)
+            side = Vector3.right;
+        side.Normalize();
+        up = Vector3.Cross(side, forward);
+        if (up.sqrMagnitude <= 0.000001f)
+            up = playerRoot != null ? playerRoot.up : Vector3.up;
+        up.Normalize();
+    }
+
+    private Vector3 GetRootPosition()
+    {
+        return handAnchor != null
+            ? handAnchor.TransformPoint(localOriginOffset)
+            : transform.position;
     }
 
     private bool CreateFallbackMaterial()
@@ -298,7 +456,7 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         fallbackMaterial = new Material(shader)
         {
-            name = "ScorpionMantisDeployBlade_Fallback_Runtime"
+            name = "ScorpionMantisSnakeBlade_Fallback_Runtime"
         };
 
         Color bladeColor = new Color(1f, 0.9137f, 0.8627f, 1f);
@@ -314,39 +472,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         return true;
     }
 
-    private static Vector3 EvaluateBezier(
-        Vector3 p0,
-        Vector3 p1,
-        Vector3 p2,
-        Vector3 p3,
-        float t)
-    {
-        float oneMinusT = 1f - t;
-        float oneMinusTSquared = oneMinusT * oneMinusT;
-        float tSquared = t * t;
-
-        return oneMinusTSquared * oneMinusT * p0
-             + 3f * oneMinusTSquared * t * p1
-             + 3f * oneMinusT * tSquared * p2
-             + tSquared * t * p3;
-    }
-
-    private static Vector3 EvaluateBezierTangent(
-        Vector3 p0,
-        Vector3 p1,
-        Vector3 p2,
-        Vector3 p3,
-        float t)
-    {
-        float oneMinusT = 1f - t;
-        return 3f * oneMinusT * oneMinusT * (p1 - p0)
-             + 6f * oneMinusT * t * (p2 - p1)
-             + 3f * t * t * (p3 - p2);
-    }
-
     private static int[] BuildTriangles(int segmentCount)
     {
-        // 四角形断面を連結し、薄い立体リボン状の刀身を作る。
         int[] result = new int[segmentCount * CrossSectionVertexCount * 6];
         int writeIndex = 0;
 
