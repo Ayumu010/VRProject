@@ -115,6 +115,7 @@
     <Compile Include="Assets\Trigger\Manager\TriggerDefinition.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatHandMenu.cs" />
     <Compile Include="Assets\Player\Animation\VRStrafeAnimationController.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuSenkuSlashVisual.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerInputRouter.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperAirJumpMovementProvider.cs" />
     <Compile Include="Assets\Trigger\Menu\AsteroidSplitMenu.cs" />
@@ -137,6 +138,7 @@
     <Compile Include="Assets\Trigger\Shield\WholeBodyShieldController.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\EffekseerPlayAndPause.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuDamageInfo.cs" />
+    <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionMantisController.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionBladeAttack.cs" />
     <Compile Include="Assets\Trigger\Input\CombatMenuSlotConnector.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelSystem.cs" />

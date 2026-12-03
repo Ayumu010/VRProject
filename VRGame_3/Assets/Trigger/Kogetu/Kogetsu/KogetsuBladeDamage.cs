@@ -43,6 +43,37 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     [SerializeField]
     private bool logDamageHits;
 
+    [Header("Senku Trajectory")]
+    [SerializeField, Min(0.01f)]
+    private float senkuFilterMinCutoff = 2f;
+
+    [SerializeField, Min(0f)]
+    private float senkuFilterBeta = 0.7f;
+
+    [SerializeField, Min(0.01f)]
+    private float senkuFilterDerivativeCutoff = 1f;
+
+    [SerializeField, Min(0.01f)]
+    private float senkuCurveSampleSpacing = 0.08f;
+
+    [SerializeField, Range(1, 12)]
+    private int senkuMaximumCurveSubdivisions = 12;
+
+    [SerializeField, Min(0.001f)]
+    private float senkuSweepRadius = 0.12f;
+
+    private KogetsuSenkuSlashVisual senkuSlashVisual;
+
+    private readonly OneEuroFilter3D senkuTipFilter =
+        new OneEuroFilter3D();
+
+    private bool hasSenkuTrajectoryHistory;
+
+    private Vector3 previousSenkuFilteredTip;
+    private Vector3 previousSenkuFilteredVelocity;
+
+    private float senkuIdleTime;
+
     private readonly HashSet<int> hitReceiverIds = new HashSet<int>();
     private readonly Collider[] overlapBuffer = new Collider[48];
     private readonly RaycastHit[] castBuffer = new RaycastHit[48];
@@ -71,10 +102,6 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     private bool attackWindowOpen;
     private float idleTime;
 
-    // TrailRendererのEmission状態。
-    // 状態が変わった場合だけRendererへ切り替えを通知する。
-    private bool isSenkuTrailEmitting;
-
     private void Awake()
     {
         if (weapon == null)
@@ -87,6 +114,33 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     {
         weapon = ownerWeapon;
         weaponManager = manager;
+
+        KogetsuBladeExtensionVisual extension =
+            ownerWeapon != null
+                ? ownerWeapon.GetComponentInChildren
+                    <KogetsuBladeExtensionVisual>(true)
+                : null;
+
+        if (extension != null)
+            extension.Initialize();
+
+        senkuSlashVisual =
+            ownerWeapon != null
+                ? ownerWeapon.GetComponent<KogetsuSenkuSlashVisual>()
+                : null;
+
+        if (senkuSlashVisual != null)
+        {
+            senkuSlashVisual.Initialize(
+                extension != null ? extension.SenkuTrail : null);
+        }
+        else
+        {
+            Debug.LogError(
+                "KogetsuBladeDamage: " +
+                "KogetsuSenkuSlashVisual is missing on KogetsuSword.",
+                ownerWeapon);
+        }
 
         ResetSampling();
     }
@@ -101,6 +155,8 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
         float damageMultiplier,
         float senkuMinimumSwingSpeed)
     {
+        bool wasActive = senkuActive;
+
         senkuActive = active;
 
         senkuExtensionLength = active
@@ -115,17 +171,16 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             ? Mathf.Max(0f, senkuMinimumSwingSpeed)
             : 0f;
 
-        // 旋空終了時はTrailのEmissionを停止する。
-        // 既に生成された残像はTrailRenderer.Timeにより消える。
-        if (!active)
-            SetSenkuTrailEmission(false);
+        if (active && !wasActive)
+        {
+            ResetSenkuTrajectoryState();
+        }
 
-        // 剣速の発動条件は KogetsuWeaponManager 側で判定する。
-        // 通常攻撃の minimumSwingSpeed は変更しない。
-        //
-        // 重要：
-        // ここで ResetSampling() を呼ばない。
-        // 履歴を維持することで旋空発動直後の一振りを判定できる。
+        if (!active)
+        {
+            senkuSlashVisual?.EndStroke();
+            ResetSenkuTrajectoryState();
+        }
     }
 
     private void LateUpdate()
@@ -140,7 +195,6 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             return;
         }
 
-        // 現在の実際の刀身位置を取得する。
         Vector3 currentBasePosition = bladeBase.position;
         Vector3 currentTipPosition = bladeTip.position;
 
@@ -153,7 +207,6 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             return;
         }
 
-        // 初回は履歴だけ保存する。
         if (!hasHistory)
         {
             previousBasePosition = currentBasePosition;
@@ -165,8 +218,8 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
 
         float deltaTime = Mathf.Max(Time.deltaTime, 0.0001f);
 
-        // 旋空の延長を含まない、
-        // 実際の刀身の速度を計測する。
+        // 実際の刀身から剣速を取得する。
+        // 旋空の仮想的な延長距離は速度計算に含めない。
         float swingSpeed = CalculatePhysicalSwingSpeed(
             previousBasePosition,
             previousTipPosition,
@@ -175,74 +228,48 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             deltaTime,
             out Vector3 swingDirection);
 
-        // Armed中で剣速条件を満たした場合、
-        // ManagerがActiveへ移行させる。
-        //
-        // ActiveになるとsenkuExtensionLengthが更新される。
+        // Armed中で速度条件を満たした場合は旋空を発動。
         if (swingSpeed >= 0.05f)
         {
-            weaponManager.TryActivateArmedSenku(
-                weapon,
-                swingSpeed);
+            weaponManager.TryActivateArmedSenku(swingSpeed);
         }
 
-        // 旋空Active中かつ、剣速が条件を満たしている間だけ
-        // Trailを発生させる。
-        //
-        // SetSenkuTrailEmissionは状態が変わったときだけ
-        // TrailRendererへ通知する。
-        SetSenkuTrailEmission(
+        bool senkuMotion =
             senkuActive &&
             swingSpeed >= Mathf.Max(
                 0.05f,
-                currentSenkuTrailMinimumSwingSpeed));
+                currentSenkuTrailMinimumSwingSpeed);
 
-        // 前フレームと現在フレームの刀身方向を取得する。
-        Vector3 previousDirection =
-            (previousTipPosition - previousBasePosition).normalized;
-
-        if (previousDirection.sqrMagnitude < 0.0001f)
-            previousDirection = currentDirection;
-
-        // 前フレーム・現在フレームの両方に
-        // 同じ旋空延長距離を適用する。
-        //
-        // これにより延長そのものが移動速度として計測されない。
-        Vector3 previousEffectiveTip =
-            previousTipPosition +
-            previousDirection * senkuExtensionLength;
-
-        Vector3 currentEffectiveTip =
-            currentTipPosition +
-            currentDirection * senkuExtensionLength;
-
-        float effectiveBladeLength = Mathf.Max(
+        // 通常攻撃判定用のサンプルは、実際の刀身だけで構築する。
+        float bladeLength = Mathf.Max(
             Vector3.Distance(
                 previousBasePosition,
-                previousEffectiveTip),
+                previousTipPosition),
             Vector3.Distance(
                 currentBasePosition,
-                currentEffectiveTip));
+                currentTipPosition));
 
-        EnsureSampleCapacity(effectiveBladeLength);
+        EnsureSampleCapacity(bladeLength);
 
-        // 前フレームと現在フレームの攻撃判定用サンプルを構築する。
         BuildBladeSamples(
             previousBasePosition,
-            previousEffectiveTip,
+            previousTipPosition,
             previousSamplePoints);
 
         BuildBladeSamples(
             currentBasePosition,
-            currentEffectiveTip,
+            currentTipPosition,
             currentSamplePoints);
 
-        // 通常攻撃の下限速度でダメージ判定する。
-        // 旋空の発動条件1.5m/sとは独立している。
         float requiredDamageSpeed =
             Mathf.Max(0.05f, minimumSwingSpeed);
 
-        if (swingSpeed >= requiredDamageSpeed)
+        bool physicalAttackMotion =
+            swingSpeed >= requiredDamageSpeed;
+
+        // 通常攻撃または旋空攻撃のどちらかが動作していれば、
+        // 同一斬撃内のヒット対象リストを維持する。
+        if (physicalAttackMotion || senkuMotion)
         {
             if (!attackWindowOpen)
             {
@@ -252,9 +279,13 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
 
             idleTime = 0f;
 
-            SweepBlade(
-                swingSpeed,
-                swingDirection);
+            // 通常の弧月は実際の刀身だけで判定する。
+            if (physicalAttackMotion)
+            {
+                SweepBlade(
+                    swingSpeed,
+                    swingDirection);
+            }
         }
         else
         {
@@ -267,25 +298,120 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             }
         }
 
-        // 次フレーム用に、実際の刀身位置だけを保存する。
-        // 延長後の位置は保存しない。
+        // 旋空は仮想先端の軌道から独立して攻撃する。
+        if (senkuMotion)
+        {
+            ProcessSenkuTrajectory(
+                currentTipPosition,
+                currentDirection,
+                deltaTime,
+                swingSpeed);
+        }
+        else if (senkuActive)
+        {
+            senkuIdleTime += deltaTime;
+
+            if (senkuIdleTime >= swingResetDelay)
+            {
+                EndSenkuStroke();
+            }
+        }
+
+        // 次フレーム用に実際の刀身位置を保存する。
         previousBasePosition = currentBasePosition;
         previousTipPosition = currentTipPosition;
     }
 
     /// <summary>
-    /// TrailRendererのEmission状態を切り替える。
-    /// 状態が変わった場合だけKogetsuWeaponへ通知する。
+    /// 補間済みの旋空軌道に沿って攻撃判定を行う。
     /// </summary>
-    private void SetSenkuTrailEmission(bool emitting)
+    private void SweepSenkuSegment(
+        Vector3 from,
+        Vector3 to,
+        Vector3 hitDirection,
+        float swingSpeed)
     {
-        if (isSenkuTrailEmitting == emitting)
+        Vector3 delta = to - from;
+        float distance = delta.magnitude;
+
+        // 軌道に沿ったSphereCast。
+        if (distance > 0.0001f)
+        {
+            int hitCount = Physics.SphereCastNonAlloc(
+                from,
+                senkuSweepRadius,
+                delta / distance,
+                castBuffer,
+                distance,
+                damageLayers,
+                QueryTriggerInteraction.Collide);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = castBuffer[i];
+
+                if (hit.collider == null)
+                    continue;
+
+                TryApplyDamage(
+                    hit.collider,
+                    hit.point,
+                    hitDirection,
+                    swingSpeed);
+            }
+        }
+
+        // 軌道の終点が既にCollider内部にある場合にも対応する。
+        int overlapCount = Physics.OverlapSphereNonAlloc(
+            to,
+            senkuSweepRadius,
+            overlapBuffer,
+            damageLayers,
+            QueryTriggerInteraction.Collide);
+
+        for (int i = 0; i < overlapCount; i++)
+        {
+            Collider collider = overlapBuffer[i];
+
+            if (collider == null)
+                continue;
+
+            Vector3 hitPoint = collider.ClosestPoint(to);
+
+            TryApplyDamage(
+                collider,
+                hitPoint,
+                hitDirection,
+                swingSpeed);
+        }
+    }
+
+    /// <summary>
+    /// 旋空の斬撃終了処理。
+    /// </summary>
+    private void EndSenkuStroke()
+    {
+        if (!hasSenkuTrajectoryHistory)
             return;
 
-        isSenkuTrailEmitting = emitting;
+        senkuSlashVisual?.EndStroke();
 
-        if (weapon != null)
-            weapon.SetSenkuTrailEmitting(emitting);
+        ResetSenkuTrajectoryState();
+    }
+
+    /// <summary>
+    /// 旋空のフィルターと軌道履歴を初期化する。
+    /// </summary>
+    private void ResetSenkuTrajectoryState()
+    {
+        hasSenkuTrajectoryHistory = false;
+
+        previousSenkuFilteredTip = Vector3.zero;
+        previousSenkuFilteredVelocity = Vector3.zero;
+
+        senkuIdleTime = 0f;
+
+        senkuTipFilter.Reset();
     }
 
     private void SweepBlade(
@@ -540,6 +666,180 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     }
 
     /// <summary>
+    /// 旋空の仮想先端位置を取得し、
+    /// 平滑化・曲線補間・攻撃判定を行う。
+    /// </summary>
+    private void ProcessSenkuTrajectory(
+        Vector3 currentTipPosition,
+        Vector3 bladeDirection,
+        float deltaTime,
+        float swingSpeed)
+    {
+        deltaTime = Mathf.Max(deltaTime, 0.0001f);
+
+        // 刀身の先端から延長距離分だけ進んだ仮想位置。
+        Vector3 rawVirtualTip =
+            currentTipPosition +
+            bladeDirection * senkuExtensionLength;
+
+        // One Euro Filterで位置と速度を平滑化する。
+        Vector3 filteredTip = senkuTipFilter.Filter(
+            rawVirtualTip,
+            deltaTime,
+            senkuFilterMinCutoff,
+            senkuFilterBeta,
+            senkuFilterDerivativeCutoff,
+            out Vector3 filteredVelocity);
+
+        // 最初の点は履歴として保存する。
+        if (!hasSenkuTrajectoryHistory)
+        {
+            previousSenkuFilteredTip = filteredTip;
+            previousSenkuFilteredVelocity = filteredVelocity;
+
+            hasSenkuTrajectoryHistory = true;
+            senkuIdleTime = 0f;
+
+            senkuSlashVisual?.BeginStroke();
+            senkuSlashVisual?.AppendPoint(filteredTip);
+
+            return;
+        }
+
+        Vector3 p0 = previousSenkuFilteredTip;
+        Vector3 p1 = filteredTip;
+
+        float chordLength = Vector3.Distance(p0, p1);
+
+        senkuIdleTime = 0f;
+
+        if (chordLength <= 0.0001f)
+        {
+            previousSenkuFilteredTip = filteredTip;
+            previousSenkuFilteredVelocity = filteredVelocity;
+            return;
+        }
+
+        // フィルター後の速度をHermite接線として使用する。
+        Vector3 tangent0 =
+            previousSenkuFilteredVelocity * deltaTime;
+
+        Vector3 tangent1 =
+            filteredVelocity * deltaTime;
+
+        // 曲線が極端に膨らまないよう接線を制限する。
+        Vector3 chordDirection = (p1 - p0).normalized;
+
+        float maxTangentLength = chordLength * 1.5f;
+
+        tangent0 = LimitHermiteTangent(
+            tangent0,
+            chordDirection,
+            maxTangentLength);
+
+        tangent1 = LimitHermiteTangent(
+            tangent1,
+            chordDirection,
+            maxTangentLength);
+
+        float estimatedLength = Mathf.Max(
+            chordLength,
+            (tangent0.magnitude + tangent1.magnitude) * 0.5f);
+
+        int subdivisions = Mathf.Clamp(
+            Mathf.CeilToInt(
+                estimatedLength /
+                Mathf.Max(0.01f, senkuCurveSampleSpacing)),
+            1,
+            senkuMaximumCurveSubdivisions);
+
+        Vector3 previousPoint = p0;
+
+        // 生成した曲線点を表示と攻撃判定の両方に使用する。
+        for (int i = 1; i <= subdivisions; i++)
+        {
+            float t = i / (float)subdivisions;
+
+            Vector3 currentPoint = EvaluateHermite(
+                p0,
+                p1,
+                tangent0,
+                tangent1,
+                t);
+
+            Vector3 segmentDelta =
+                currentPoint - previousPoint;
+
+            Vector3 segmentDirection =
+                segmentDelta.sqrMagnitude > 0.000001f
+                    ? segmentDelta.normalized
+                    : chordDirection;
+
+            // 攻撃判定。
+            SweepSenkuSegment(
+                previousPoint,
+                currentPoint,
+                segmentDirection,
+                swingSpeed);
+
+            // 見た目も完全に同じ曲線点を使用する。
+            senkuSlashVisual?.AppendPoint(currentPoint);
+
+            previousPoint = currentPoint;
+        }
+
+        previousSenkuFilteredTip = filteredTip;
+        previousSenkuFilteredVelocity = filteredVelocity;
+    }
+
+    /// <summary>
+    /// Hermite接線の逆方向成分と長さを制限する。
+    /// </summary>
+    private static Vector3 LimitHermiteTangent(
+        Vector3 tangent,
+        Vector3 chordDirection,
+        float maximumLength)
+    {
+        float forward =
+            Vector3.Dot(tangent, chordDirection);
+
+        // 逆方向へ引っ張る接線成分を除去。
+        if (forward < 0f)
+        {
+            tangent -= chordDirection * forward;
+        }
+
+        return Vector3.ClampMagnitude(
+            tangent,
+            maximumLength);
+    }
+
+    /// <summary>
+    /// Cubic Hermite補間。
+    /// </summary>
+    private static Vector3 EvaluateHermite(
+        Vector3 p0,
+        Vector3 p1,
+        Vector3 m0,
+        Vector3 m1,
+        float t)
+    {
+        float t2 = t * t;
+        float t3 = t2 * t;
+
+        float h00 = 2f * t3 - 3f * t2 + 1f;
+        float h10 = t3 - 2f * t2 + t;
+        float h01 = -2f * t3 + 3f * t2;
+        float h11 = t3 - t2;
+
+        return
+            h00 * p0 +
+            h10 * m0 +
+            h01 * p1 +
+            h11 * m1;
+    }
+
+    /// <summary>
     /// 実際の刀身だけを使って移動速度を計算する。
     /// 旋空による延長距離は速度計測に含めない。
     /// </summary>
@@ -610,13 +910,15 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     /// </summary>
     private void ResetSampling()
     {
-        SetSenkuTrailEmission(false);
-
         hasHistory = false;
         attackWindowOpen = false;
         idleTime = 0f;
 
         hitReceiverIds.Clear();
+
+        ResetSenkuTrajectoryState();
+
+        senkuSlashVisual?.ClearImmediately();
     }
 
     private void OnDisable()
@@ -634,5 +936,120 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
         maximumSampleSpacing = Mathf.Max(0.01f, maximumSampleSpacing);
         maximumSampleCount = Mathf.Clamp(maximumSampleCount, 2, 128);
         swingResetDelay = Mathf.Max(0.01f, swingResetDelay);
+
+        senkuFilterMinCutoff =
+    Mathf.Max(0.01f, senkuFilterMinCutoff);
+
+        senkuFilterBeta =
+            Mathf.Max(0f, senkuFilterBeta);
+
+        senkuFilterDerivativeCutoff =
+            Mathf.Max(0.01f, senkuFilterDerivativeCutoff);
+
+        senkuCurveSampleSpacing =
+            Mathf.Max(0.01f, senkuCurveSampleSpacing);
+
+        senkuMaximumCurveSubdivisions =
+            Mathf.Clamp(senkuMaximumCurveSubdivisions, 1, 12);
+
+        senkuSweepRadius =
+            Mathf.Max(0.001f, senkuSweepRadius);
     }
+
+    /// <summary>
+    /// 位置・速度に応じて平滑化の強さを変更するOne Euro Filter。
+    /// </summary>
+    private sealed class OneEuroFilter3D
+    {
+        private bool initialized;
+
+        private Vector3 previousRaw;
+        private Vector3 previousFiltered;
+        private Vector3 previousFilteredDerivative;
+
+        public Vector3 Filter(
+            Vector3 value,
+            float deltaTime,
+            float minCutoff,
+            float beta,
+            float derivativeCutoff,
+            out Vector3 filteredVelocity)
+        {
+            deltaTime = Mathf.Max(deltaTime, 0.0001f);
+            minCutoff = Mathf.Max(0.01f, minCutoff);
+            derivativeCutoff = Mathf.Max(0.01f, derivativeCutoff);
+            beta = Mathf.Max(0f, beta);
+
+            if (!initialized)
+            {
+                initialized = true;
+
+                previousRaw = value;
+                previousFiltered = value;
+                previousFilteredDerivative = Vector3.zero;
+
+                filteredVelocity = Vector3.zero;
+
+                return value;
+            }
+
+            // 未処理の位置変化から速度を求める。
+            Vector3 rawDerivative =
+                (value - previousRaw) / deltaTime;
+
+            // 速度自体も平滑化する。
+            float derivativeAlpha = CalculateAlpha(
+                derivativeCutoff,
+                deltaTime);
+
+            Vector3 filteredDerivative = Vector3.Lerp(
+                previousFilteredDerivative,
+                rawDerivative,
+                derivativeAlpha);
+
+            // 速度が大きいほどカットオフ周波数を上げ、
+            // 高速な斬撃への追従性を高める。
+            float cutoff =
+                minCutoff +
+                beta * filteredDerivative.magnitude;
+
+            float positionAlpha = CalculateAlpha(
+                cutoff,
+                deltaTime);
+
+            Vector3 filtered = Vector3.Lerp(
+                previousFiltered,
+                value,
+                positionAlpha);
+
+            filteredVelocity =
+                (filtered - previousFiltered) / deltaTime;
+
+            previousRaw = value;
+            previousFiltered = filtered;
+            previousFilteredDerivative = filteredDerivative;
+
+            return filtered;
+        }
+
+        private static float CalculateAlpha(
+            float cutoff,
+            float deltaTime)
+        {
+            float tau =
+                1f / (2f * Mathf.PI * Mathf.Max(cutoff, 0.001f));
+
+            return 1f / (1f + tau / deltaTime);
+        }
+
+        public void Reset()
+        {
+            initialized = false;
+
+            previousRaw = Vector3.zero;
+            previousFiltered = Vector3.zero;
+            previousFilteredDerivative = Vector3.zero;
+        }
+    }
+
 }

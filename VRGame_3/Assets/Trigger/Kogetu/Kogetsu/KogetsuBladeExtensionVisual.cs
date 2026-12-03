@@ -37,6 +37,8 @@ public sealed class KogetsuBladeExtensionVisual : MonoBehaviour
     private bool warnedAboutMaterial;
     private bool initialized;
 
+    public TrailRenderer SenkuTrail => senkuTrail;
+
     private void Awake()
     {
         Initialize();

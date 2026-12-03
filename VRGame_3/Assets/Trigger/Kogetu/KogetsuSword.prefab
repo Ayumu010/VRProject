@@ -474,6 +474,7 @@ GameObject:
   - component: {fileID: 6914502618863558243}
   - component: {fileID: 9133246745397422955}
   - component: {fileID: 635837701734478225}
+  - component: {fileID: 1110235807114789748}
   m_Layer: 0
   m_Name: KogetsuSword
   m_TagString: Untagged
@@ -556,6 +557,12 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   logDamageHits: 0
+  senkuFilterMinCutoff: 2
+  senkuFilterBeta: 0.7
+  senkuFilterDerivativeCutoff: 1
+  senkuCurveSampleSpacing: 0.08
+  senkuMaximumCurveSubdivisions: 12
+  senkuSweepRadius: 0.12
 --- !u!114 &5157625310415930888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -786,6 +793,21 @@ MonoBehaviour:
   m_MaxLinearVelocityDelta: 10
   m_MaxAngularVelocityDelta: 20
   scabbardAttachTransform: {fileID: 2212187250316978492}
+--- !u!114 &1110235807114789748
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6315013812926185218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d2e8bcf93df70f46a84727e3086ace4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KogetsuSenkuSlashVisual
+  slashWidth: 0.07
+  fadeDuration: 0.14
+  maximumPointCount: 256
 --- !u!1 &7878670062076490813
 GameObject:
   m_ObjectHideFlags: 0

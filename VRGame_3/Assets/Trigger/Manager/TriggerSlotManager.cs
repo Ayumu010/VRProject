@@ -36,6 +36,9 @@ public class TriggerSlotManager : MonoBehaviour
     private int selectedMainSlot = -1;
     private int selectedSubSlot = -1;
 
+    // マンティスモードの左右入力排他制御
+    private ScorpionPlayerCoordinator scorpionPlayerCoordinator;
+
     public int SelectedMainSlot => selectedMainSlot;
     public int SelectedSubSlot => selectedSubSlot;
 
@@ -295,6 +298,9 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerControl control,
         bool pressed)
     {
+        if (IsInputBlockedByMantis(side))
+            return;
+
         for (int i = 0; i < SlotCount; i++)
         {
             TriggerSlotData slot = GetSlot(side, i);
@@ -316,6 +322,9 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerValueControl control,
         float value)
     {
+        if (IsInputBlockedByMantis(side))
+            return;
+
         for (int i = 0; i < SlotCount; i++)
         {
             TriggerSlotData slot = GetSlot(side, i);
@@ -337,6 +346,9 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerTouchControl control,
         bool touched)
     {
+        if (IsInputBlockedByMantis(side))
+            return;
+
         for (int i = 0; i < SlotCount; i++)
         {
             TriggerSlotData slot = GetSlot(side, i);
@@ -407,9 +419,21 @@ public class TriggerSlotManager : MonoBehaviour
             : selectedSubSlot;
     }
 
+
     // ==================================================
     // 内部処理
     // ==================================================
+    private bool IsInputBlockedByMantis(TriggerSide side)
+    {
+        if (scorpionPlayerCoordinator == null)
+        {
+            scorpionPlayerCoordinator =
+                GetComponent<ScorpionPlayerCoordinator>();
+        }
+
+        return scorpionPlayerCoordinator != null &&
+               scorpionPlayerCoordinator.ShouldBlockInput(side);
+    }
 
     private TriggerSlotData GetSlot(
         TriggerSide side,
@@ -475,6 +499,15 @@ public class TriggerSlotManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (scorpionPlayerCoordinator == null)
+        {
+            scorpionPlayerCoordinator =
+                GetComponent<ScorpionPlayerCoordinator>();
+        }
+
+        // 破棄中に通常Scorpionを再生成しないようにする。
+        scorpionPlayerCoordinator?.BeginShutdown();
+
         ShutdownSlots(mainSlots);
         ShutdownSlots(subSlots);
     }

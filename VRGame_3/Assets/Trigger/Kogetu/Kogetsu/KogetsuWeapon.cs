@@ -125,11 +125,11 @@ public sealed class KogetsuWeapon : MonoBehaviour
 
         state = KogetsuWeaponState.Dropped;
 
-        if (bladeDamage != null)
-            bladeDamage.Initialize(this, weaponManager);
-
         if (extensionVisual != null)
             extensionVisual.Initialize();
+
+        if (bladeDamage != null)
+            bladeDamage.Initialize(this, weaponManager);
 
         return true;
     }
@@ -227,8 +227,13 @@ public sealed class KogetsuWeapon : MonoBehaviour
                 minimumSwingSpeed);
         }
 
+        // 旋空では刀身を伸ばさない。
+        // 既存の延長メッシュ・Collider・Trailは無効化する。
         if (extensionVisual != null)
-            extensionVisual.SetExtensionLength(active ? extensionLength : 0f);
+        {
+            extensionVisual.SetExtensionLength(0f);
+            extensionVisual.SetTrailEmitting(false);
+        }
     }
 
     /// <summary>
