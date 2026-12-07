@@ -2107,9 +2107,9 @@ MonoBehaviour:
     triggerDefinition: {fileID: 11400000, guid: 4ac9b34f55c94664aad600a42edba0a8, type: 2}
   subSlots:
   - slotName: 1
-    triggerDefinition: {fileID: 11400000, guid: b00700a36ff31a6418a393d3a947d9ac, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: 0c1e5e2332979a94c989d0cfe77c3ad8, type: 2}
   - slotName: 2
-    triggerDefinition: {fileID: 11400000, guid: 5afdc42c72375e44486319edd509e3c9, type: 2}
+    triggerDefinition: {fileID: 11400000, guid: 35fef6703dc231247b7aa2f6861336f7, type: 2}
   - slotName: 3
     triggerDefinition: {fileID: 11400000, guid: bf0be7ed53fd1a94f8d7420aa4eaabdc, type: 2}
   - slotName: 4
