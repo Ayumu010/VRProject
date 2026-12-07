@@ -38,11 +38,18 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private float waveSpeed;
     private float gravity;
     private float waveStiffness;
+    private float maximumBendAngleRadians;
+    private float bendConstraintStrength;
     private float damping;
     private float extension;
     private float simulationTime;
 
-    private int constraintIterations = 7;
+    // 曲げ制約用の目標距離
+    private float[] targetBendDistances;
+
+    // 制約反復回数を増やす
+    private int constraintIterations = 10;
+
     private bool initialized;
     private bool chainInitialized;
 
@@ -66,6 +73,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         float snakeSpeed,
         float gravityScale,
         float restoringStiffness,
+        float maxBendAngleDegrees,
+        float bendStrength,
         float velocityDamping,
         int resolution,
         Material bladeMaterial)
@@ -100,6 +109,11 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         waveStiffness = Mathf.Max(0f, restoringStiffness);
         damping = Mathf.Clamp(velocityDamping, 0.8f, 1f);
         resolution = Mathf.Clamp(resolution, 12, 64);
+        waveStiffness = Mathf.Max(0f, restoringStiffness);
+        maximumBendAngleRadians =
+            Mathf.Deg2Rad * Mathf.Clamp(maxBendAngleDegrees, 2f, 60f);
+        bendConstraintStrength = Mathf.Clamp01(bendStrength);
+        damping = Mathf.Clamp(velocityDamping, 0.8f, 1f);
 
         transform.SetParent(handAnchor, false);
         transform.localPosition = Vector3.zero;
@@ -134,6 +148,7 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         currentPositions = new Vector3[resolution + 1];
         previousPositions = new Vector3[resolution + 1];
+        targetBendDistances = new float[resolution + 1];
         vertices = new Vector3[currentPositions.Length * CrossSectionVertexCount];
         triangles = BuildTriangles(resolution);
 
@@ -271,76 +286,255 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
     private void SimulateSubStep(float deltaTime)
     {
-        GetHandFrame(out Vector3 root, out Vector3 forward, out Vector3 side, out Vector3 up);
+        GetHandFrame(
+            out Vector3 root,
+            out Vector3 forward,
+            out Vector3 side,
+            out Vector3 up);
 
         int segmentCount = currentPositions.Length - 1;
+
         float currentLength = maximumLength * extension;
         float segmentLength = currentLength / segmentCount;
+
         Vector3 drivenFirstPoint = root + forward * segmentLength;
 
-        // 根元と最初の節の移動・回転を入力として固定し、残りの節は慣性で遅れて追従する。
+        // 根元と最初の節は手の動きに完全固定する。
         currentPositions[0] = root;
         previousPositions[0] = root;
+
         currentPositions[1] = drivenFirstPoint;
         previousPositions[1] = drivenFirstPoint;
 
         Vector3 gravityAcceleration = -up * gravity;
+
         float deltaTimeSquared = deltaTime * deltaTime;
         float inverseSegmentCount = 1f / segmentCount;
+
+        // ---------------------------------------------
+        // 1. Verlet積分
+        // ---------------------------------------------
 
         for (int i = 2; i <= segmentCount; i++)
         {
             Vector3 current = currentPositions[i];
             Vector3 previous = previousPositions[i];
+
             Vector3 velocity = (current - previous) * damping;
+
             previousPositions[i] = current;
 
             float t = i * inverseSegmentCount;
-            float phase = t * waveCycles * Mathf.PI * 2f - simulationTime * waveSpeed;
-            float amplitude = waveAmplitude * extension * t;
-            Vector3 desiredWaveOffset = side * (Mathf.Sin(phase) * amplitude)
-                                      + up * (Mathf.Sin(phase * 0.5f) * amplitude * 0.22f);
-            Vector3 desiredPoint = root + forward * (currentLength * t) + desiredWaveOffset;
 
-            // 蛇行波への弱い復元力と重力を加える。強い位置追従ではなく、慣性を残す。
-            Vector3 waveAcceleration = (desiredPoint - current) * waveStiffness;
-            Vector3 acceleration = gravityAcceleration + waveAcceleration;
-            currentPositions[i] = current + velocity + acceleration * deltaTimeSquared;
+            Vector3 desiredPoint = GetDesiredPoint(
+                t,
+                root,
+                forward,
+                side,
+                up,
+                currentLength,
+                simulationTime);
+
+            // 手の動きと蛇行形状に追従する。
+            Vector3 waveAcceleration =
+                (desiredPoint - current) * waveStiffness;
+
+            Vector3 acceleration =
+                gravityAcceleration + waveAcceleration;
+
+            currentPositions[i] =
+                current + velocity + acceleration * deltaTimeSquared;
         }
 
-        // PBD距離制約。各節の長さを固定し、刃がゴムのように伸び縮みしないようにする。
-        for (int iteration = 0; iteration < constraintIterations; iteration++)
+        // ---------------------------------------------
+        // 2. 目標曲げ角を計算
+        // ---------------------------------------------
+
+        float minimumBendChord =
+            2f * segmentLength *
+            Mathf.Cos(maximumBendAngleRadians * 0.5f);
+
+        for (int i = 1; i < segmentCount; i++)
+        {
+            float beforeT = (i - 1) * inverseSegmentCount;
+            float afterT = (i + 1) * inverseSegmentCount;
+
+            Vector3 desiredBefore = GetDesiredPoint(
+                beforeT,
+                root,
+                forward,
+                side,
+                up,
+                currentLength,
+                simulationTime);
+
+            Vector3 desiredAfter = GetDesiredPoint(
+                afterT,
+                root,
+                forward,
+                side,
+                up,
+                currentLength,
+                simulationTime);
+
+            float targetChord =
+                Vector3.Distance(desiredBefore, desiredAfter);
+
+            // 指定した最大角度より鋭く曲がらないようにする。
+            targetBendDistances[i] =
+                Mathf.Max(targetChord, minimumBendChord);
+        }
+
+        // ---------------------------------------------
+        // 3. 距離制約 + 曲げ制約
+        // ---------------------------------------------
+
+        for (int iteration = 0;
+             iteration < constraintIterations;
+             iteration++)
         {
             currentPositions[0] = root;
             currentPositions[1] = drivenFirstPoint;
 
+            // 各節の長さを維持する。
             for (int i = 1; i < segmentCount; i++)
             {
-                Vector3 delta = currentPositions[i + 1] - currentPositions[i];
+                Vector3 delta =
+                    currentPositions[i + 1] - currentPositions[i];
+
                 float distance = delta.magnitude;
+
                 if (distance <= 0.000001f)
                     continue;
 
-                Vector3 correction = delta * ((distance - segmentLength) / distance);
+                Vector3 correction =
+                    delta * ((distance - segmentLength) / distance);
 
                 if (i == 1)
                 {
-                    // 固定された1番目の節に対して、2番目以降だけを動かす。
-                    currentPositions[i + 1] -= correction;
+                    MoveChainPoint(i + 1, -correction);
                 }
                 else
                 {
-                    currentPositions[i] += correction * 0.5f;
-                    currentPositions[i + 1] -= correction * 0.5f;
+                    Vector3 halfCorrection = correction * 0.5f;
+
+                    MoveChainPoint(i, halfCorrection);
+                    MoveChainPoint(i + 1, -halfCorrection);
                 }
+            }
+
+            // 節同士の曲がり具合を制御する。
+            for (int centerIndex = 1;
+                 centerIndex < segmentCount;
+                 centerIndex++)
+            {
+                SolveBendDistanceConstraint(
+                    centerIndex,
+                    targetBendDistances[centerIndex]);
             }
         }
 
         currentPositions[0] = root;
         currentPositions[1] = drivenFirstPoint;
+
         previousPositions[0] = root;
         previousPositions[1] = drivenFirstPoint;
+
         simulationTime += deltaTime;
+    }
+
+    /// <summary>
+    /// 手の位置・向きと時間から目標となる蛇行形状を取得する。
+    /// </summary>
+    private Vector3 GetDesiredPoint(
+        float t,
+        Vector3 root,
+        Vector3 forward,
+        Vector3 side,
+        Vector3 up,
+        float currentLength,
+        float time)
+    {
+        float phase =
+            t * waveCycles * Mathf.PI * 2f -
+            time * waveSpeed;
+
+        float amplitude =
+            waveAmplitude * extension * t;
+
+        Vector3 waveOffset =
+            side * (Mathf.Sin(phase) * amplitude) +
+            up * (Mathf.Sin(phase * 0.5f) * amplitude * 0.22f);
+
+        return root +
+               forward * (currentLength * t) +
+               waveOffset;
+    }
+
+    /// <summary>
+    /// 隣接する2節の角度を維持する曲げ制約。
+    /// 目標形状に応じた節間距離を保つ。
+    /// </summary>
+    private void SolveBendDistanceConstraint(
+        int centerIndex,
+        float targetDistance)
+    {
+        if (bendConstraintStrength <= 0.0001f)
+            return;
+
+        int leftIndex = centerIndex - 1;
+        int rightIndex = centerIndex + 1;
+
+        Vector3 delta =
+            currentPositions[rightIndex] -
+            currentPositions[leftIndex];
+
+        float distance = delta.magnitude;
+
+        if (distance <= 0.000001f)
+            return;
+
+        float difference = distance - targetDistance;
+
+        if (Mathf.Abs(difference) <= 0.00001f)
+            return;
+
+        Vector3 correction =
+            delta *
+            (difference / distance * bendConstraintStrength);
+
+        // 根元と最初の節は固定。
+        bool leftFixed = leftIndex <= 1;
+        bool rightFixed = rightIndex <= 1;
+
+        if (leftFixed && rightFixed)
+            return;
+
+        if (leftFixed)
+        {
+            MoveChainPoint(rightIndex, -correction);
+        }
+        else if (rightFixed)
+        {
+            MoveChainPoint(leftIndex, correction);
+        }
+        else
+        {
+            Vector3 halfCorrection = correction * 0.5f;
+
+            MoveChainPoint(leftIndex, halfCorrection);
+            MoveChainPoint(rightIndex, -halfCorrection);
+        }
+    }
+
+    /// <summary>
+    /// Verletの速度を不必要に変化させないよう、
+    /// 現在位置と前回位置を同じ量だけ補正する。
+    /// </summary>
+    private void MoveChainPoint(int index, Vector3 offset)
+    {
+        currentPositions[index] += offset;
+        previousPositions[index] += offset;
     }
 
     private void UpdateMesh()

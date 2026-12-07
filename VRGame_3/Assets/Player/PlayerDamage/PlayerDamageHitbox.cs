@@ -38,6 +38,25 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
         ResolveLeakageEffect();
     }
 
+
+    /// <summary>
+    /// 自動生成されたHitboxの部位情報を設定する。
+    /// </summary>
+    public void ConfigureRuntime(
+        PlayerBodyPart part,
+        bool vitalPoint)
+    {
+        bodyPart = part;
+
+        isVitalPoint =
+            vitalPoint ||
+            part == PlayerBodyPart.Head;
+
+        ResolveDamageSystem();
+        ResolveLeakageEffect();
+    }
+
+
     public void ReceiveKogetsuDamage(KogetsuDamageInfo damageInfo)
     {
         ApplyDamage(

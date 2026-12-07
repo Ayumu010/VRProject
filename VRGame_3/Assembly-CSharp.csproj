@@ -81,6 +81,7 @@
     <Compile Include="Assets\AdaptiveHands\Input\AdaptiveHandInputDriver.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuScabbardSocket.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldMovementMode.cs" />
+    <Compile Include="Assets\Player\PlayerDamage\PlayerDamageHitboxRig.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\XRPokeFollowAffordanceFill.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\TriggerSlotMenuSession.cs" />
     <Compile Include="Assets\Player\PlayerDamage\IPlayerDamageSystem.cs" />

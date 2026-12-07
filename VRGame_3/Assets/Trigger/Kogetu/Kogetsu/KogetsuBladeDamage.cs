@@ -185,6 +185,9 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 攻撃判定前に全プレイヤーのHitboxを最新状態にする。
+        PlayerDamageHitboxRig.SyncAllForCombat();
+
         if (weapon == null ||
             weaponManager == null ||
             bladeBase == null ||

@@ -135,7 +135,7 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
     private Material mantisBladeMaterial;
 
     [SerializeField, Min(0.1f)]
-    private float mantisBladeLength = 1.8f;
+    private float mantisBladeLength = 3.6f;
 
     [SerializeField, Min(0.002f)]
     private float mantisBladeWidth = 0.055f;
@@ -151,7 +151,7 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
 
     [Tooltip("刃の蛇行幅。大きくするとS字の振れ幅が大きくなる。")]
     [SerializeField, Min(0f)]
-    private float mantisSnakeAmplitude = 0.055f;
+    private float mantisSnakeAmplitude = 0.11f;
 
     [Tooltip("刃の長さ方向に何周期の蛇行を作るか。")]
     [SerializeField, Min(0f)]
@@ -167,20 +167,30 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
 
     [Tooltip("蛇行形状へ戻る力。小さいほど手の動きによる慣性が強く残る。")]
     [SerializeField, Min(0f)]
-    private float mantisWaveStiffness = 22f;
+    private float mantisWaveStiffness = 48f;
+
+    [Header("Mantis Bending")]
+
+    [Tooltip("隣接する節が1箇所で曲がれる最大角度。小さいほど硬くなる。")]
+    [SerializeField, Range(5f, 45f)]
+    private float mantisMaximumBendAngle = 18f;
+
+    [Tooltip("目標とする曲げ形状を維持する強さ。")]
+    [SerializeField, Range(0f, 1f)]
+    private float mantisBendConstraintStrength = 0.3f;
 
     [Tooltip("物理チェーンの速度減衰。1に近いほど鞭の余韻が長くなる。")]
     [SerializeField, Range(0.8f, 1f)]
-    private float mantisVelocityDamping = 0.985f;
+    private float mantisVelocityDamping = 0.97f;
 
     [SerializeField, Range(12, 64)]
-    private int mantisBladeMeshResolution = 32;
+    private int mantisBladeMeshResolution = 48;
 
     [SerializeField, Min(0.01f)]
     private float mantisDeployDuration = 0.12f;
 
     [SerializeField, Min(0f)]
-    private float mantisActiveDuration = 0.4f;
+    private float mantisActiveDuration = 0.8f;
 
     [SerializeField, Min(0.01f)]
     private float mantisRetractDuration = 0.18f;
@@ -512,6 +522,8 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
             mantisSnakeWaveSpeed,
             mantisBladeGravity,
             mantisWaveStiffness,
+            mantisMaximumBendAngle,
+            mantisBendConstraintStrength,
             mantisVelocityDamping,
             mantisBladeMeshResolution,
             mantisBladeMaterial);
