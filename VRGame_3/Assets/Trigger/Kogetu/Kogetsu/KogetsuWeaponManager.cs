@@ -78,6 +78,8 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     private Transform leftWaistAnchor;
     private Transform rightWaistAnchor;
 
+    private PlayerHealth cachedPlayerHealth;
+
     /// <summary>
     /// 既存コードとの互換性用。
     /// 保持中の武器を優先し、両方保持中ならMainを返す。
@@ -104,6 +106,52 @@ public sealed class KogetsuWeaponManager : MonoBehaviour
     public bool HasActiveSet =>
         mainSet.Weapon != null ||
         subSet.Weapon != null;
+
+    /// <summary>
+    /// 指定された手で弧月を保持できるか。
+    /// </summary>
+    public bool CanGripWeapon(TriggerSide holderSide)
+    {
+        PlayerHealth health = ResolveOwnerPlayerHealth();
+
+        // HP管理が存在しない既存環境では従来動作を維持。
+        if (health == null || !health.isActiveAndEnabled)
+            return true;
+
+        return health.CanGripWeapon(holderSide);
+    }
+
+    private PlayerHealth ResolveOwnerPlayerHealth()
+    {
+        if (cachedPlayerHealth != null)
+            return cachedPlayerHealth;
+
+        if (playerRoot != null)
+        {
+            cachedPlayerHealth =
+                playerRoot.GetComponentInParent<PlayerHealth>();
+
+            if (cachedPlayerHealth == null)
+            {
+                cachedPlayerHealth =
+                    playerRoot.GetComponentInChildren<PlayerHealth>(true);
+            }
+        }
+
+        if (cachedPlayerHealth == null && ownerAnimator != null)
+        {
+            cachedPlayerHealth =
+                ownerAnimator.GetComponentInParent<PlayerHealth>();
+
+            if (cachedPlayerHealth == null)
+            {
+                cachedPlayerHealth =
+                    ownerAnimator.GetComponentInChildren<PlayerHealth>(true);
+            }
+        }
+
+        return cachedPlayerHealth;
+    }
 
     // ==================================================
     // 初期設定

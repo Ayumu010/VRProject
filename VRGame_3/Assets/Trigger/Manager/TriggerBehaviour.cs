@@ -18,6 +18,13 @@ public abstract class TriggerBehaviour : ScriptableObject
     private bool isSelected;
     private bool isForceReleasingInput;
 
+    [Header("Hand Injury Restriction")]
+    [SerializeField]
+    private PlayerTriggerUsage inputUsageRequirement =
+    PlayerTriggerUsage.BasicTrigger;
+
+    private PlayerHealth playerHealth;
+
     public bool IsRegistered => isRegistered;
     public bool IsSelected => isSelected;
 
@@ -44,6 +51,8 @@ public abstract class TriggerBehaviour : ScriptableObject
     internal void Initialize(TriggerRuntimeContext runtimeContext)
     {
         context = runtimeContext;
+
+        playerHealth = ResolvePlayerHealth();
 
         pressedControls.Clear();
         touchedControls.Clear();
@@ -85,8 +94,11 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         if (pressed)
         {
-            if (!isSelected && !ReceivesInputWhenNotSelected)
+            if ((!isSelected && !ReceivesInputWhenNotSelected) ||
+                !CanReceiveHandInput())
+            {
                 return;
+            }
 
             if (!pressedControls.Add(control))
                 return;
@@ -95,6 +107,7 @@ public abstract class TriggerBehaviour : ScriptableObject
         }
         else
         {
+            // 使用制限が発生していても解除入力は必ず通す。
             if (!pressedControls.Remove(control))
                 return;
 
@@ -114,6 +127,7 @@ public abstract class TriggerBehaviour : ScriptableObject
         if (touched)
         {
             if ((!isSelected && !ReceivesInputWhenNotSelected) ||
+                !CanReceiveHandInput() ||
                 !touchedControls.Add(control))
             {
                 return;
@@ -153,12 +167,17 @@ public abstract class TriggerBehaviour : ScriptableObject
         if (Mathf.Approximately(previousValue, value))
             return;
 
-        if (value > 0.0001f)
-            currentValues[control] = value;
-        else
-            currentValues.Remove(control);
+        // 手の損傷で入力できなくなった場合、
+        // 継続中のアナログ入力も0に戻す。
+        if (value > 0.0001f && !CanReceiveHandInput())
+        {
+            if (currentValues.Remove(control))
+            {
+                OnValueInput(control, 0f);
+            }
 
-        OnValueInput(control, value);
+            return;
+        }
     }
 
     // -----------------------------------------------------------------
@@ -205,6 +224,13 @@ public abstract class TriggerBehaviour : ScriptableObject
         if (!isRegistered)
             return;
 
+        // 操作中に手の使用制限へ到達した場合、
+        // 押下・タッチ・アナログ入力をすべて解除する。
+        if (HasTrackedInput && !CanReceiveHandInput())
+        {
+            ReleaseAllInputs();
+        }
+
         OnTick(deltaTime);
     }
 
@@ -220,6 +246,7 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         isRegistered = false;
         context = null;
+        playerHealth = null;
 
         pressedControls.Clear();
         touchedControls.Clear();
@@ -255,6 +282,42 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         return Instantiate(prefab, HandAttachPoint, false);
     }
+
+    private PlayerHealth ResolvePlayerHealth()
+    {
+        if (playerHealth != null)
+            return playerHealth;
+
+        if (PlayerRoot == null)
+            return null;
+
+        playerHealth =
+            PlayerRoot.GetComponentInParent<PlayerHealth>();
+
+        if (playerHealth == null)
+        {
+            playerHealth =
+                PlayerRoot.GetComponentInChildren<PlayerHealth>(true);
+        }
+
+        return playerHealth;
+    }
+
+    private bool CanReceiveHandInput()
+    {
+        PlayerHealth health = ResolvePlayerHealth();
+
+        // HP管理システムがない既存環境では従来どおり使用可能。
+        return health == null ||
+               health.CanUseTrigger(
+                   Side,
+                   inputUsageRequirement);
+    }
+
+    private bool HasTrackedInput =>
+        pressedControls.Count > 0 ||
+        touchedControls.Count > 0 ||
+        currentValues.Count > 0;
 
     protected void DestroySpawned(GameObject instance)
     {

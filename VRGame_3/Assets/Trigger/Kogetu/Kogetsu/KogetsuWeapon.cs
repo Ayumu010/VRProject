@@ -90,6 +90,59 @@ public sealed class KogetsuWeapon : MonoBehaviour
         }
     }
 
+    private bool warnedMissingInteractionManagerForRelease;
+
+    /// <summary>
+    /// 保持中に手の損傷が保持制限を超えた場合、
+    /// XR Interaction Manager経由で弧月を強制解除する。
+    /// </summary>
+    private void Update()
+    {
+        if (!IsHeld ||
+            !currentHolderSide.HasValue ||
+            CanBeHeldBy(currentHolderSide.Value))
+        {
+            return;
+        }
+
+        ForceReleaseDueToHandDamage();
+    }
+
+    private void ForceReleaseDueToHandDamage()
+    {
+        if (grabInteractable == null)
+            return;
+
+        IXRSelectInteractor selectingInteractor =
+            grabInteractable.firstInteractorSelecting;
+
+        if (selectingInteractor == null)
+            return;
+
+        XRInteractionManager interactionManager =
+            grabInteractable.interactionManager;
+
+        if (interactionManager == null)
+        {
+            if (!warnedMissingInteractionManagerForRelease)
+            {
+                Debug.LogError(
+                    "KogetsuWeapon: XRInteractionManager is missing. " +
+                    "Cannot force release injured hand.",
+                    this);
+
+                warnedMissingInteractionManagerForRelease = true;
+            }
+
+            return;
+        }
+
+        // 通常のXR選択解除イベントを発生させる。
+        interactionManager.SelectExit(
+            selectingInteractor,
+            grabInteractable);
+    }
+
     public bool Initialize(
         KogetsuWeaponManager manager,
         TriggerSide registeredSide)
@@ -139,6 +192,15 @@ public sealed class KogetsuWeapon : MonoBehaviour
         return weaponManager != null &&
                currentHolderSide.HasValue &&
                weaponManager.CanDealDamage(this);
+    }
+
+    /// <summary>
+    /// 指定された手でこの弧月を保持できるか。
+    /// </summary>
+    public bool CanBeHeldBy(TriggerSide side)
+    {
+        return weaponManager == null ||
+               weaponManager.CanGripWeapon(side);
     }
 
     public void IgnoreCollisionsWith(
@@ -287,8 +349,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
             state = KogetsuWeaponState.Sheathed;
 
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(null);
-
+                weaponManager.NotifyWeaponHolderChanged(this, null);
             CancelSenkuImmediately();
             return;
         }
@@ -320,7 +381,9 @@ public sealed class KogetsuWeapon : MonoBehaviour
         }
 
         if (weaponManager != null)
-            weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
+            weaponManager.NotifyWeaponHolderChanged(
+                this,
+                currentHolderSide);
     }
 
     private void OnSelectExited(SelectExitEventArgs args)
@@ -342,8 +405,9 @@ public sealed class KogetsuWeapon : MonoBehaviour
             // Socket解除と手による再取得のイベント順序に依存しないよう、
             // 現在の保持手情報をそのままManagerへ通知する。
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(currentHolderSide);
-
+                weaponManager.NotifyWeaponHolderChanged(
+                    this,
+                    currentHolderSide);
             return;
         }
 
@@ -366,7 +430,7 @@ public sealed class KogetsuWeapon : MonoBehaviour
                 collisionTransformer.ResetCollisionState();
 
             if (weaponManager != null)
-                weaponManager.NotifyWeaponHolderChanged(null);
+                weaponManager.NotifyWeaponHolderChanged(this, null);
         }
     }
 

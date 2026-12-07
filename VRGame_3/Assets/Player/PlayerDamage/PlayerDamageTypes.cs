@@ -29,6 +29,16 @@ public enum PlayerHandUsage
     WeaponGrip
 }
 
+/// <summary>
+/// トリガー入力自体に必要な操作精度。
+/// 実際の武器保持制限とは独立している。
+/// </summary>
+public enum PlayerTriggerUsage
+{
+    BasicTrigger,
+    PrecisionTrigger
+}
+
 public enum PlayerDeathReason
 {
     None,

@@ -234,7 +234,9 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
         // Armed中で速度条件を満たした場合は旋空を発動。
         if (swingSpeed >= 0.05f)
         {
-            weaponManager.TryActivateArmedSenku(swingSpeed);
+            weaponManager.TryActivateArmedSenku(
+                weapon,
+                swingSpeed);
         }
 
         bool senkuMotion =

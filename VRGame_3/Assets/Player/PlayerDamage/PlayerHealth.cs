@@ -324,6 +324,22 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
         return ratio < limit;
     }
 
+    /// <summary>
+    /// トリガーごとの要求精度に基づいて入力を許可する。
+    /// 武器を実際に保持できるかどうかは別途CanGripWeaponで判定する。
+    /// </summary>
+    public bool CanUseTrigger(
+        TriggerSide side,
+        PlayerTriggerUsage usage)
+    {
+        PlayerHandUsage handUsage =
+            usage == PlayerTriggerUsage.PrecisionTrigger
+                ? PlayerHandUsage.PrecisionTrigger
+                : PlayerHandUsage.BasicTrigger;
+
+        return CanUseHand(side, handUsage);
+    }
+
     public float GetHandControlMultiplier(TriggerSide side)
     {
         PlayerBodyPart part = side == TriggerSide.Main
