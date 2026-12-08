@@ -17,7 +17,7 @@ MonoBehaviour:
   spawnForwardOffset: 0
   followSmoothTime: 0.12
   followRotationSpeed: 12
-  splitMenuPrefab: {fileID: 6420325724811648221, guid: cde1dd17edf18b34f8d4d9085af7f940, type: 3}
+  splitMenuPrefab: {fileID: 6445632430253191789, guid: 39c1eb271420ee946ae40c1c6ca89499, type: 3}
   menuHoldSeconds: 0.1
   menuLocalPosition: {x: 0, y: 0.05, z: 0.15}
   menuLocalEulerAngles: {x: 0, y: 0, z: 0}
