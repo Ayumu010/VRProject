@@ -5,7 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 [RequireComponent(typeof(TrailRenderer))]
 [RequireComponent(typeof(ProjectileCollisionSystem))]
-public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
+public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionReceiver
 {
     [Header("References")]
     [SerializeField] private Rigidbody rb;
@@ -97,6 +97,21 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
                 this);
         }
     }
+
+    public Vector3 ImpactDirection
+    {
+        get
+        {
+            if (rb != null && rb.linearVelocity.sqrMagnitude > 0.000001f)
+                return rb.linearVelocity.normalized;
+
+            if (currentFlightDirection.sqrMagnitude > 0.000001f)
+                return currentFlightDirection.normalized;
+
+            return transform.forward;
+        }
+    }
+
 
     /// <summary>
     /// 発射前にProjectileProfileを適用する。

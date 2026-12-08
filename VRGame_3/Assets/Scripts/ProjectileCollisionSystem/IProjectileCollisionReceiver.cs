@@ -6,3 +6,7 @@ public interface IProjectileCollisionReceiver
 {
     void OnProjectileCollision(ProjectileCollisionInfo collisionInfo);
 }
+
+public interface IProjectileTriggerCollisionReceiver : IProjectileCollisionReceiver
+{
+}

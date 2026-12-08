@@ -25,6 +25,7 @@ MonoBehaviour:
   splitStaggerMax: 0.05
   splitGapRatio: 0.06
   splitRandomOffsetRatio: 0.025
-  scatterHoldSeconds: 0.45
+  scatterGripThreshold: 0.8
+  projectileProfile: {fileID: 11400000, guid: efb2aa0da9a84a01ac452f993c171ebd, type: 2}
   scatterRadius: 0.5
   scatterDuration: 0.3

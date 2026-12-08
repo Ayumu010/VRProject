@@ -210,6 +210,116 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
             contact.normal));
     }
 
+    /// <summary>
+    /// PlayerDamageHitboxRigなど、Trigger Colliderとして生成される被弾判定を検知する。
+    /// ReceiverのないTriggerはImpact Module側でContinueとして扱えるよう通知する。
+    /// </summary>
+    private void OnTriggerEnter(Collider otherCollider)
+    {
+        // 独自OnTriggerEnterを持つ既存Projectile（Scorpionなど）との二重通知を防ぐ。
+        if (!(receiver is IProjectileTriggerCollisionReceiver))
+            return;
+
+        if (otherCollider == null)
+            return;
+
+        ProjectileCollisionSystem otherProjectile =
+            otherCollider.GetComponentInParent<ProjectileCollisionSystem>();
+
+        if (otherProjectile == this)
+            return;
+
+        Collider thisCollider = GetRepresentativeSelfCollider();
+        Vector3 hitPoint = otherCollider.ClosestPoint(transform.position);
+
+        Vector3 velocity = ownRigidbody != null
+            ? ownRigidbody.linearVelocity
+            : Vector3.zero;
+
+        // Trigger接触ではContactPointが得られないため、進行方向と逆向きの法線で近似する。
+        Vector3 hitNormal = velocity.sqrMagnitude > 0.000001f
+            ? -velocity.normalized
+            : Vector3.zero;
+
+        if (otherProjectile != null)
+        {
+            if (isInitialized &&
+                otherProjectile.isInitialized &&
+                ownerId == otherProjectile.ownerId)
+            {
+                IgnoreProjectilePair(this, otherProjectile);
+                return;
+            }
+
+            if (!isInitialized || !otherProjectile.isInitialized)
+                WarnAboutUninitializedOwner(otherProjectile);
+
+            NotifyProjectilePair(
+                otherProjectile,
+                thisCollider,
+                otherCollider,
+                hitPoint,
+                hitNormal);
+            return;
+        }
+
+        if (IsColliderUnderOwnerRoot(otherCollider.transform))
+            return;
+
+        int otherColliderId = otherCollider.GetInstanceID();
+        if (!handledOtherColliderIds.Add(otherColliderId))
+            return;
+
+        NotifyReceiver(new ProjectileCollisionInfo(
+            this,
+            thisCollider,
+            otherCollider,
+            null,
+            hitPoint,
+            hitNormal));
+    }
+
+    /// <summary>
+    /// Trigger通知には自分側Colliderが含まれないため、同じRigidbodyに属する有効Colliderを返す。
+    /// </summary>
+    private Collider GetRepresentativeSelfCollider()
+    {
+        if (childColliders == null)
+            return null;
+
+        // 通常はPrefab Rootの非Trigger Colliderが選択される。
+        for (int i = 0; i < childColliders.Length; i++)
+        {
+            Collider candidate = childColliders[i];
+            if (candidate == null ||
+                !candidate.enabled ||
+                !candidate.gameObject.activeInHierarchy ||
+                candidate.attachedRigidbody != ownRigidbody)
+            {
+                continue;
+            }
+
+            if (!candidate.isTrigger)
+                return candidate;
+        }
+
+        // Projectile側Collider自体がTriggerのPrefabにも対応。
+        for (int i = 0; i < childColliders.Length; i++)
+        {
+            Collider candidate = childColliders[i];
+            if (candidate != null &&
+                candidate.enabled &&
+                candidate.gameObject.activeInHierarchy &&
+                candidate.attachedRigidbody == ownRigidbody)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+
     private void NotifyProjectilePair(
         ProjectileCollisionSystem otherProjectile,
         Collider thisCollider,

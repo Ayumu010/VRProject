@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// 現行Asteroidと同じ通常命中処理。
-/// 現段階ではShieldSurfaceへのダメージを担当する。
-/// PlayerDamageHitboxとの接続はMeteor実装前のPhase 1で追加する。
+/// Projectileの通常命中処理。
+/// ShieldSurfaceを優先し、それ以外ではIProjectileDamageReceiverへダメージを渡す。
+/// ダメージ受信機能を持たないTrigger Colliderは通過する。
 /// </summary>
 [CreateAssetMenu(
     fileName = "DirectImpact",
@@ -25,6 +25,7 @@ public sealed class DirectImpactModule : ProjectileImpactModule
             if (otherCollider == null)
                 return ProjectileImpactResponse.Stop;
 
+            // ShieldはPlayer Hitboxより先に処理し、貫通させない。
             ShieldSurface shield =
                 otherCollider.GetComponentInParent<ShieldSurface>();
 
@@ -33,9 +34,56 @@ public sealed class DirectImpactModule : ProjectileImpactModule
                 shield.ReceiveProjectileHit(
                     context.ShieldDamage,
                     context.CollisionInfo.Self);
+
+                return ProjectileImpactResponse.Stop;
             }
 
-            return ProjectileImpactResponse.Stop;
+            IProjectileDamageReceiver receiver =
+                FindDamageReceiver(otherCollider);
+
+            if (receiver != null)
+            {
+                Vector3 hitDirection = context.Projectile != null
+                    ? context.Projectile.ImpactDirection
+                    : Vector3.zero;
+
+                receiver.ReceiveProjectileDamage(
+                    new ProjectileDamageInfo(
+                        context.Damage,
+                        context.OwnerRoot,
+                        context.HitPoint,
+                        hitDirection));
+
+                return ProjectileImpactResponse.Stop;
+            }
+
+            // PlayerDamageHitboxRigなどの被弾Trigger以外は通過させる。
+            // 通常Collider（壁・床など）は従来どおり弾を停止させる。
+            return otherCollider.isTrigger
+                ? ProjectileImpactResponse.Continue
+                : ProjectileImpactResponse.Stop;
+        }
+
+        private static IProjectileDamageReceiver FindDamageReceiver(
+            Collider targetCollider)
+        {
+            if (targetCollider == null)
+                return null;
+
+            MonoBehaviour[] components =
+                targetCollider.GetComponentsInParent<MonoBehaviour>(true);
+
+            for (int i = 0; i < components.Length; i++)
+            {
+                MonoBehaviour component = components[i];
+                if (component == null || !component.isActiveAndEnabled)
+                    continue;
+
+                if (component is IProjectileDamageReceiver receiver)
+                    return receiver;
+            }
+
+            return null;
         }
     }
 }

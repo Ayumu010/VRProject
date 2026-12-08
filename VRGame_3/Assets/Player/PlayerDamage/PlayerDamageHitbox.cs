@@ -7,7 +7,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerDamageHitbox : MonoBehaviour,
     IKogetsuDamageReceiver,
-    IScorpionDamageReceiver
+    IScorpionDamageReceiver,
+    IProjectileDamageReceiver
 {
     [Header("Hitbox Region")]
     [SerializeField]
@@ -31,6 +32,8 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
 
     public PlayerBodyPart BodyPart => bodyPart;
     public bool IsVitalPoint => isVitalPoint || bodyPart == PlayerBodyPart.Head;
+
+    private const bool LogDamageDiagnostics = true;
 
     private void Awake()
     {
@@ -75,13 +78,35 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
             damageInfo.HitDirection);
     }
 
+    public void ReceiveProjectileDamage(ProjectileDamageInfo damageInfo)
+    {
+        ApplyDamage(
+            damageInfo.Damage,
+            damageInfo.AttackerRoot,
+            damageInfo.HitPoint,
+            damageInfo.HitDirection);
+    }
+
+
     private void ApplyDamage(
         float damage,
         Transform attackerRoot,
         Vector3 hitPoint,
         Vector3 hitDirection)
     {
-        if (!isActiveAndEnabled || !ResolveDamageSystem())
+        if (!isActiveAndEnabled)
+        {
+            if (LogDamageDiagnostics)
+            {
+                Debug.LogWarning(
+                    "[DamageTrace] Hitbox is disabled.",
+                    this);
+            }
+
+            return;
+        }
+
+        if (!ResolveDamageSystem())
         {
             if (!warnedMissingDamageSystem)
             {
@@ -89,14 +114,28 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
                     "PlayerDamageHitbox: IPlayerDamageSystem was not found. " +
                     "Assign PlayerHealth or a compatible damage system.",
                     this);
+
                 warnedMissingDamageSystem = true;
             }
 
             return;
         }
 
+        // 自分自身への攻撃を除外した場合
         if (IsOwnPlayer(attackerRoot))
+        {
+            if (LogDamageDiagnostics)
+            {
+                Debug.LogWarning(
+                    $"[DamageTrace] SELF HIT FILTERED: " +
+                    $"Part={bodyPart}, " +
+                    $"Attacker={attackerRoot?.name ?? "null"}, " +
+                    $"HealthObject={damageSystemComponent.name}",
+                    this);
+            }
+
             return;
+        }
 
         PlayerDamageRequest request = new PlayerDamageRequest(
             bodyPart,
@@ -106,7 +145,49 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
             hitDirection,
             attackerRoot);
 
-        if (!_Apply(request))
+        PlayerHealth concreteHealth =
+            damageSystemComponent as PlayerHealth;
+
+        float previousHealth = concreteHealth != null
+            ? concreteHealth.CurrentHealth
+            : -1f;
+
+        float previousTrion = concreteHealth != null
+            ? concreteHealth.CurrentTrion
+            : -1f;
+
+        // 実際にHP管理側がダメージを受け付けたか確認
+        bool applied = _Apply(request);
+
+        if (LogDamageDiagnostics)
+        {
+            if (concreteHealth != null)
+            {
+                Debug.Log(
+                    $"[DamageTrace] " +
+                    $"Applied={applied}, " +
+                    $"Part={bodyPart}, " +
+                    $"Damage={damage:F1}, " +
+                    $"HP={previousHealth:F1}->{concreteHealth.CurrentHealth:F1}, " +
+                    $"Trion={previousTrion:F1}->{concreteHealth.CurrentTrion:F1}, " +
+                    $"Dead={concreteHealth.IsDead}, " +
+                    $"Attacker={attackerRoot?.name ?? "null"}",
+                    this);
+            }
+            else
+            {
+                Debug.Log(
+                    $"[DamageTrace] " +
+                    $"Applied={applied}, " +
+                    $"Part={bodyPart}, " +
+                    $"Damage={damage:F1}, " +
+                    $"Attacker={attackerRoot?.name ?? "null"}, " +
+                    $"DamageSystem={damageSystemComponent.name}",
+                    this);
+            }
+        }
+
+        if (!applied)
             return;
 
         ResolveLeakageEffect();
