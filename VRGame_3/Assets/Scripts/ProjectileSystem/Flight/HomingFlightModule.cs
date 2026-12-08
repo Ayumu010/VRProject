@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// ProjectileHomingTargetを探索し、Rigidbodyの速度方向を滑らかに旋回させる飛翔Module。
-/// Search Priority CurveとSteering Rate Curveは独立して調整できる。
+/// ProjectileHomingTargetを探索し、予測迎撃と終端捕捉でRigidbodyを誘導する飛翔Module。
+/// ScriptableObjectは静的設定のみを持ち、追尾状態は発射ごとのRuntimeに保持する。
 /// </summary>
 [CreateAssetMenu(
     fileName = "HomingFlight",
@@ -39,17 +39,42 @@ public sealed class HomingFlightModule : ProjectileFlightModule
         new Keyframe(0.5f, 0.65f),
         new Keyframe(1f, 0.05f));
 
-    [Header("Steering")]
+    [Header("Guidance")]
     [SerializeField, Min(0f)]
-    private float maximumTurnRateDegreesPerSecond = 240f;
+    private float maximumTurnRateDegreesPerSecond = 360f;
 
     [SerializeField]
-    [Tooltip("横軸=目標との角度/180度。値が旋回速度倍率になる。")]
+    [Tooltip("横軸=目標との角度/180度。値が通常旋回速度倍率になる。")]
     private AnimationCurve steeringRateByAngle = new AnimationCurve(
-        new Keyframe(0f, 0.35f),
-        new Keyframe(0.25f, 0.65f),
-        new Keyframe(0.6f, 1f),
+        new Keyframe(0f, 0.9f),
+        new Keyframe(0.25f, 1f),
+        new Keyframe(0.6f, 1.1f),
         new Keyframe(1f, 1.2f));
+
+    [SerializeField, Min(0.1f)]
+    [Tooltip("この距離以内では終端用の高い旋回速度を使用する。")]
+    private float terminalCaptureDistance = 7f;
+
+    [SerializeField, Min(0f)]
+    [Tooltip("終端捕捉中の最低旋回速度。度/秒。")]
+    private float terminalTurnRateDegreesPerSecond = 1440f;
+
+    [SerializeField, Min(0.05f)]
+    [Tooltip("この距離以内では目標方向へ直接向け、近距離での周回を防ぐ。")]
+    private float terminalSnapDistance = 1.25f;
+
+    [Header("Moving Target Prediction")]
+    [SerializeField, Min(0f)]
+    [Tooltip("目標速度推定の追従率。0なら推定を更新しない。")]
+    private float targetVelocitySmoothing = 10f;
+
+    [SerializeField, Min(0f)]
+    [Tooltip("目標速度推定の最大値。VRの追跡ジャンプを速度として扱わないための上限。")]
+    private float maximumTargetSpeed = 12f;
+
+    [SerializeField, Min(0.05f)]
+    [Tooltip("予測位置を先読みする最大時間。")]
+    private float maximumPredictionTime = 1.25f;
 
     internal float EvaluateSearchPriority(float distanceRatio)
     {
@@ -72,6 +97,12 @@ public sealed class HomingFlightModule : ProjectileFlightModule
         searchInterval = Mathf.Max(0.01f, searchInterval);
         targetLossDistanceMultiplier = Mathf.Max(1f, targetLossDistanceMultiplier);
         maximumTurnRateDegreesPerSecond = Mathf.Max(0f, maximumTurnRateDegreesPerSecond);
+        terminalCaptureDistance = Mathf.Max(0.1f, terminalCaptureDistance);
+        terminalTurnRateDegreesPerSecond = Mathf.Max(0f, terminalTurnRateDegreesPerSecond);
+        terminalSnapDistance = Mathf.Clamp(terminalSnapDistance, 0.05f, terminalCaptureDistance);
+        targetVelocitySmoothing = Mathf.Max(0f, targetVelocitySmoothing);
+        maximumTargetSpeed = Mathf.Max(0f, maximumTargetSpeed);
+        maximumPredictionTime = Mathf.Max(0.05f, maximumPredictionTime);
 
         if (searchPriorityByDistance == null || searchPriorityByDistance.length == 0)
         {
@@ -84,9 +115,9 @@ public sealed class HomingFlightModule : ProjectileFlightModule
         if (steeringRateByAngle == null || steeringRateByAngle.length == 0)
         {
             steeringRateByAngle = new AnimationCurve(
-                new Keyframe(0f, 0.35f),
-                new Keyframe(0.25f, 0.65f),
-                new Keyframe(0.6f, 1f),
+                new Keyframe(0f, 0.9f),
+                new Keyframe(0.25f, 1f),
+                new Keyframe(0.6f, 1.1f),
                 new Keyframe(1f, 1.2f));
         }
     }
@@ -99,12 +130,16 @@ public sealed class HomingFlightModule : ProjectileFlightModule
     private sealed class Runtime : IProjectileFlightRuntime
     {
         private const int RaycastBufferSize = 32;
+        private const float MinimumSqrMagnitude = 0.000001f;
 
         private readonly HomingFlightModule settings;
         private readonly RaycastHit[] raycastBuffer = new RaycastHit[RaycastBufferSize];
 
         private ProjectileHomingTarget currentTarget;
         private Vector3 currentDirection;
+        private Vector3 previousTargetPosition;
+        private Vector3 estimatedTargetVelocity;
+        private bool hasTargetPositionSample;
         private float searchTimer;
 
         public Runtime(HomingFlightModule settings)
@@ -116,18 +151,17 @@ public sealed class HomingFlightModule : ProjectileFlightModule
             ProjectileRuntimeContext context,
             Vector3 initialDirection)
         {
-            if (context.Rigidbody == null || context.Profile == null)
+            if (context.Rigidbody == null || context.Profile == null || context.Transform == null)
                 return;
 
-            currentDirection = initialDirection.sqrMagnitude > 0.000001f
+            currentDirection = initialDirection.sqrMagnitude > MinimumSqrMagnitude
                 ? initialDirection.normalized
                 : context.Transform.forward;
 
             searchTimer = 0f;
-            currentTarget = null;
+            SetCurrentTarget(null);
 
-            // AsteroidProjectileEffect prefab freezes Rigidbody rotation for straight shots.
-            // Hound alone releases those rotation constraints so the visual can face its curved velocity.
+            // 共通Projectile Prefabは直進用に回転をFreezeしているため、Houndでは解除する。
             context.Rigidbody.constraints &= ~(
                 RigidbodyConstraints.FreezeRotationX |
                 RigidbodyConstraints.FreezeRotationY |
@@ -152,12 +186,12 @@ public sealed class HomingFlightModule : ProjectileFlightModule
             }
 
             Vector3 velocity = context.Rigidbody.linearVelocity;
-            if (velocity.sqrMagnitude > 0.000001f)
+            if (velocity.sqrMagnitude > MinimumSqrMagnitude)
                 currentDirection = velocity.normalized;
 
             if (!IsCurrentTargetValid(context))
             {
-                currentTarget = null;
+                SetCurrentTarget(null);
                 searchTimer = 0f;
             }
 
@@ -173,28 +207,49 @@ public sealed class HomingFlightModule : ProjectileFlightModule
 
             if (currentTarget != null)
             {
-                Vector3 toTarget = currentTarget.AimPosition - context.Transform.position;
-                if (toTarget.sqrMagnitude > 0.000001f)
+                Vector3 targetPosition = currentTarget.AimPosition;
+                UpdateTargetVelocity(targetPosition, deltaTime);
+
+                Vector3 interceptPosition = CalculateInterceptPosition(
+                    context.Transform.position,
+                    targetPosition,
+                    estimatedTargetVelocity,
+                    context.Profile.Speed);
+
+                Vector3 toIntercept = interceptPosition - context.Transform.position;
+                float distance = toIntercept.magnitude;
+
+                if (distance > 0.0001f)
                 {
-                    Vector3 desiredDirection = toTarget.normalized;
+                    Vector3 desiredDirection = toIntercept / distance;
                     float angle = Vector3.Angle(currentDirection, desiredDirection);
                     float normalizedAngle = Mathf.Clamp01(angle / 180f);
 
-                    float steeringMultiplier = Mathf.Max(
-                        0f,
-                        settings.EvaluateSteeringRate(normalizedAngle));
+                    float turnRate = settings.maximumTurnRateDegreesPerSecond *
+                                     Mathf.Max(0f, settings.EvaluateSteeringRate(normalizedAngle));
 
-                    float turnRateRadians =
-                        settings.maximumTurnRateDegreesPerSecond *
-                        steeringMultiplier *
-                        Mathf.Deg2Rad *
-                        deltaTime;
+                    // 一定速度の純粋追尾は接近時に旋回半径が大きくなり、目標を周回することがある。
+                    // 終端距離では十分な旋回力を確保し、捕捉距離内では照準点へ直接向ける。
+                    if (distance <= settings.terminalCaptureDistance)
+                    {
+                        turnRate = Mathf.Max(
+                            turnRate,
+                            settings.terminalTurnRateDegreesPerSecond);
+                    }
 
-                    currentDirection = Vector3.RotateTowards(
-                        currentDirection,
-                        desiredDirection,
-                        turnRateRadians,
-                        0f).normalized;
+                    if (distance <= settings.terminalSnapDistance)
+                    {
+                        currentDirection = desiredDirection;
+                    }
+                    else
+                    {
+                        float turnRadians = turnRate * Mathf.Deg2Rad * deltaTime;
+                        currentDirection = Vector3.RotateTowards(
+                            currentDirection,
+                            desiredDirection,
+                            turnRadians,
+                            0f).normalized;
+                    }
                 }
             }
 
@@ -213,19 +268,18 @@ public sealed class HomingFlightModule : ProjectileFlightModule
             float maximumDistance =
                 settings.searchRadius * settings.targetLossDistanceMultiplier;
 
-            return (currentTarget.AimPosition - context.Transform.position).sqrMagnitude <=
-                   maximumDistance * maximumDistance;
+            Vector3 toTarget = currentTarget.AimPosition - context.Transform.position;
+            return toTarget.sqrMagnitude <= maximumDistance * maximumDistance;
         }
 
         private void SearchForTarget(ProjectileRuntimeContext context)
         {
-            currentTarget = null;
-
             float searchRadius = settings.searchRadius;
             float searchRadiusSqr = searchRadius * searchRadius;
             float halfAngle = settings.searchHalfAngle;
             float bestScore = float.NegativeInfinity;
             float bestDistanceSqr = float.PositiveInfinity;
+            ProjectileHomingTarget bestTarget = null;
 
             foreach (ProjectileHomingTarget candidate in ProjectileHomingTarget.ActiveTargets)
             {
@@ -248,7 +302,6 @@ public sealed class HomingFlightModule : ProjectileFlightModule
                 float distance = Mathf.Sqrt(distanceSqr);
                 Vector3 direction = toTarget / distance;
                 float angle = Vector3.Angle(currentDirection, direction);
-
                 if (angle > halfAngle)
                     continue;
 
@@ -259,10 +312,7 @@ public sealed class HomingFlightModule : ProjectileFlightModule
                 }
 
                 float distanceRatio = Mathf.Clamp01(distance / searchRadius);
-                float distancePriority =
-                    settings.EvaluateSearchPriority(distanceRatio);
-
-                // 同程度の距離なら、進行方向に近い対象を少し優先する。
+                float distancePriority = settings.EvaluateSearchPriority(distanceRatio);
                 float anglePriority = halfAngle > 0.001f
                     ? Mathf.Lerp(1f, 0.75f, Mathf.Clamp01(angle / halfAngle))
                     : 1f;
@@ -276,9 +326,106 @@ public sealed class HomingFlightModule : ProjectileFlightModule
                 {
                     bestScore = score;
                     bestDistanceSqr = distanceSqr;
-                    currentTarget = candidate;
+                    bestTarget = candidate;
                 }
             }
+
+            SetCurrentTarget(bestTarget);
+        }
+
+        private void SetCurrentTarget(ProjectileHomingTarget target)
+        {
+            currentTarget = target;
+            estimatedTargetVelocity = Vector3.zero;
+            hasTargetPositionSample = target != null;
+            previousTargetPosition = target != null
+                ? target.AimPosition
+                : Vector3.zero;
+        }
+
+        private void UpdateTargetVelocity(Vector3 targetPosition, float deltaTime)
+        {
+            if (!hasTargetPositionSample)
+            {
+                previousTargetPosition = targetPosition;
+                estimatedTargetVelocity = Vector3.zero;
+                hasTargetPositionSample = true;
+                return;
+            }
+
+            Vector3 measuredVelocity = (targetPosition - previousTargetPosition) / deltaTime;
+            previousTargetPosition = targetPosition;
+
+            if (settings.maximumTargetSpeed > 0f)
+            {
+                measuredVelocity = Vector3.ClampMagnitude(
+                    measuredVelocity,
+                    settings.maximumTargetSpeed);
+            }
+            else
+            {
+                measuredVelocity = Vector3.zero;
+            }
+
+            if (settings.targetVelocitySmoothing <= 0f)
+            {
+                estimatedTargetVelocity = measuredVelocity;
+                return;
+            }
+
+            float blend = 1f - Mathf.Exp(-settings.targetVelocitySmoothing * deltaTime);
+            estimatedTargetVelocity = Vector3.Lerp(
+                estimatedTargetVelocity,
+                measuredVelocity,
+                blend);
+        }
+
+        /// <summary>
+        /// 弾速を一定とした直線迎撃位置を求める。
+        /// 解が存在しない場合は先読みせず、現在の照準点を使用する。
+        /// </summary>
+        private Vector3 CalculateInterceptPosition(
+            Vector3 projectilePosition,
+            Vector3 targetPosition,
+            Vector3 targetVelocity,
+            float projectileSpeed)
+        {
+            Vector3 relativePosition = targetPosition - projectilePosition;
+            float speed = Mathf.Max(0.01f, projectileSpeed);
+            float a = Vector3.Dot(targetVelocity, targetVelocity) - speed * speed;
+            float b = 2f * Vector3.Dot(relativePosition, targetVelocity);
+            float c = relativePosition.sqrMagnitude;
+            float interceptTime = 0f;
+
+            if (Mathf.Abs(a) < 0.0001f)
+            {
+                if (b < -0.0001f)
+                    interceptTime = -c / b;
+            }
+            else
+            {
+                float discriminant = b * b - 4f * a * c;
+                if (discriminant >= 0f)
+                {
+                    float root = Mathf.Sqrt(discriminant);
+                    float denominator = 2f * a;
+                    float first = (-b - root) / denominator;
+                    float second = (-b + root) / denominator;
+
+                    if (first > 0f && second > 0f)
+                        interceptTime = Mathf.Min(first, second);
+                    else if (first > 0f)
+                        interceptTime = first;
+                    else if (second > 0f)
+                        interceptTime = second;
+                }
+            }
+
+            if (interceptTime <= 0f)
+                return targetPosition;
+
+            interceptTime = Mathf.Min(interceptTime, settings.maximumPredictionTime);
+            return targetPosition + targetVelocity * interceptTime;
         }
 
         private bool HasLineOfSight(
@@ -356,7 +503,7 @@ public sealed class HomingFlightModule : ProjectileFlightModule
             Vector3 direction)
         {
             if (context.Rigidbody == null || context.Profile == null ||
-                direction.sqrMagnitude < 0.000001f)
+                direction.sqrMagnitude < MinimumSqrMagnitude)
             {
                 return;
             }

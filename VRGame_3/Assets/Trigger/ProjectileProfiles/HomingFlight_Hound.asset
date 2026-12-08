@@ -19,7 +19,13 @@ MonoBehaviour:
   requireLineOfSightForAcquisition: 1
   obstructionLayers:
     m_Bits: 4294967295
-  maximumTurnRateDegreesPerSecond: 240
+  maximumTurnRateDegreesPerSecond: 360
+  terminalCaptureDistance: 7
+  terminalTurnRateDegreesPerSecond: 1440
+  terminalSnapDistance: 1.25
+  targetVelocitySmoothing: 10
+  maximumTargetSpeed: 12
+  maximumPredictionTime: 1.25
   searchPriorityByDistance:
     serializedVersion: 2
     m_Curve:
@@ -58,27 +64,27 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0.35
-      inSlope: 1.2
-      outSlope: 1.2
+      value: 0.9
+      inSlope: 0.4
+      outSlope: 0.4
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
       time: 0.25
-      value: 0.65
-      inSlope: 1.2
-      outSlope: 1.2
+      value: 1
+      inSlope: 0.4
+      outSlope: 0.4
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
       time: 0.6
-      value: 1
-      inSlope: 0.9
-      outSlope: 0.9
+      value: 1.1
+      inSlope: 0.3
+      outSlope: 0.3
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
@@ -86,8 +92,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 1
       value: 1.2
-      inSlope: 0.5
-      outSlope: 0.5
+      inSlope: 0.2
+      outSlope: 0.2
       tangentMode: 0
       weightedMode: 0
       inWeight: 0

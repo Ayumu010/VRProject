@@ -64,6 +64,7 @@
     <Compile Include="Assets\Player\PlayerDamage\PlayerDamageHitbox.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionTriggerBehaviour.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperTriggerBehaviour.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Flight\WaypointFlightModule.cs" />
     <Compile Include="Assets\ZRNAssets\Cars\Scripts\AICarMove.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuController.cs" />
     <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\QueryAnimationController.cs" />
@@ -116,6 +117,7 @@
     <Compile Include="Assets\Scripts\ProjectileSystem\Flight\ProjectileFlightModule.cs" />
     <Compile Include="Assets\Scripts\ProjectileSystem\Impact\ProjectileImpactModule.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
+    <Compile Include="Assets\Trigger\Viper\Viper.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuWeaponEditor.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponState.cs" />
