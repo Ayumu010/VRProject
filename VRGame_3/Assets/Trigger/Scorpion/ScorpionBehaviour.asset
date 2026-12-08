@@ -45,9 +45,9 @@ MonoBehaviour:
   branchBladePrefab: {fileID: 7381964924073849710, guid: 1e7840931fb0abf4088862717c839bc5, type: 3}
   branchBladeLengthAxis: 1
   branchBladeBaseEnd: 0
-  branchBladeOutsideOffset: 3.9
-  branchBladeForwardOffset: 17.52
-  branchBladeUpOffset: 3.33
+  branchBladeOutsideOffset: 0.039
+  branchBladeForwardOffset: 0.1752
+  branchBladeUpOffset: 0.0333
   branchBladeForwardWeight: 3.96
   branchBladeOutwardWeight: 6.48
   branchBladeUpWeight: 0.15
@@ -70,7 +70,7 @@ MonoBehaviour:
   mantisVelocityDamping: 0.97
   mantisBladeMeshResolution: 64
   mantisDeployDuration: 1
-  mantisActiveDuration: 0.2
+  mantisActiveDuration: 2.5
   mantisRetractDuration: 0.06
   mantisDamage: 15
   mantisMinimumSwingSpeed: 1.2

@@ -57,8 +57,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         float radius,
         float resetDelay,
         LayerMask layers,
-        bool enableHitLo,
-        float contactRadiusg)
+        bool enableHitLog,
+        float contactRadius)
     {
         bladeVisual = visual;
         ownerRoot = playerRoot;

@@ -2668,7 +2668,7 @@ GameObject:
   - component: {fileID: 793253692}
   - component: {fileID: 793253691}
   m_Layer: 0
-  m_Name: VR_Player (1)
+  m_Name: "\u30C0\u30DF\u30FC"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
