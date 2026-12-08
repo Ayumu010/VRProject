@@ -42,6 +42,9 @@ public class TriggerSlotManager : MonoBehaviour
     public int SelectedMainSlot => selectedMainSlot;
     public int SelectedSubSlot => selectedSubSlot;
 
+    // プレイヤーのルート
+    public Transform PlayerRoot => playerRoot;
+
     // ==================================================
     // 初期化
     // ==================================================

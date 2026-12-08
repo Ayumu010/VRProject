@@ -55,6 +55,11 @@ public class TriggerInputRouter : MonoBehaviour
     private readonly List<ActionBinding> bindings =
         new List<ActionBinding>();
 
+    // プレイヤーの損傷システム
+    private Transform cachedPlayerRoot;
+    private IPlayerDamageSystem playerDamageSystem;
+    private bool hasResolvedDamageSystem;
+
     private class ActionBinding
     {
         public InputAction Action;
@@ -332,18 +337,111 @@ public class TriggerInputRouter : MonoBehaviour
     {
         InputAction action = property.action;
 
-        if (action == null)
+        if (action == null || slotManager == null)
             return;
 
         float value = action.enabled
             ? action.ReadValue<float>()
             : 0f;
 
+        // 手の損傷率に応じてアナログ入力を弱める。
+        value *= GetHandControlMultiplier(side);
+
         slotManager.SendValueInput(
             side,
             control,
             value
         );
+    }
+
+    /// <summary>
+    /// プレイヤーの損傷管理システムを取得する。
+    /// TriggerSlotManagerが保持するPlayerRootから検索する。
+    /// </summary>
+    private void ResolvePlayerDamageSystem()
+    {
+        if (slotManager == null)
+            return;
+
+        Transform currentRoot = slotManager.PlayerRoot;
+
+        // プレイヤーが変更された場合は検索し直す。
+        if (currentRoot != cachedPlayerRoot)
+        {
+            cachedPlayerRoot = currentRoot;
+            playerDamageSystem = null;
+            hasResolvedDamageSystem = false;
+        }
+
+        if (hasResolvedDamageSystem || currentRoot == null)
+            return;
+
+        hasResolvedDamageSystem = true;
+
+        // PlayerRoot自身と親階層を検索。
+        MonoBehaviour[] components =
+            currentRoot.GetComponentsInParent<MonoBehaviour>(true);
+
+        for (int i = 0; i < components.Length; i++)
+        {
+            MonoBehaviour component = components[i];
+
+            if (component == null ||
+                !component.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (component is IPlayerDamageSystem damageSystem)
+            {
+                playerDamageSystem = damageSystem;
+                return;
+            }
+        }
+
+        // 見つからない場合は子階層も検索。
+        components =
+            currentRoot.GetComponentsInChildren<MonoBehaviour>(true);
+
+        for (int i = 0; i < components.Length; i++)
+        {
+            MonoBehaviour component = components[i];
+
+            if (component == null ||
+                !component.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (component is IPlayerDamageSystem damageSystem)
+            {
+                playerDamageSystem = damageSystem;
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 指定した手の損傷状態から入力倍率を取得する。
+    /// 損傷システムがない環境では従来どおり1倍。
+    /// </summary>
+    private float GetHandControlMultiplier(TriggerSide side)
+    {
+        ResolvePlayerDamageSystem();
+
+        if (playerDamageSystem == null)
+            return 1f;
+
+        float multiplier =
+            playerDamageSystem.GetHandControlMultiplier(side);
+
+        if (float.IsNaN(multiplier) ||
+            float.IsInfinity(multiplier))
+        {
+            return 1f;
+        }
+
+        return Mathf.Clamp01(multiplier);
     }
 
     // ==================================================
