@@ -64,7 +64,9 @@
     <Compile Include="Assets\Player\PlayerDamage\PlayerDamageHitbox.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionTriggerBehaviour.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperTriggerBehaviour.cs" />
+    <Compile Include="Assets\ZRNAssets\Cars\Scripts\AICarMove.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuController.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\QueryAnimationController.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\VideoPlayerRenderTexture.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisBladeAttack.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeapon.cs" />
@@ -76,6 +78,7 @@
     <Compile Include="Assets\Trigger\Shield\Mesh\HollowHexagonalSolid.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\RayAttachModifier.cs" />
     <Compile Include="Assets\Scripts\XRHeightCalibration.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\CameraController.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponClashResponse.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponManager.cs" />
     <Compile Include="Assets\AdaptiveHands\Input\AdaptiveHandInputDriver.cs" />
@@ -103,11 +106,14 @@
     <Compile Include="Assets\VRTemplateAssets\Scripts\LaunchProjectile.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionThrownProjectile.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelSurface.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\AmbientController.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\Actions\TestDummyProjectileAction.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\FlyThroughController.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuWeaponEditor.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponState.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\GUIControllerAttack.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerInputTestBehaviour.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Test\ScorpionDamageDebugTarget.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\DestroyObject.cs" />
@@ -124,6 +130,7 @@
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperAirJumpMovementProvider.cs" />
     <Compile Include="Assets\Trigger\Menu\AsteroidSplitMenu.cs" />
     <Compile Include="Assets\Scripts\ProjectileCollisionSystem\IProjectileCollisionReceiver.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\Util\SetFPS.cs" />
     <Compile Include="Assets\AdaptiveHands\Pose\HandPoseProfile.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperJumpController.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuOptionView.cs" />
@@ -135,8 +142,11 @@
     <Compile Include="Assets\Trigger\Shield\ShieldController.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperEffectPlayback.cs" />
     <Compile Include="Assets\Kevin Iglesias\Human Animations\Scripts\SpineProxy.cs" />
+    <Compile Include="Assets\ZRNAssets\HidePinkMaterials.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\CameraAction.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\CalloutGazeController.cs" />
     <Compile Include="Assets\Trigger\CubeController\CubeController.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\QuerySoundController.cs" />
     <Compile Include="Assets\HumanoidHandPoseHelper\HumanoidHandPoseHelper.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerSlotManager.cs" />
     <Compile Include="Assets\AdaptiveHands\Input\HandInputState.cs" />
@@ -153,11 +163,14 @@
     <Compile Include="Assets\Trigger\Asteroid\ProjectileController.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerBehaviour.cs" />
     <Compile Include="Assets\Scripts\ProjectileCollisionSystem\ProjectileCollisionSystem.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\MoveCamera.cs" />
     <Compile Include="Assets\Player\PlayerDamage\PlayerDamageTypes.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\GUIController.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\TestDummyContext.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\SenkuTriggerBehaviour.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\IKogetsuDamageReceiver.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidEffekseerControl.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\GUIControllerFlying.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionBladeVisual.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidProjectileController.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuDefinition.cs" />
@@ -165,6 +178,9 @@
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\TestDummyTriggerAction.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionDamageInfo.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\StepManager.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\ZRNGUIController.cs" />
+    <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\QueryEmotionalController.cs" />
+    <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\Util\ViewFPS.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidCubePiece.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Asteroid.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldBehaviour.cs" />
@@ -177,6 +193,7 @@
     <Compile Include="Assets\AdaptiveHands\Pose\HandPoseController.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets\ZRNAssets\005339_08932_25_14\Shaders\su_VertexCol_1UV_Single.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
     <None Include="Assets\Effekseer\Materials\GrabDepthShader.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
@@ -185,11 +202,15 @@
     <None Include="Assets\VRTemplateAssets\Shaders\FauxBlurURP.shader" />
     <None Include="Assets\Effekseer\Plugins\x86\EffekseerUnity.dll" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap.shader" />
+    <None Include="Assets\ZRNAssets\005339_08932_25_14\Shaders\StandardDoubleClip.shader" />
     <None Include="Assets\Kevin Iglesias\Human Animations\Unity Demo Scenes\Human Basic Motions\Shaders\HumanBasicMotionsScene.shader" />
+    <None Include="Assets\ZRNAssets\PQAssets\Query-Chan\Documents\ReadMe.txt" />
+    <None Include="Assets\ZRNAssets\005339_08932_25_14\Documents\ReadMe.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Mobile.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF SSD.shader" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderAdLitUnlitPS.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Surface-Mobile.shader" />
+    <None Include="Assets\ZRNAssets\PQAssets\Query-Chan\Shaders\PQ_TransBlue.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\SDFFunctions.hlsl" />
     <None Include="Assets\Effekseer\Materials\Texture2DArrayBlitShader.shader" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderDistortionCommonPS.cginc" />
@@ -205,6 +226,7 @@
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Leading Characters.txt" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderCommon.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
+    <None Include="Assets\ZRNAssets\PQAssets\Query-Chan\Shaders\PQ_Skin.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderSoftParticlePS.cginc" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderVS.cginc" />
@@ -213,8 +235,10 @@
     <None Include="Assets\Effekseer\Materials\FakeShader.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Masking.shader" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderLitUnlitPS.cginc" />
+    <None Include="Assets\ZRNAssets\Skyboxes\_skybox info.txt" />
     <None Include="Assets\Effekseer\Materials\EffekseerFixedShader.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF Overlay.shader" />
+    <None Include="Assets\ZRNAssets\005339_08932_25_14\Shaders\su_Double_and_Clip.shader" />
     <None Include="Assets\Effekseer\Materials\EffekseerShaderAdDistortionPS.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader" />
     <None Include="Assets\VRTemplateAssets\Shaders\TexturedFresnelStandard.shader" />

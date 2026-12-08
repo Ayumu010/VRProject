@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 702a0149b73665c47a748d7b2ba698c8, type: 3}
   m_Name: ScorpionBehaviour
   m_EditorClassIdentifier: Assembly-CSharp::ScorpionTriggerBehaviour
+  inputUsageRequirement: 0
   scorpionPrefab: {fileID: 6097541978086242127, guid: 0a744acc737ebdf4c999c851b06f864a, type: 3}
   handLocalPosition: {x: 0, y: 0, z: 0}
   handLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -54,17 +55,17 @@ MonoBehaviour:
   branchBladeDirectionEulerOffset: {x: 0, y: 0, z: 0}
   branchBladeDamage: 10
   mantisBladeMaterial: {fileID: 2100000, guid: d9b7db6d3c7d26141849e9c391be2f02, type: 2}
-  mantisBladeLength: 3.6
+  mantisBladeLength: 6
   mantisBladeWidth: 0.055
   mantisBladeThickness: 0.012
   mantisBladeLocalPosition: {x: 0, y: 0, z: 0.06}
   mantisBladeLocalDirection: {x: 0, y: 0, z: 1}
-  mantisSnakeAmplitude: 0.11
+  mantisSnakeAmplitude: 1.05
   mantisSnakeCycles: 2.2
-  mantisSnakeWaveSpeed: 4
+  mantisSnakeWaveSpeed: 8
   mantisBladeGravity: 0.12
   mantisWaveStiffness: 48
-  mantisMaximumBendAngle: 18
+  mantisMaximumBendAngle: 26
   mantisBendConstraintStrength: 0.3
   mantisVelocityDamping: 0.97
   mantisBladeMeshResolution: 48
@@ -73,7 +74,7 @@ MonoBehaviour:
   mantisRetractDuration: 0.18
   mantisDamage: 15
   mantisMinimumSwingSpeed: 1.2
-  mantisSweepRadius: 0.04
+  mantisSweepRadius: 0.02
   mantisSwingResetDelay: 0.15
   logStateChanges: 0
   logDamageHits: 0
