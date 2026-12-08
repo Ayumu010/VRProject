@@ -19,13 +19,15 @@ MonoBehaviour:
   requireLineOfSightForAcquisition: 1
   obstructionLayers:
     m_Bits: 4294967295
-  maximumTurnRateDegreesPerSecond: 360
-  terminalCaptureDistance: 7
+  maximumTurnRateDegreesPerSecond: 480
+  terminalCaptureDistance: 4
   terminalTurnRateDegreesPerSecond: 1440
-  terminalSnapDistance: 1.25
-  targetVelocitySmoothing: 10
-  maximumTargetSpeed: 12
-  maximumPredictionTime: 1.25
+  terminalSnapDistance: 0.2
+  targetVelocitySampleInterval: 0.12
+  targetVelocitySmoothing: 8
+  maximumTargetSpeed: 6
+  maximumPredictionTime: 0.25
+  debugLogTargetAcquisition: 0
   searchPriorityByDistance:
     serializedVersion: 2
     m_Curve:

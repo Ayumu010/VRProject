@@ -1,41 +1,45 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Homing projectileが探索する対象Rootに追加するターゲットマーカー。
-/// PlayerIdentityを持つプレイヤーRootなどに配置し、必要ならAimPointを指定する。
+/// Houndなどの追尾弾が探索するプレイヤーRootに追加するマーカー。
+/// 誘導先にはRootの固定オフセットではなく、実際にダメージを受けるPlayerDamageHitboxのColliderを使う。
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ProjectileHomingTarget : MonoBehaviour
 {
-    private static readonly HashSet<ProjectileHomingTarget> activeTargets =
-        new HashSet<ProjectileHomingTarget>();
+    private static readonly System.Collections.Generic.HashSet<ProjectileHomingTarget> activeTargets =
+        new System.Collections.Generic.HashSet<ProjectileHomingTarget>();
 
-    [Header("Target Point")]
+    [Header("Target Collider")]
     [SerializeField]
-    [Tooltip("設定すると、このTransformの位置を照準点にする。空欄ならRootからのLocal Aim Offsetを使う。")]
+    [Tooltip("空欄なら子階層からPlayerDamageHitboxを持つColliderを自動検索する。指定する場合もPlayerDamageHitbox配下のColliderを設定する。")]
+    private Collider preferredTargetCollider;
+
+    [SerializeField]
+    [Tooltip("設定すると、このTransformに近い被弾Colliderを優先して選ぶ。未設定なら発射弾に最も近い被弾Colliderを選ぶ。")]
     private Transform aimPoint;
-
-    [SerializeField]
-    [Tooltip("AimPoint未設定時に使用するRootローカル座標。人型なら胸～頭付近を指定する。")]
-    private Vector3 localAimOffset = new Vector3(0f, 1.2f, 0f);
 
     [Header("Target State")]
     [SerializeField]
     private bool isTargetable = true;
 
+    private Collider[] cachedDamageColliders = new Collider[0];
+
     public Transform TargetRoot => transform;
 
+    /// <summary>
+    /// 旧実装との互換用。新しいHomingFlightModuleはこの固定点を誘導先に使用しない。
+    /// </summary>
     public Vector3 AimPosition => aimPoint != null
         ? aimPoint.position
-        : transform.TransformPoint(localAimOffset);
+        : transform.position + Vector3.up * 1.2f;
 
     public bool IsTargetable =>
         isTargetable &&
         isActiveAndEnabled &&
         gameObject.activeInHierarchy;
 
-    internal static HashSet<ProjectileHomingTarget> ActiveTargets =>
+    internal static System.Collections.Generic.HashSet<ProjectileHomingTarget> ActiveTargets =>
         activeTargets;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -47,11 +51,21 @@ public sealed class ProjectileHomingTarget : MonoBehaviour
     private void OnEnable()
     {
         activeTargets.Add(this);
+        RefreshDamageColliderCache();
+    }
+
+    private void LateUpdate()
+    {
+        // PlayerDamageHitboxRigはAwakeでColliderを動的生成する。
+        // OnEnableの実行順でまだ生成されていなかった場合、Colliderが見つかるまで再取得する。
+        if (!HasValidCachedDamageCollider())
+            RefreshDamageColliderCache();
     }
 
     private void OnDisable()
     {
         activeTargets.Remove(this);
+        cachedDamageColliders = new Collider[0];
     }
 
     private void OnDestroy()
@@ -59,13 +73,94 @@ public sealed class ProjectileHomingTarget : MonoBehaviour
         activeTargets.Remove(this);
     }
 
+    /// <summary>
+    /// Houndが追尾すべき被弾Colliderを選択する。
+    /// aimPointがある場合はその近く、ない場合は弾に最も近いPlayerDamageHitbox Colliderを返す。
+    /// </summary>
+    internal bool TryGetTargetCollider(
+        Vector3 projectilePosition,
+        out Collider targetCollider)
+    {
+        targetCollider = null;
+
+        if (!IsTargetable)
+            return false;
+
+        if (IsValidDamageCollider(preferredTargetCollider))
+        {
+            targetCollider = preferredTargetCollider;
+            return true;
+        }
+
+        if (!HasValidCachedDamageCollider())
+            RefreshDamageColliderCache();
+
+        Vector3 selectionPosition = aimPoint != null
+            ? aimPoint.position
+            : projectilePosition;
+
+        float bestDistanceSqr = float.PositiveInfinity;
+
+        for (int i = 0; i < cachedDamageColliders.Length; i++)
+        {
+            Collider candidate = cachedDamageColliders[i];
+            if (!IsValidDamageCollider(candidate))
+                continue;
+
+            Vector3 closestPoint = candidate.ClosestPoint(selectionPosition);
+            float distanceSqr = (closestPoint - selectionPosition).sqrMagnitude;
+
+            if (distanceSqr < bestDistanceSqr)
+            {
+                bestDistanceSqr = distanceSqr;
+                targetCollider = candidate;
+            }
+        }
+
+        return targetCollider != null;
+    }
+
+    internal static bool IsValidDamageCollider(Collider candidate)
+    {
+        if (candidate == null ||
+            !candidate.enabled ||
+            !candidate.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        PlayerDamageHitbox hitbox =
+            candidate.GetComponentInParent<PlayerDamageHitbox>();
+
+        return hitbox != null && hitbox.isActiveAndEnabled;
+    }
+
+    private bool HasValidCachedDamageCollider()
+    {
+        for (int i = 0; i < cachedDamageColliders.Length; i++)
+        {
+            if (IsValidDamageCollider(cachedDamageColliders[i]))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void RefreshDamageColliderCache()
+    {
+        cachedDamageColliders =
+            GetComponentsInChildren<Collider>(true);
+    }
+
     private void OnValidate()
     {
-        if (float.IsNaN(localAimOffset.x) || float.IsInfinity(localAimOffset.x))
-            localAimOffset.x = 0f;
-        if (float.IsNaN(localAimOffset.y) || float.IsInfinity(localAimOffset.y))
-            localAimOffset.y = 1.2f;
-        if (float.IsNaN(localAimOffset.z) || float.IsInfinity(localAimOffset.z))
-            localAimOffset.z = 0f;
+        if (preferredTargetCollider != null &&
+            preferredTargetCollider.transform != transform &&
+            !preferredTargetCollider.transform.IsChildOf(transform))
+        {
+            Debug.LogWarning(
+                "ProjectileHomingTarget: Preferred Target Collider must be on this object or a child.",
+                this);
+        }
     }
 }

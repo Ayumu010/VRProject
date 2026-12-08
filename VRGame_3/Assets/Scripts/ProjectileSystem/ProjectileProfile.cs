@@ -2,13 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// 弾1種類の静的設定を保持するProfile。
+/// CompositeProjectileProfileが組み合わせ元の設定を解決できるよう、取得プロパティはvirtualにする。
 /// 実行中の状態は保持せず、各ProjectileControllerがRuntime Moduleを生成する。
 /// </summary>
 [CreateAssetMenu(
     fileName = "ProjectileProfile",
     menuName = "Game/Projectiles/Projectile Profile"
 )]
-public sealed class ProjectileProfile : ScriptableObject
+public class ProjectileProfile : ScriptableObject
 {
     [Header("Projectile")]
     [SerializeField]
@@ -38,16 +39,16 @@ public sealed class ProjectileProfile : ScriptableObject
     [SerializeField, Min(0f)]
     private float trionCost;
 
-    public GameObject ProjectilePrefab => projectilePrefab;
-    public float Speed => speed;
-    public float Lifetime => lifetime;
-    public ProjectileFlightModule FlightModule => flightModule;
-    public float Damage => damage;
-    public float ShieldDamage => shieldDamage;
-    public ProjectileImpactModule ImpactModule => impactModule;
-    public float TrionCost => trionCost;
+    public virtual GameObject ProjectilePrefab => projectilePrefab;
+    public virtual float Speed => speed;
+    public virtual float Lifetime => lifetime;
+    public virtual ProjectileFlightModule FlightModule => flightModule;
+    public virtual float Damage => damage;
+    public virtual float ShieldDamage => shieldDamage;
+    public virtual ProjectileImpactModule ImpactModule => impactModule;
+    public virtual float TrionCost => trionCost;
 
-    private void OnValidate()
+    protected virtual void OnValidate()
     {
         speed = Mathf.Max(0.01f, speed);
         lifetime = Mathf.Max(0.01f, lifetime);
