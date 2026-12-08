@@ -92,6 +92,7 @@
     <Compile Include="Assets\Trigger\Kogetu\KogetsuCollisionGrabTransformer.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperPanelBounceReceiver.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSurface.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\ProjectileProfile.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperDirectionalJumpMovement.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisBladeVisual.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuPlayerDamageReceiver.cs" />
@@ -109,6 +110,8 @@
     <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\AmbientController.cs" />
     <Compile Include="Assets\Trigger\TestShooterDummy\Assets\Trigger\TestDummy\Actions\TestDummyProjectileAction.cs" />
     <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\FlyThroughController.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Flight\ProjectileFlightModule.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Impact\ProjectileImpactModule.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuWeaponEditor.cs" />
@@ -153,6 +156,8 @@
     <Compile Include="Assets\Trigger\Shield\WholeBodyShieldController.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\EffekseerPlayAndPause.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuDamageInfo.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\ProjectileRuntimeContext.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Impact\DirectImpactModule.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionMantisController.cs" />
     <Compile Include="Assets\Player\PlayerDamage\PlayerMovementInjuryController.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionBladeAttack.cs" />
@@ -172,6 +177,7 @@
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\IKogetsuDamageReceiver.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidEffekseerControl.cs" />
     <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\GUIControllerFlying.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Flight\StraightFlightModule.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionBladeVisual.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidProjectileController.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuDefinition.cs" />

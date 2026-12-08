@@ -38,6 +38,7 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
 
     public bool IsInitialized => isInitialized;
     public ulong OwnerId => ownerId;
+    public Transform OwnerRoot => ownerRoot;
 
     private void Awake()
     {
@@ -173,7 +174,12 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
                 // 通常の衝突として両方へ通知する。
             }
 
-            NotifyProjectilePair(otherProjectile, thisCollider, otherCollider);
+            NotifyProjectilePair(
+                otherProjectile,
+                thisCollider,
+                otherCollider,
+                contact.point,
+                contact.normal);
             return;
         }
 
@@ -195,13 +201,21 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
             return;
         }
 
-        NotifyReceiver(new ProjectileCollisionInfo(this, otherCollider, null));
+        NotifyReceiver(new ProjectileCollisionInfo(
+            this,
+            thisCollider,
+            otherCollider,
+            null,
+            contact.point,
+            contact.normal));
     }
 
     private void NotifyProjectilePair(
         ProjectileCollisionSystem otherProjectile,
         Collider thisCollider,
-        Collider otherCollider)
+        Collider otherCollider,
+        Vector3 hitPoint,
+        Vector3 hitNormal)
     {
         // OnCollisionEnterは両方のRigidbody側で呼ばれるため、
         // 先に処理した側が双方の通知を行い、後続のcallbackはHashSetで抑止する。
@@ -215,14 +229,24 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
 
         if (notifyThis)
         {
-            NotifyReceiver(
-                new ProjectileCollisionInfo(this, otherCollider, otherProjectile));
+            NotifyReceiver(new ProjectileCollisionInfo(
+                this,
+                thisCollider,
+                otherCollider,
+                otherProjectile,
+                hitPoint,
+                hitNormal));
         }
 
         if (notifyOther)
         {
-            otherProjectile.NotifyReceiver(
-                new ProjectileCollisionInfo(otherProjectile, thisCollider, this));
+            otherProjectile.NotifyReceiver(new ProjectileCollisionInfo(
+                otherProjectile,
+                otherCollider,
+                thisCollider,
+                this,
+                hitPoint,
+                -hitNormal));
         }
     }
 

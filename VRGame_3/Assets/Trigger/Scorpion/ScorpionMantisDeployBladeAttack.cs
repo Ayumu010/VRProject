@@ -81,7 +81,10 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         if (!initialized || bladeVisual == null)
             return;
 
+        PlayerDamageHitboxRig.SyncAllForCombat();
+
         int pointCount = bladeVisual.AttackPathPointCount;
+
         if (pointCount < 4)
             return;
 

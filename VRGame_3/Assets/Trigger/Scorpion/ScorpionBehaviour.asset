@@ -69,7 +69,7 @@ MonoBehaviour:
   mantisBendConstraintStrength: 0.3
   mantisVelocityDamping: 0.97
   mantisBladeMeshResolution: 64
-  mantisDeployDuration: 0.04
+  mantisDeployDuration: 1
   mantisActiveDuration: 0.2
   mantisRetractDuration: 0.06
   mantisDamage: 15
@@ -77,4 +77,4 @@ MonoBehaviour:
   mantisSweepRadius: 0.02
   mantisSwingResetDelay: 0.15
   logStateChanges: 0
-  logDamageHits: 0
+  logDamageHits: 1

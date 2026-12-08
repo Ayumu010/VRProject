@@ -87,6 +87,9 @@ public sealed class ScorpionBladeAttack : MonoBehaviour
             return;
         }
 
+        // 攻撃判定を行う前に、全プレイヤーの身体Hitboxを最新位置へ同期する。
+        PlayerDamageHitboxRig.SyncAllForCombat();
+
         Vector3 currentBase = bladeVisual.BladeBase.position;
         Vector3 currentTip = bladeVisual.BladeTip.position;
 

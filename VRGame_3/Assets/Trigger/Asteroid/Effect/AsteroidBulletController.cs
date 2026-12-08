@@ -53,6 +53,8 @@ public class AsteroidBulletController : MonoBehaviour
     private Transform ownerRoot;
     private bool ownerInitialized;
 
+    private ProjectileProfile runtimeProjectileProfile;
+
     private void Awake()
     {
         if (cubeVisual != null)
@@ -68,19 +70,28 @@ public class AsteroidBulletController : MonoBehaviour
         ulong ownerId,
         Transform ownerRoot)
     {
+        InitializeOwner(ownerId, ownerRoot, null);
+    }
+
+    public void InitializeOwner(
+        ulong ownerId,
+        Transform ownerRoot,
+        ProjectileProfile projectileProfile)
+    {
         if (ownerRoot == null)
         {
             Debug.LogError(
                 "OwnerRootが設定されていません。",
-                this
-            );
+                this);
 
             ownerInitialized = false;
+            runtimeProjectileProfile = null;
             return;
         }
 
         this.ownerId = ownerId;
         this.ownerRoot = ownerRoot;
+        runtimeProjectileProfile = projectileProfile;
         ownerInitialized = true;
     }
 
@@ -97,6 +108,19 @@ public class AsteroidBulletController : MonoBehaviour
         StartCoroutine(AnimateCubeScale());
         StartCoroutine(Sequence());
     }
+
+    private GameObject ResolveProjectilePrefab()
+    {
+        if (runtimeProjectileProfile != null &&
+            runtimeProjectileProfile.ProjectilePrefab != null)
+        {
+            return runtimeProjectileProfile.ProjectilePrefab;
+        }
+
+        // Profile未設定、またはProfile側Prefab未指定なら旧Inspector設定を使う。
+        return projectilePrefab;
+    }
+
 
     /// <summary>
     /// Inspector設定の確認
@@ -140,34 +164,29 @@ public class AsteroidBulletController : MonoBehaviour
             return false;
         }
 
-        if (projectilePrefab == null)
+        GameObject resolvedProjectilePrefab = ResolveProjectilePrefab();
+
+        if (resolvedProjectilePrefab == null)
         {
             Debug.LogError(
-                "ProjectilePrefabが設定されていません。",
-                this
-            );
+                "ProjectilePrefabが設定されていません。Profileまたは旧ProjectilePrefabを設定してください。",
+                this);
             return false;
         }
 
-        // ProjectileControllerの存在確認
-        if (!projectilePrefab.TryGetComponent<ProjectileController>(
-            out _))
+        if (!resolvedProjectilePrefab.TryGetComponent<ProjectileController>(out _))
         {
             Debug.LogError(
                 "ProjectilePrefabのRootにProjectileControllerがありません。",
-                this
-            );
+                this);
             return false;
         }
 
-        // ProjectileCollisionSystemの存在確認
-        if (!projectilePrefab.TryGetComponent<ProjectileCollisionSystem>(
-            out _))
+        if (!resolvedProjectilePrefab.TryGetComponent<ProjectileCollisionSystem>(out _))
         {
             Debug.LogError(
                 "ProjectilePrefabのRootにProjectileCollisionSystemがありません。",
-                this
-            );
+                this);
             return false;
         }
 
@@ -289,11 +308,17 @@ public class AsteroidBulletController : MonoBehaviour
         Vector3 projectileScale = transform.lossyScale;
 
         // Projectileを生成
+        GameObject resolvedProjectilePrefab = ResolveProjectilePrefab();
+        if (resolvedProjectilePrefab == null)
+        {
+            Debug.LogError("ProjectilePrefabを解決できません。", this);
+            return false;
+        }
+
         GameObject projectileObject = Instantiate(
-            projectilePrefab,
+            resolvedProjectilePrefab,
             spawnPosition,
-            spawnRotation
-        );
+            spawnRotation);
 
         // AsteroidBulletと同じスケールに設定
         projectileObject.transform.localScale =
@@ -331,6 +356,18 @@ public class AsteroidBulletController : MonoBehaviour
             ownerId,
             ownerRoot
         );
+
+        if (runtimeProjectileProfile != null &&
+             !projectileController.ConfigureProfile(runtimeProjectileProfile))
+        {
+            Debug.LogError(
+                "ProjectileProfileの適用に失敗したため、発射を中止します。",
+                projectileObject);
+
+            Destroy(projectileObject);
+            return false;
+        }
+
 
         // 発射方向を取得
         Vector3 direction =

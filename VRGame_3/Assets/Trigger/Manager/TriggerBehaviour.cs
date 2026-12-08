@@ -163,21 +163,35 @@ public abstract class TriggerBehaviour : ScriptableObject
 
         value = Mathf.Clamp01(value);
 
-        currentValues.TryGetValue(control, out float previousValue);
-        if (Mathf.Approximately(previousValue, value))
+        bool hadPreviousValue =
+            currentValues.TryGetValue(control, out float previousValue);
+
+        if (hadPreviousValue && Mathf.Approximately(previousValue, value))
             return;
 
-        // 手の損傷で入力できなくなった場合、
-        // 継続中のアナログ入力も0に戻す。
+        // 手の損傷などで使用制限された場合、継続中の入力を0へ戻す。
         if (value > 0.0001f && !CanReceiveHandInput())
         {
             if (currentValues.Remove(control))
-            {
                 OnValueInput(control, 0f);
-            }
 
             return;
         }
+
+        // 0付近は入力終了として扱う。
+        // それまで値を受け取っていた場合に限り、終了通知を送る。
+        if (value <= 0.0001f)
+        {
+            if (currentValues.Remove(control))
+                OnValueInput(control, 0f);
+
+            return;
+        }
+
+        // ここが現行HEADで欠落している処理。
+        // 状態を保存してから派生Behaviourへ値を通知する。
+        currentValues[control] = value;
+        OnValueInput(control, value);
     }
 
     // -----------------------------------------------------------------

@@ -176,39 +176,39 @@ public class AsteroidCubePiece : MonoBehaviour
         ulong ownerId,
         Transform ownerRoot)
     {
+        return InitializeOwner(ownerId, ownerRoot, null);
+    }
+
+    public bool InitializeOwner(
+        ulong ownerId,
+        Transform ownerRoot,
+        ProjectileProfile projectileProfile)
+    {
         if (ownerRoot == null)
         {
             Debug.LogError(
                 "AsteroidCubePiece : Owner Root is missing.",
-                this
-            );
-
+                this);
             return false;
         }
 
         if (bulletController == null)
-        {
-            bulletController =
-                GetComponent<AsteroidBulletController>();
-        }
+            bulletController = GetComponent<AsteroidBulletController>();
 
         if (bulletController == null)
         {
             Debug.LogError(
                 "AsteroidCubePiece : AsteroidBulletController is missing.",
-                this
-            );
-
+                this);
             return false;
         }
 
         bulletController.InitializeOwner(
             ownerId,
-            ownerRoot
-        );
+            ownerRoot,
+            projectileProfile);
 
         ownerInitialized = true;
-
         return true;
     }
 

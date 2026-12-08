@@ -14,11 +14,11 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
     [SerializeField] private GameObject projectileVisual;
     [SerializeField] private ProjectileCollisionSystem collisionSystem;
 
-    [Header("Flight Settings")]
+    [Header("Legacy Flight Settings")]
     [SerializeField] private float speed = 20f;
     [SerializeField] private float maxFlightTime = 5f;
 
-    [Header("Shield Interaction")]
+    [Header("Legacy Shield Interaction")]
     [SerializeField, Min(0f)]
     private float shieldDamage = 10f;
 
@@ -30,9 +30,14 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
     private float initialObjectScale;
     private Renderer[] projectileRenderers;
 
+    private ProjectileProfile profile;
+    private IProjectileFlightRuntime flightRuntime;
+    private IProjectileImpactRuntime impactRuntime;
+
     private bool isFlying;
     private bool hasLaunched;
     private float flightTimer;
+    private Vector3 currentFlightDirection;
 
     private void Awake()
     {
@@ -48,6 +53,15 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
         if (collisionSystem == null)
             collisionSystem = GetComponent<ProjectileCollisionSystem>();
 
+        if (rb == null || hitCollider == null || trailRenderer == null || collisionSystem == null)
+        {
+            Debug.LogError(
+                "ProjectileController: Rigidbody / Collider / TrailRenderer / ProjectileCollisionSystemã®å‚ç…§ã‚’è§£æ±ºã§ãã¾ã›ã‚“ã€‚",
+                this);
+            enabled = false;
+            return;
+        }
+
         trailRenderer.emitting = false;
         rb.isKinematic = true;
         hitCollider.enabled = false;
@@ -60,8 +74,7 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
 
         initialObjectScale = Mathf.Max(
             GetScaleMagnitude(trailScaleSource.lossyScale),
-            0.0001f
-        );
+            0.0001f);
 
         if (projectileVisual != null)
         {
@@ -71,55 +84,111 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
             if (projectileRenderers.Length == 0)
             {
                 Debug.LogWarning(
-                    "ProjectileVisual‚ÉRenderer‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB",
-                    this
-                );
+                    "ProjectileVisualã«RendererãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã€‚",
+                    this);
             }
         }
 
         float headCurveValue = trailRenderer.widthCurve.Evaluate(0f);
-
         if (headCurveValue <= 0.0001f)
         {
             Debug.LogWarning(
-                "Trail Renderer‚ÌWidth Curve‚ÌTime 0‘¤‚ª0‚Å‚·B’e‘¤‚Ìæ’[•‚ğ‡‚í‚¹‚é‚É‚ÍAŠJn’l‚ğ0‚æ‚è‘å‚«‚­‚µ‚Ä‚­‚¾‚³‚¢B",
-                this
-            );
+                "Trail Rendererã®Width Curveã®Time 0å´ãŒ0ã§ã™ã€‚å¼¾å´ã®å…ˆç«¯å¹…ã‚’åˆã‚ã›ã‚‹ã«ã¯ã€é–‹å§‹å€¤ã‚’0ã‚ˆã‚Šå¤§ããã—ã¦ãã ã•ã„ã€‚",
+                this);
         }
     }
 
     /// <summary>
-    /// ’e‚ğ”­Ë‚·‚éB
-    /// ignoredColliders‚É‚Í”­ËŒ³Cube‚âƒvƒŒƒCƒ„[‚È‚ÇAŒÂ•Ê‚É–³‹‚µ‚½‚¢Collider‚ğ“n‚·B
-    /// ProjectileCollisionSystem.Initialize‚ÍA‚±‚ÌŠÖ”‚ğŒÄ‚Ô‘O‚ÉÏ‚Ü‚¹‚é‚±‚ÆB
+    /// ç™ºå°„å‰ã«ProjectileProfileã‚’é©ç”¨ã™ã‚‹ã€‚
+    /// 1ç™ºã®Projectileã«å¯¾ã—ã¦ä¸€åº¦ã ã‘å‘¼ã³å‡ºã™ã€‚
     /// </summary>
-    public void Launch(
-        Vector3 direction,
-        Collider[] ignoredColliders = null
-    )
+    public bool ConfigureProfile(ProjectileProfile newProfile)
     {
         if (hasLaunched)
         {
-            Debug.LogWarning("‚±‚Ì’e‚ÍŠù‚É”­Ë‚³‚ê‚Ä‚¢‚Ü‚·B", this);
+            Debug.LogError(
+                "ProjectileController: ç™ºå°„å¾Œã«Profileã‚’å¤‰æ›´ã™ã‚‹ã“ã¨ã¯ã§ãã¾ã›ã‚“ã€‚",
+                this);
+            return false;
+        }
+
+        if (newProfile == null)
+        {
+            Debug.LogError(
+                "ProjectileController: ProjectileProfileãŒnullã§ã™ã€‚",
+                this);
+            return false;
+        }
+
+        profile = newProfile;
+        speed = profile.Speed;
+        maxFlightTime = profile.Lifetime;
+        shieldDamage = profile.ShieldDamage;
+
+        flightRuntime = profile.FlightModule != null
+            ? profile.FlightModule.CreateRuntime()
+            : null;
+
+        impactRuntime = profile.ImpactModule != null
+            ? profile.ImpactModule.CreateRuntime()
+            : null;
+
+        if (profile.FlightModule != null && flightRuntime == null)
+        {
+            Debug.LogError(
+                $"ProjectileController: Flight Module '{profile.FlightModule.name}' ãŒRuntimeã‚’ç”Ÿæˆã§ãã¾ã›ã‚“ã§ã—ãŸã€‚",
+                this);
+            profile = null;
+            flightRuntime = null;
+            impactRuntime = null;
+            return false;
+        }
+
+        if (profile.ImpactModule != null && impactRuntime == null)
+        {
+            Debug.LogError(
+                $"ProjectileController: Impact Module '{profile.ImpactModule.name}' ãŒRuntimeã‚’ç”Ÿæˆã§ãã¾ã›ã‚“ã§ã—ãŸã€‚",
+                this);
+            profile = null;
+            flightRuntime = null;
+            impactRuntime = null;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// å¼¾ã‚’ç™ºå°„ã™ã‚‹ã€‚
+    /// ignoredCollidersã«ã¯ç™ºå°„å…ƒCubeãªã©ã€å€‹åˆ¥ã«ç„¡è¦–ã—ãŸã„Colliderã‚’æ¸¡ã™ã€‚
+    /// ProjectileCollisionSystem.Initializeã¯ã€ã“ã®é–¢æ•°ã‚’å‘¼ã¶å‰ã«æ¸ˆã¾ã›ã‚‹ã“ã¨ã€‚
+    /// </summary>
+    public void Launch(
+        Vector3 direction,
+        Collider[] ignoredColliders = null)
+    {
+        if (hasLaunched)
+        {
+            Debug.LogWarning("ã“ã®å¼¾ã¯æ—¢ã«ç™ºå°„ã•ã‚Œã¦ã„ã¾ã™ã€‚", this);
             return;
         }
 
         if (direction.sqrMagnitude < 0.000001f)
         {
-            Debug.LogError("”­Ë•ûŒü‚ªƒ[ƒ‚Å‚·B", this);
+            Debug.LogError("ç™ºå°„æ–¹å‘ãŒã‚¼ãƒ­ã§ã™ã€‚", this);
             return;
         }
 
         if (collisionSystem == null || !collisionSystem.IsInitialized)
         {
             Debug.LogError(
-                "ProjectileCollisionSystem‚ª‰Šú‰»‚³‚ê‚Ä‚¢‚Ü‚¹‚ñBLaunch‚æ‚è‘O‚ÉInitialize(ownerId, ownerRoot)‚ğŒÄ‚Ño‚µ‚Ä‚­‚¾‚³‚¢B",
-                this
-            );
+                "ProjectileCollisionSystemãŒåˆæœŸåŒ–ã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚Launchã‚ˆã‚Šå‰ã«Initialize(ownerId, ownerRoot)ã‚’å‘¼ã³å‡ºã—ã¦ãã ã•ã„ã€‚",
+                this);
             return;
         }
 
         direction.Normalize();
+        currentFlightDirection = direction;
 
         hasLaunched = true;
         isFlying = true;
@@ -129,7 +198,6 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
             projectileVisual.SetActive(true);
 
         rb.isKinematic = false;
-
         rb.collisionDetectionMode =
             hitCollider is BoxCollider ||
             hitCollider is SphereCollider ||
@@ -138,33 +206,24 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
                 : CollisionDetectionMode.ContinuousSpeculative;
 
         rb.angularVelocity = Vector3.zero;
-
         hitCollider.enabled = true;
 
-        // “¯‚¶Owner‚ÌŠù‘¶’eA‚¨‚æ‚Ñ”­ËÒ©g‚ÌCollider‚Æ‚ÌÕ“Ë‚ğ–³‹‚·‚éB
-        // ©•ª‚ÌCollider‚ğ—LŒø‰»‚µ‚½Œã‚ÉŒÄ‚Ô•K—v‚ª‚ ‚éB
+        // Collideræœ‰åŠ¹åŒ–å¾Œã«Ownerã¨åŒã˜å¼¾ãƒ»ç™ºå°„è€…è‡ªèº«ã¨ã®è¡çªé™¤å¤–ã‚’æ›´æ–°ã™ã‚‹ã€‚
         collisionSystem.RefreshOwnerCollisionIgnores();
 
-        // Šù‘¶d—lFCube‚È‚ÇAŒÄ‚Ño‚µ‘¤‚©‚ç“n‚³‚ê‚½Collider‚à–³‹‚·‚éB
         if (ignoredColliders != null)
         {
             foreach (Collider other in ignoredColliders)
             {
-                if (other == null)
+                if (other == null ||
+                    !other.enabled ||
+                    !other.gameObject.activeInHierarchy ||
+                    other == hitCollider)
+                {
                     continue;
-
-                if (!other.enabled || !other.gameObject.activeInHierarchy)
-                    continue;
-
-                if (other == hitCollider)
-                    continue;
+                }
 
                 Physics.IgnoreCollision(hitCollider, other, true);
-
-                Debug.Log(
-                    $"Projectile : Ignore Collision With {other.name}",
-                    other
-                );
             }
         }
 
@@ -172,7 +231,49 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
         trailRenderer.Clear();
         trailRenderer.emitting = true;
 
-        rb.linearVelocity = direction * speed;
+        if (flightRuntime != null)
+        {
+            try
+            {
+                flightRuntime.Initialize(CreateRuntimeContext(), direction);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception, this);
+                Debug.LogError(
+                    "ProjectileController: Flight Moduleã®åˆæœŸåŒ–ã«å¤±æ•—ã—ãŸãŸã‚ã€ç›´é€²é£›ç¿”ã¸Fallbackã—ã¾ã™ã€‚",
+                    this);
+                flightRuntime = null;
+                rb.linearVelocity = direction * speed;
+            }
+        }
+        else
+        {
+            // Profileæœªè¨­å®šã®æ—¢å­˜Prefabã€ãŠã‚ˆã³FlightModuleæœªè¨­å®šProfileã¨ã®äº’æ›å‹•ä½œã€‚
+            rb.linearVelocity = direction * speed;
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (!isFlying || flightRuntime == null)
+            return;
+
+        try
+        {
+            flightRuntime.FixedTick(
+                CreateRuntimeContext(),
+                Time.fixedDeltaTime);
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+            Debug.LogError(
+                "ProjectileController: Flight Moduleã®æ›´æ–°ã«å¤±æ•—ã—ãŸãŸã‚ã€ç¾åœ¨æ–¹å‘ã¸ã®ç›´é€²ã¸Fallbackã—ã¾ã™ã€‚",
+                this);
+            flightRuntime = null;
+            rb.linearVelocity = currentFlightDirection * speed;
+        }
     }
 
     private void Update()
@@ -181,16 +282,13 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
             return;
 
         flightTimer += Time.deltaTime;
-
         if (flightTimer >= maxFlightTime)
-        {
             StopFlight();
-        }
     }
 
     private void LateUpdate()
     {
-        if (trailRenderer == null)
+        if (trailRenderer == null || trailScaleSource == null)
             return;
 
         float currentScale = GetScaleMagnitude(trailScaleSource.lossyScale);
@@ -198,23 +296,30 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
 
         trailRenderer.time = Mathf.Max(
             0.01f,
-            initialTrailTime * scaleRatio
-        );
+            initialTrailTime * scaleRatio);
 
         if (projectileVisual == null || !projectileVisual.activeInHierarchy)
             return;
 
         float currentVisualWidth = GetProjectileVisualWidth();
-
         if (currentVisualWidth <= 0.0001f)
             return;
 
         float headCurveValue = trailRenderer.widthCurve.Evaluate(0f);
-
         if (headCurveValue <= 0.0001f)
             return;
 
         trailRenderer.widthMultiplier = currentVisualWidth / headCurveValue;
+    }
+
+    private ProjectileRuntimeContext CreateRuntimeContext()
+    {
+        return new ProjectileRuntimeContext(
+            this,
+            rb,
+            transform,
+            profile,
+            collisionSystem);
     }
 
     private float GetScaleMagnitude(Vector3 scale)
@@ -222,8 +327,7 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
         return Mathf.Max(
             Mathf.Abs(scale.x),
             Mathf.Abs(scale.y),
-            Mathf.Abs(scale.z)
-        );
+            Mathf.Abs(scale.z));
     }
 
     private float GetProjectileVisualWidth()
@@ -256,59 +360,82 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
         return Mathf.Max(
             combinedBounds.size.x,
             combinedBounds.size.y,
-            combinedBounds.size.z
-        );
+            combinedBounds.size.z);
     }
 
     /// <summary>
-    /// ProjectileCollisionSystem‚©‚çÕ“Ë’Ê’m‚ğó‚¯æ‚éB
-    /// ÀÛ‚Ì’â~E‹OÕ‚ÌƒtƒF[ƒh‘Ò‚¿E”jŠü‚ÍŠù‘¶‚ÌStopFlight‚É”C‚¹‚éB
+    /// ProjectileCollisionSystemã‹ã‚‰è¡çªé€šçŸ¥ã‚’å—ã‘å–ã‚Šã€Impact Moduleã¸å§”è­²ã™ã‚‹ã€‚
     /// </summary>
-
-    public void OnProjectileCollision(
-        ProjectileCollisionInfo collisionInfo)
+    public void OnProjectileCollision(ProjectileCollisionInfo collisionInfo)
     {
         if (!isFlying)
             return;
 
-        string otherName =
-            collisionInfo.OtherObject != null
-                ? collisionInfo.OtherObject.name
-                : "Unknown";
+        string otherName = collisionInfo.OtherObject != null
+            ? collisionInfo.OtherObject.name
+            : "Unknown";
 
-        Debug.Log(
-            $"Projectile Collision : {otherName}",
-            this
-        );
+        Debug.Log($"Projectile Collision : {otherName}", this);
 
-        ShieldSurface shield =
-            collisionInfo.OtherCollider != null
-                ? collisionInfo.OtherCollider
-                    .GetComponentInParent<ShieldSurface>()
-                : null;
+        ProjectileImpactResponse response =
+            ProjectileImpactResponse.Stop;
+
+        if (impactRuntime != null)
+        {
+            ProjectileImpactContext context = new ProjectileImpactContext(
+                this,
+                profile,
+                collisionInfo,
+                collisionSystem.OwnerId,
+                collisionSystem.OwnerRoot,
+                profile != null ? profile.Damage : 0f,
+                shieldDamage);
+
+            try
+            {
+                response = impactRuntime.OnImpact(context);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception, this);
+                // å‘½ä¸­Moduleã®ä¾‹å¤–ã§å¼¾ãŒé£›ã³ç¶šã‘ãªã„ã‚ˆã†ã€å®‰å…¨å´ã«åœæ­¢ã™ã‚‹ã€‚
+                response = ProjectileImpactResponse.Stop;
+            }
+        }
+        else
+        {
+            // Profileæœªè¨­å®šã®æ—¢å­˜Prefabã¨ã®äº’æ›å‡¦ç†ã€‚
+            ApplyLegacyShieldHit(collisionInfo);
+        }
+
+        if (response == ProjectileImpactResponse.Stop)
+            StopFlight();
+    }
+
+    private void ApplyLegacyShieldHit(ProjectileCollisionInfo collisionInfo)
+    {
+        ShieldSurface shield = collisionInfo.OtherCollider != null
+            ? collisionInfo.OtherCollider.GetComponentInParent<ShieldSurface>()
+            : null;
 
         if (shield != null)
         {
             shield.ReceiveProjectileHit(
                 shieldDamage,
-                collisionInfo.Self
-            );
+                collisionInfo.Self);
         }
-
-        StopFlight();
     }
 
     /// <summary>
-    /// ’e‚ÌˆÚ“®‚ğ’â~‚µA‹OÕ‚ªÁ‚¦‚Ä‚©‚ç”jŠü‚·‚éB
+    /// å¼¾ã®ç§»å‹•ã‚’åœæ­¢ã—ã€è»Œè·¡ãŒæ¶ˆãˆã¦ã‹ã‚‰ç ´æ£„ã™ã‚‹ã€‚
     /// </summary>
     private void StopFlight()
     {
         if (!isFlying)
             return;
 
-        Debug.Log("Projectile : StopFlight Called", this);
-
         isFlying = false;
+        flightRuntime = null;
 
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
@@ -326,9 +453,7 @@ public class ProjectileController : MonoBehaviour, IProjectileCollisionReceiver
     private IEnumerator DestroyAfterTrailFade()
     {
         while (trailRenderer != null && trailRenderer.positionCount > 0)
-        {
             yield return null;
-        }
 
         Destroy(gameObject);
     }

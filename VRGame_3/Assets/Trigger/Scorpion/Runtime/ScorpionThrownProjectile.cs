@@ -134,6 +134,48 @@ public sealed class ScorpionThrownProjectile : MonoBehaviour, IProjectileCollisi
         return true;
     }
 
+    /// <summary>
+    /// プレイヤー身体Hitboxなど、Trigger Colliderに対する命中処理。
+    /// 通常のOnCollisionEnterではTrigger Colliderを検出できないため、
+    /// 投擲スコーピオン側で補完する。
+    /// </summary>
+    private void OnTriggerEnter(Collider otherCollider)
+    {
+        if (!isLaunched ||
+            isStuck ||
+            otherCollider == null ||
+            collisionSystem == null)
+        {
+            return;
+        }
+
+        // 発射者自身の身体には命中させない。
+        if (playerRoot != null &&
+            (otherCollider.transform == playerRoot ||
+             otherCollider.transform.IsChildOf(playerRoot)))
+        {
+            return;
+        }
+
+        // 無関係なTriggerには刺さらないようにする。
+        bool isShield =
+            otherCollider.GetComponentInParent<ShieldSurface>() != null;
+
+        bool hasDamageReceiver =
+            FindDamageReceiver(otherCollider) != null;
+
+        if (!isShield && !hasDamageReceiver)
+            return;
+
+        ProjectileCollisionInfo collisionInfo =
+            new ProjectileCollisionInfo(
+                collisionSystem,
+                otherCollider,
+                null);
+
+        OnProjectileCollision(collisionInfo);
+    }
+
     public void OnProjectileCollision(ProjectileCollisionInfo collisionInfo)
     {
         if (!isLaunched || isStuck || collisionInfo.OtherCollider == null)
