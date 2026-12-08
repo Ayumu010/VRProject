@@ -24,6 +24,11 @@ namespace AdaptiveHands
         [SerializeField] private HandPoseController poseController;
         [SerializeField] private InputActionAsset inputActions;
 
+        [Header("Damage Integration")]
+        [SerializeField]
+        [Tooltip("未設定の場合は親階層からIPlayerDamageSystemを自動取得する。")]
+        private MonoBehaviour damageSystemComponent;
+
         [Header("Controller")]
         [SerializeField] private HandSide handSide;
 
@@ -65,6 +70,9 @@ namespace AdaptiveHands
 
         private InputAction trigger;
         private InputAction grip;
+
+        private IPlayerDamageSystem damageSystem;
+        private bool damageSystemResolved;
 
         private InputAction triggerTouch;
         private InputAction triggerProximity;
@@ -117,6 +125,7 @@ namespace AdaptiveHands
                 return;
             }
 
+            ResolveDamageSystem();
             InputActionMap map = null;
 
             if (inputActions != null)
@@ -176,6 +185,116 @@ namespace AdaptiveHands
             }
 
             initialized = true;
+        }
+
+        /// <summary>
+        /// IPlayerDamageSystemを取得する。
+        /// Inspector参照がなければ親階層から自動検索する。
+        /// </summary>
+        private void ResolveDamageSystem()
+        {
+            if (damageSystemResolved)
+                return;
+
+            damageSystemResolved = true;
+
+            // Inspector参照を優先する。
+            if (damageSystemComponent != null)
+            {
+                damageSystem =
+                    damageSystemComponent as IPlayerDamageSystem;
+
+                if (damageSystem != null &&
+                    damageSystemComponent.isActiveAndEnabled)
+                {
+                    return;
+                }
+
+                Debug.LogWarning(
+                    "AdaptiveHandInputDriver: Assigned Damage System " +
+                    "does not implement IPlayerDamageSystem or is disabled. " +
+                    "Searching parent hierarchy.",
+                    this);
+
+                damageSystem = null;
+                damageSystemComponent = null;
+            }
+
+            // 手の親階層から検索する。
+            MonoBehaviour[] components =
+                GetComponentsInParent<MonoBehaviour>(true);
+
+            for (int i = 0; i < components.Length; i++)
+            {
+                MonoBehaviour component = components[i];
+
+                if (component == null ||
+                    !component.isActiveAndEnabled)
+                {
+                    continue;
+                }
+
+                if (component is IPlayerDamageSystem found)
+                {
+                    damageSystemComponent = component;
+                    damageSystem = found;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 手の損傷率から指の操作倍率を取得する。
+        /// </summary>
+        private float GetHandControlMultiplier()
+        {
+            ResolveDamageSystem();
+
+            if (damageSystem == null ||
+                damageSystemComponent == null)
+            {
+                // 損傷管理がない既存環境では通常動作。
+                return 1f;
+            }
+
+            TriggerSide side =
+                handSide == HandSide.Right
+                    ? TriggerSide.Main
+                    : TriggerSide.Sub;
+
+            float multiplier =
+                damageSystem.GetHandControlMultiplier(side);
+
+            if (float.IsNaN(multiplier) ||
+                float.IsInfinity(multiplier))
+            {
+                return 1f;
+            }
+
+            return Mathf.Clamp01(multiplier);
+        }
+
+        /// <summary>
+        /// 手の損傷倍率を各アナログ入力に適用する。
+        /// </summary>
+        private void ApplyHandDamageMultiplier(
+            ref float triggerValue,
+            ref float gripValue,
+            ref float proximityValue,
+            ref float curlValue,
+            ref float slideValue,
+            ref float forceValue,
+            ref float thumbValue)
+        {
+            float multiplier = GetHandControlMultiplier();
+
+            triggerValue *= multiplier;
+            gripValue *= multiplier;
+            proximityValue *= multiplier;
+            curlValue *= multiplier;
+            slideValue *= multiplier;
+            forceValue *= multiplier;
+            thumbValue *= multiplier;
         }
 
         private InputAction FindAction(
@@ -324,15 +443,32 @@ namespace AdaptiveHands
             // Use manually configured inputs in Unity Editor.
             if (useDebugInput)
             {
+                float debugTriggerValue = debugTrigger;
+                float debugGripValue = debugGrip;
+                float debugProximityValue = debugTriggerProximity;
+                float debugCurlValue = debugTriggerCurl;
+                float debugSlideValue = debugTriggerSlide;
+                float debugForceValue = debugTriggerForce;
+                float debugThumbValue = debugThumbProximity;
+
+                ApplyHandDamageMultiplier(
+                    ref debugTriggerValue,
+                    ref debugGripValue,
+                    ref debugProximityValue,
+                    ref debugCurlValue,
+                    ref debugSlideValue,
+                    ref debugForceValue,
+                    ref debugThumbValue);
+
                 inputState = new HandInputState(
-                    debugTrigger,
-                    debugGrip,
+                    debugTriggerValue,
+                    debugGripValue,
                     debugTriggerTouch,
-                    debugTriggerProximity,
-                    debugTriggerCurl,
-                    debugTriggerSlide,
-                    debugTriggerForce,
-                    debugThumbProximity,
+                    debugProximityValue,
+                    debugCurlValue,
+                    debugSlideValue,
+                    debugForceValue,
+                    debugThumbValue,
                     debugThumbrestTouched,
                     debugThumbstickTouched,
                     debugPrimaryTouched,
@@ -357,6 +493,16 @@ namespace AdaptiveHands
             float forceValue = ReadAxis(triggerForce);
 
             float thumbValue = ReadAxis(thumbProximity);
+
+            // Hand injury multiplier.
+            ApplyHandDamageMultiplier(
+                ref triggerValue,
+                ref gripValue,
+                ref proximityValue,
+                ref curlValue,
+                ref slideValue,
+                ref forceValue,
+                ref thumbValue);
 
             bool thumbrest = ReadButton(thumbrestTouched);
 
@@ -393,5 +539,6 @@ namespace AdaptiveHands
             // Keep PoseHandDynamic out of the normal trigger path.
             // Calling it here previously caused the arm to snap.
         }
+
     }
 }

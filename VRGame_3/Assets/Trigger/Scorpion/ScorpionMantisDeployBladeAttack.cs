@@ -11,8 +11,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
 {
     private const int MaximumOverlapResults = 32;
     private const int MaximumCastResults = 32;
-    private const int CurrentPathSegmentSamples = 14;
-    private const int MovingPointSamples = 9;
+    private const int CurrentPathSegmentSamples = 28;
+    private const int MovingPointSamples = 17;
 
     private ScorpionMantisDeployBladeVisual bladeVisual;
     private Transform ownerRoot;

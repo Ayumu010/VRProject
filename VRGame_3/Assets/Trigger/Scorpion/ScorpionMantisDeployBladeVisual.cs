@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// 片手から展開するマンティス刃の形状とメッシュを生成する。
-/// 展開開始時に手の位置・向きを固定し、その後は手に追従しない。
+/// 展開方向は開始時に固定し、根元は手に接続したまま位置ノイズを安定化する。
 /// 刃は一定長の区間で構成し、区間ごとの最大曲げ角度を制限して
 /// 硬質な連続ブレードとして大きく蛇行させる。
 /// </summary>
@@ -14,6 +14,16 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private const int CrossSectionVertexCount = 4;
     private const float FixedSimulationStep = 1f / 90f;
     private const int MaximumSubSteps = 4;
+
+    // 手の細かな位置ブレを抑えるOne Euro Filterの設定。
+    // cutoffはHz。移動速度が大きいときは追従性を上げる。
+    private const float RootPositionMinCutoff = 4f;
+    private const float RootPositionBeta = 1.5f;
+    private const float RootVelocityCutoff = 2f;
+
+    // 手元からこの距離までの区間で、実際の手位置から安定化位置へ滑らかに移行する。
+    // 根元の点自体は常にHandAttachPointに一致する。
+    private const float RootStabilizationDistance = 1.0f;
 
     private Transform handAnchor;
     private Transform playerRoot;
@@ -31,8 +41,17 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private Vector3 localOriginOffset;
     private Vector3 localDirection;
 
-    // 展開開始時に確定し、収納完了まで変更しないワールド座標系。
+    // 発動時の手首ローカルオフセットをワールド方向で固定する。
+    // 手首の回転だけで刃の根元が円運動しないようにする。
+    private Vector3 fixedOriginOffset;
+
+    // 展開開始時に確定し、収納完了まで変更しないワールド方向。
+    // 根元位置だけはHandAttachPointの現在位置へ接続し続ける。
     private Vector3 fixedRootPosition;
+    private Vector3 filteredRootPosition;
+    private Vector3 previousRawRootPosition;
+    private Vector3 filteredRootVelocity;
+    private Vector3 rootStabilizationOffset;
     private Vector3 fixedForward;
     private Vector3 fixedSide;
     private Vector3 fixedUp;
@@ -54,6 +73,7 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
     private bool initialized;
     private bool handFrameCaptured;
+    private bool rootFilterInitialized;
     private bool chainInitialized;
     private bool waveMotionStarted;
 
@@ -235,7 +255,16 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         if (handAnchor == null)
             return;
 
-        fixedRootPosition = handAnchor.TransformPoint(localOriginOffset);
+        // オフセット方向は発動時に固定する。
+        // 以降はhandAnchor.positionの移動だけを根元に反映し、
+        // 手首の回転によるオフセットの振り回しは伝えない。
+        fixedOriginOffset = handAnchor.TransformVector(localOriginOffset);
+        fixedRootPosition = handAnchor.position + fixedOriginOffset;
+        filteredRootPosition = fixedRootPosition;
+        previousRawRootPosition = fixedRootPosition;
+        filteredRootVelocity = Vector3.zero;
+        rootStabilizationOffset = Vector3.zero;
+        rootFilterInitialized = true;
 
         fixedForward = handAnchor.TransformDirection(localDirection);
         if (fixedForward.sqrMagnitude <= 0.000001f)
@@ -260,9 +289,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             fixedUp = referenceUp;
         fixedUp.Normalize();
 
-        // これ以降はHandAttachPointの位置・回転を参照しない。
-        // transformも親から切り離し、腕の移動に伴う追従を防ぐ。
-        transform.SetParent(null, true);
+        // transformはHandAttachPointの子のまま維持する。
+        // 刃の方向は固定し、根元位置だけを後続フレームで追従・安定化する。
         handFrameCaptured = true;
     }
 
@@ -304,11 +332,78 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             return;
         }
 
+        UpdateRootPosition(Time.deltaTime);
+
         if (!chainInitialized)
             InitializeChainFromHand();
 
         SimulateChain(Time.deltaTime);
         UpdateMesh();
+    }
+
+    /// <summary>
+    /// 根元は手の位置に接続したまま、刃本体へ伝わる高周波の位置振動だけを抑える。
+    /// One Euro Filterを使い、小さな揺れは平滑化し、大きな手の移動には追従性を上げる。
+    /// </summary>
+    private void UpdateRootPosition(float frameDeltaTime)
+    {
+        if (handAnchor == null || !rootFilterInitialized)
+            return;
+
+        Vector3 rawRootPosition = handAnchor.position + fixedOriginOffset;
+
+        // 根元そのものは必ず現在の手位置に一致させる。
+        fixedRootPosition = rawRootPosition;
+
+        float deltaTime = Mathf.Max(frameDeltaTime, 0.0001f);
+        Vector3 rawVelocity =
+            (rawRootPosition - previousRawRootPosition) / deltaTime;
+
+        float derivativeAlpha = CalculateFilterAlpha(
+            RootVelocityCutoff,
+            deltaTime);
+
+        filteredRootVelocity = Vector3.Lerp(
+            filteredRootVelocity,
+            rawVelocity,
+            derivativeAlpha);
+
+        float adaptiveCutoff =
+            RootPositionMinCutoff +
+            RootPositionBeta * filteredRootVelocity.magnitude;
+
+        float positionAlpha = CalculateFilterAlpha(
+            adaptiveCutoff,
+            deltaTime);
+
+        filteredRootPosition = Vector3.Lerp(
+            filteredRootPosition,
+            rawRootPosition,
+            positionAlpha);
+
+        previousRawRootPosition = rawRootPosition;
+        rootStabilizationOffset = filteredRootPosition - rawRootPosition;
+    }
+
+    private static float CalculateFilterAlpha(float cutoff, float deltaTime)
+    {
+        float safeCutoff = Mathf.Max(0.01f, cutoff);
+        float tau = 1f / (2f * Mathf.PI * safeCutoff);
+        return 1f / (1f + tau / Mathf.Max(deltaTime, 0.0001f));
+    }
+
+    /// <summary>
+    /// 根元の先頭部分は実際の手位置、それより先は平滑化された位置へ徐々に移行する。
+    /// これにより根元を手から離さず、刃全体が手の細かな振動を拾うことを防ぐ。
+    /// </summary>
+    private Vector3 GetStabilizedRoot(float distanceFromRoot)
+    {
+        float blend = Mathf.SmoothStep(
+            0f,
+            1f,
+            Mathf.Clamp01(distanceFromRoot / RootStabilizationDistance));
+
+        return fixedRootPosition + rootStabilizationOffset * blend;
     }
 
     private void SimulateChain(float frameDeltaTime)
@@ -397,8 +492,10 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             float gravityOffset =
                 gravity * currentLength * t * t * 0.04f;
 
+            Vector3 stabilizedRoot = GetStabilizedRoot(currentLength * t);
+
             desiredPositions[i] =
-                fixedRootPosition +
+                stabilizedRoot +
                 fixedForward * (currentLength * t) +
                 waveOffset -
                 fixedUp * gravityOffset;
