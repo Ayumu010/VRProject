@@ -55,14 +55,14 @@ MonoBehaviour:
   branchBladeDirectionEulerOffset: {x: 0, y: 0, z: 0}
   branchBladeDamage: 10
   mantisBladeMaterial: {fileID: 2100000, guid: d9b7db6d3c7d26141849e9c391be2f02, type: 2}
-  mantisBladeLength: 6
+  mantisBladeLength: 12
   mantisBladeWidth: 0.055
   mantisBladeThickness: 0.012
   mantisBladeLocalPosition: {x: 0, y: 0, z: 0.06}
   mantisBladeLocalDirection: {x: 0, y: 0, z: 1}
   mantisSnakeAmplitude: 1.05
   mantisSnakeCycles: 2.2
-  mantisSnakeWaveSpeed: 8
+  mantisSnakeWaveSpeed: 2
   mantisBladeGravity: 0.12
   mantisWaveStiffness: 48
   mantisMaximumBendAngle: 26
