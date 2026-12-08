@@ -70,6 +70,11 @@ public class Asteroid : TriggerBehaviour
     [SerializeField]
     private ProjectileProfile projectileProfile;
 
+    /// <summary>
+    /// Asteroid”h¶Trigger‚ª”­ËProfile‚ğ·‚µ‘Ö‚¦‚é‚½‚ß‚ÌŠg’£“_B
+    /// </summary>
+    protected virtual ProjectileProfile ProjectileProfileForSpawn => projectileProfile;
+
     [Tooltip("Cube‚ÌUŠJ‹——£")]
     [SerializeField, Min(0f)]
     private float scatterRadius = 0.5f;
@@ -371,7 +376,7 @@ public class Asteroid : TriggerBehaviour
         if (!piece.InitializeOwner(
                 runtimeOwnerId,
                 runtimeOwnerRoot,
-                projectileProfile))
+                ProjectileProfileForSpawn))
         {
             DestroySpawned(instance);
 

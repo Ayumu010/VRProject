@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: baf5f1b4fd904910b7d9dbaa2c26755a, type: 3}
+  m_Name: ExplosionImpact_Meteor
+  m_EditorClassIdentifier: Assembly-CSharp::ExplosionImpactModule
+  radius: 2.5
+  affectedLayers:
+    m_Bits: 4294967295
+  occlusionLayers:
+    m_Bits: 4294967295
+  surfaceOffset: 0.015
+  useLinearDamageFalloff: 1
+  minimumDamageRatio: 0.15
+  explosionEffect: {fileID: 0}
+  effectScale: 1
+  maximumEffectLifetime: 8

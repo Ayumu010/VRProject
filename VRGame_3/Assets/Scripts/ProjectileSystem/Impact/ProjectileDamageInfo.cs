@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Projectileから被弾側へ渡すダメージ情報。
-/// HitDirectionはProjectileの進行方向を正規化した値。
+/// HitDirectionは被弾位置から攻撃方向（爆発の場合は爆心地）へ向かう方向。
 /// </summary>
 public readonly struct ProjectileDamageInfo
 {
@@ -33,4 +33,17 @@ public readonly struct ProjectileDamageInfo
 public interface IProjectileDamageReceiver
 {
     void ReceiveProjectileDamage(ProjectileDamageInfo damageInfo);
+}
+
+/// <summary>
+/// Area Damageで同じターゲットを複数回処理しないためのグルーピング契約。
+/// PlayerDamageHitboxは同じPlayerHealthをGroupKeyにし、Player Rootを遮蔽判定に使う。
+/// </summary>
+public interface IProjectileDamageReceiverTarget
+{
+    /// <summary>同じターゲットかどうかを判定する一意キー。PlayerDamageHitboxではPlayerHealth。</summary>
+    UnityEngine.Object ProjectileDamageGroupKey { get; }
+
+    /// <summary>遮蔽判定時に、対象自身のColliderを無視するためのPlayer Root。</summary>
+    Transform ProjectileDamageOcclusionRoot { get; }
 }

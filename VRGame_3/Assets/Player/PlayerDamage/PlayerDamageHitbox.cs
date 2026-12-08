@@ -8,7 +8,8 @@ using UnityEngine;
 public sealed class PlayerDamageHitbox : MonoBehaviour,
     IKogetsuDamageReceiver,
     IScorpionDamageReceiver,
-    IProjectileDamageReceiver
+    IProjectileDamageReceiver,
+    IProjectileDamageReceiverTarget
 {
     [Header("Hitbox Region")]
     [SerializeField]
@@ -57,6 +58,37 @@ public sealed class PlayerDamageHitbox : MonoBehaviour,
 
         ResolveDamageSystem();
         ResolveLeakageEffect();
+    }
+
+
+    /// <summary>
+    /// 同一Playerの複数部位Hitboxを1対象にまとめるキー。
+    /// PlayerHealth（またはIPlayerDamageSystem実装コンポーネント）を返す。
+    /// </summary>
+    public UnityEngine.Object ProjectileDamageGroupKey
+    {
+        get
+        {
+            ResolveDamageSystem();
+            return damageSystemComponent != null
+                ? (UnityEngine.Object)damageSystemComponent
+                : this;
+        }
+    }
+
+    /// <summary>
+    /// 遮蔽判定で同じPlayerのCharacterController等を無視するためのRoot。
+    /// PlayerIdentityがあればそのRootを優先する。
+    /// </summary>
+    public Transform ProjectileDamageOcclusionRoot
+    {
+        get
+        {
+            PlayerIdentity identity = GetComponentInParent<PlayerIdentity>();
+            return identity != null
+                ? identity.RootTransform
+                : transform.root;
+        }
     }
 
 
