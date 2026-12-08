@@ -35,8 +35,15 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
     private Vector3[] currentPositions;
     private Vector3[] desiredPositions;
+
+    // 表示用の中心線。実際の中心線とは分離する。
+    private Vector3[] renderPositions;
+
     private Vector3[] vertices;
     private int[] triangles;
+
+    // 現在メッシュに設定している表示区間数
+    private int lastVisibleSegmentCount = -1;
 
     private Vector3 localOriginOffset;
     private Vector3 localDirection;
@@ -178,13 +185,17 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         currentPositions = new Vector3[resolution + 1];
         desiredPositions = new Vector3[resolution + 1];
+        renderPositions = new Vector3[resolution + 1];
+
         vertices = new Vector3[currentPositions.Length * CrossSectionVertexCount];
         triangles = BuildTriangles(resolution);
+
+        lastVisibleSegmentCount = -1;
 
         generatedMesh.vertices = vertices;
         generatedMesh.triangles = triangles;
         generatedMesh.RecalculateBounds();
-
+        
         extension = 0f;
         simulationTime = 0f;
         currentWaveSpeed = 0f;
@@ -304,21 +315,29 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         }
 
         int segmentCount = currentPositions.Length - 1;
-        float currentLength = maximumLength * Mathf.Max(extension, 0.001f);
 
+        // 中心線は最初から最大長で生成する。
         for (int i = 0; i <= segmentCount; i++)
         {
             float t = i / (float)segmentCount;
-            Vector3 point = fixedRootPosition + fixedForward * (currentLength * t);
+
+            Vector3 point =
+                fixedRootPosition +
+                fixedForward * (maximumLength * t);
+
             currentPositions[i] = point;
             desiredPositions[i] = point;
+            renderPositions[i] = point;
         }
 
         currentPositions[0] = fixedRootPosition;
         desiredPositions[0] = fixedRootPosition;
+        renderPositions[0] = fixedRootPosition;
+
         simulationTime = 0f;
         currentWaveSpeed = 0f;
         waveMotionStarted = false;
+
         chainInitialized = true;
     }
 
@@ -437,16 +456,16 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
     private void SimulateSubStep(float deltaTime)
     {
         int segmentCount = currentPositions.Length - 1;
-        float currentLength = maximumLength * extension;
+
+        // 展開率に関係なく全長を固定する。
+        float currentLength = maximumLength;
 
         if (segmentCount <= 0 || currentLength <= 0.0001f)
             return;
 
         float segmentLength = currentLength / segmentCount;
 
-        // 展開中は初期S字形状を維持し、完全展開した時点から蛇行波を進める。
-        // mantisWaveStiffnessは蛇行波の速度が目標値へ到達する速さ、
-        // mantisVelocityDampingはその速度変化を抑える割合として使用する。
+        // 完全展開した時点から蛇行波を進める。
         if (extension >= 0.98f)
         {
             waveMotionStarted = true;
@@ -459,9 +478,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
                 waveSpeed,
                 waveAccelerationRate * deltaTime);
 
-            // 蛇行波は根元から先端へ一度だけ進む。
-            // 全長分の位相移動が終わったら、その形状を維持する。
             float maximumWavePhase = waveCycles * Mathf.PI * 2f;
+
             simulationTime = Mathf.Min(
                 simulationTime + currentWaveSpeed * deltaTime,
                 maximumWavePhase);
@@ -472,27 +490,26 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             simulationTime = 0f;
         }
 
-        // -------------------------------------------------
-        // 1. 目標となる大きなS字曲線を作る。
-        // -------------------------------------------------
-
+        // 目標となるS字曲線を作る。
         for (int i = 0; i <= segmentCount; i++)
         {
             float t = i / (float)segmentCount;
+
             float phase =
                 t * waveCycles * Mathf.PI * 2f - simulationTime;
 
-            float amplitude = waveAmplitude * extension * t;
+            // 展開率で蛇行幅を縮小しない。
+            float amplitude = waveAmplitude * t;
 
             Vector3 waveOffset =
                 fixedSide * (Mathf.Sin(phase) * amplitude) +
                 fixedUp * (Mathf.Sin(phase * 0.5f) * amplitude * 0.22f);
 
-            // 重力は自由落下させず、先端側にごく小さな垂れを加える。
             float gravityOffset =
                 gravity * currentLength * t * t * 0.04f;
 
-            Vector3 stabilizedRoot = GetStabilizedRoot(currentLength * t);
+            Vector3 stabilizedRoot =
+                GetStabilizedRoot(currentLength * t);
 
             desiredPositions[i] =
                 stabilizedRoot +
@@ -503,11 +520,9 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
         desiredPositions[0] = fixedRootPosition;
 
-        // -------------------------------------------------
-        // 2. 区間長と最大曲げ角度を守って中心線を作る。
-        // -------------------------------------------------
-
+        // 区間長と最大曲げ角度を制約する。
         currentPositions[0] = fixedRootPosition;
+
         Vector3 previousDirection = fixedForward;
 
         for (int i = 1; i <= segmentCount; i++)
@@ -515,11 +530,11 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             Vector3 desiredSegment =
                 desiredPositions[i] - desiredPositions[i - 1];
 
-            Vector3 desiredDirection = desiredSegment.sqrMagnitude > 0.000001f
-                ? desiredSegment.normalized
-                : previousDirection;
+            Vector3 desiredDirection =
+                desiredSegment.sqrMagnitude > 0.000001f
+                    ? desiredSegment.normalized
+                    : previousDirection;
 
-            // 曲げ制約の強さに応じて、目標方向へ寄せる。
             Vector3 guidedDirection = Vector3.Slerp(
                 previousDirection,
                 desiredDirection,
@@ -530,7 +545,6 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
             guidedDirection.Normalize();
 
-            // 隣接する区間が一箇所で急激に折れないようにする。
             Vector3 segmentDirection = Vector3.RotateTowards(
                 previousDirection,
                 guidedDirection,
@@ -543,7 +557,8 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
             segmentDirection.Normalize();
 
             currentPositions[i] =
-                currentPositions[i - 1] + segmentDirection * segmentLength;
+                currentPositions[i - 1] +
+                segmentDirection * segmentLength;
 
             previousDirection = segmentDirection;
         }
@@ -559,9 +574,59 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
         }
 
         int pointCount = currentPositions.Length;
-        Vector3 referenceUp = fixedUp.sqrMagnitude > 0.000001f
-            ? fixedUp
-            : transform.up;
+        int segmentCount = pointCount - 1;
+
+        // 現在どこまで表示するかを計算する。
+        float visibleSegmentPosition =
+            Mathf.Clamp01(extension) * segmentCount;
+
+        int visibleSegmentCount = Mathf.Clamp(
+            Mathf.CeilToInt(visibleSegmentPosition),
+            1,
+            segmentCount);
+
+        int completeSegmentCount =
+            Mathf.FloorToInt(visibleSegmentPosition);
+
+        float partialSegmentRatio =
+            visibleSegmentPosition - completeSegmentCount;
+
+        // 中心線そのものは変更せず、表示用の配列へコピーする。
+        for (int i = 0; i < pointCount; i++)
+        {
+            renderPositions[i] = currentPositions[i];
+        }
+
+        // 表示先端を区間内で補間する。
+        if (visibleSegmentCount > completeSegmentCount)
+        {
+            renderPositions[visibleSegmentCount] = Vector3.Lerp(
+                currentPositions[completeSegmentCount],
+                currentPositions[completeSegmentCount + 1],
+                partialSegmentRatio);
+        }
+
+        // 表示区間数が変わった場合だけメッシュのIndexを更新する。
+        if (lastVisibleSegmentCount != visibleSegmentCount)
+        {
+            int activeIndexCount =
+                visibleSegmentCount * CrossSectionVertexCount * 6;
+
+            generatedMesh.SetIndices(
+                triangles,
+                0,
+                activeIndexCount,
+                MeshTopology.Triangles,
+                0,
+                false);
+
+            lastVisibleSegmentCount = visibleSegmentCount;
+        }
+
+        Vector3 referenceUp =
+            fixedUp.sqrMagnitude > 0.000001f
+                ? fixedUp
+                : transform.up;
 
         Vector3 previousSide = Vector3.zero;
 
@@ -571,15 +636,31 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
             if (i == 0)
             {
-                tangent = currentPositions[1] - currentPositions[0];
+                tangent = renderPositions[1] - renderPositions[0];
+            }
+            else if (i < visibleSegmentCount)
+            {
+                tangent =
+                    renderPositions[i + 1] -
+                    renderPositions[i - 1];
+            }
+            else if (i == visibleSegmentCount)
+            {
+                tangent =
+                    renderPositions[i] -
+                    renderPositions[i - 1];
             }
             else if (i == pointCount - 1)
             {
-                tangent = currentPositions[i] - currentPositions[i - 1];
+                tangent =
+                    currentPositions[i] -
+                    currentPositions[i - 1];
             }
             else
             {
-                tangent = currentPositions[i + 1] - currentPositions[i - 1];
+                tangent =
+                    currentPositions[i + 1] -
+                    currentPositions[i - 1];
             }
 
             if (tangent.sqrMagnitude <= 0.000001f)
@@ -591,14 +672,19 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
 
             if (i > 0 && previousSide.sqrMagnitude > 0.000001f)
             {
-                widthDirection = Vector3.ProjectOnPlane(previousSide, tangent);
+                widthDirection =
+                    Vector3.ProjectOnPlane(previousSide, tangent);
             }
             else
             {
-                widthDirection = Vector3.Cross(tangent, referenceUp);
+                widthDirection =
+                    Vector3.Cross(tangent, referenceUp);
 
                 if (widthDirection.sqrMagnitude <= 0.000001f)
-                    widthDirection = Vector3.Cross(tangent, fixedSide);
+                {
+                    widthDirection =
+                        Vector3.Cross(tangent, fixedSide);
+                }
             }
 
             if (widthDirection.sqrMagnitude <= 0.000001f)
@@ -612,37 +698,79 @@ public sealed class ScorpionMantisDeployBladeVisual : MonoBehaviour
                 widthDirection = -widthDirection;
             }
 
-            Vector3 normal = Vector3.Cross(tangent, widthDirection);
+            Vector3 normal =
+                Vector3.Cross(tangent, widthDirection);
+
             if (normal.sqrMagnitude <= 0.000001f)
                 normal = referenceUp;
+
             normal.Normalize();
 
             previousSide = widthDirection;
 
-            float t = i / (float)(pointCount - 1);
+            // 基本的には全長に対する位置で太さを決める。
+            float t = i / (float)segmentCount;
+
+            // 展開中の先端は実際の表示位置に合わせる。
+            if (i == visibleSegmentCount &&
+                visibleSegmentCount > completeSegmentCount)
+            {
+                t = visibleSegmentPosition / segmentCount;
+            }
+
             float taper = Mathf.Lerp(1f, 0.35f, t);
-            float halfWidth = bladeWidth * taper * 0.5f;
-            float halfThickness = bladeThickness * taper * 0.5f;
 
-            Vector3 widthOffset = widthDirection * halfWidth;
-            Vector3 thicknessOffset = normal * halfThickness;
-            Vector3 center = currentPositions[i];
+            float halfWidth =
+                bladeWidth * taper * 0.5f;
 
-            int vertexIndex = i * CrossSectionVertexCount;
+            float halfThickness =
+                bladeThickness * taper * 0.5f;
 
-            vertices[vertexIndex] = transform.InverseTransformPoint(
-                center + widthOffset + thicknessOffset);
-            vertices[vertexIndex + 1] = transform.InverseTransformPoint(
-                center - widthOffset + thicknessOffset);
-            vertices[vertexIndex + 2] = transform.InverseTransformPoint(
-                center - widthOffset - thicknessOffset);
-            vertices[vertexIndex + 3] = transform.InverseTransformPoint(
-                center + widthOffset - thicknessOffset);
+            Vector3 widthOffset =
+                widthDirection * halfWidth;
+
+            Vector3 thicknessOffset =
+                normal * halfThickness;
+
+            Vector3 center = renderPositions[i];
+
+            int vertexIndex =
+                i * CrossSectionVertexCount;
+
+            vertices[vertexIndex] =
+                transform.InverseTransformPoint(
+                    center + widthOffset + thicknessOffset);
+
+            vertices[vertexIndex + 1] =
+                transform.InverseTransformPoint(
+                    center - widthOffset + thicknessOffset);
+
+            vertices[vertexIndex + 2] =
+                transform.InverseTransformPoint(
+                    center - widthOffset - thicknessOffset);
+
+            vertices[vertexIndex + 3] =
+                transform.InverseTransformPoint(
+                    center + widthOffset - thicknessOffset);
         }
 
         generatedMesh.vertices = vertices;
         generatedMesh.RecalculateNormals();
-        generatedMesh.RecalculateBounds();
+
+        // 表示中の頂点だけでBoundsを計算する。
+        // 非表示の先端側までBoundsに含めないことでカリング効率を維持する。
+        int activeVertexCount =
+            (visibleSegmentCount + 1) * CrossSectionVertexCount;
+
+        Bounds visibleBounds =
+            new Bounds(vertices[0], Vector3.zero);
+
+        for (int i = 1; i < activeVertexCount; i++)
+        {
+            visibleBounds.Encapsulate(vertices[i]);
+        }
+
+        generatedMesh.bounds = visibleBounds;
     }
 
     private bool CreateFallbackMaterial()
