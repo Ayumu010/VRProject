@@ -63,6 +63,16 @@ public class AsteroidBulletController : MonoBehaviour
         }
     }
 
+    public bool SetRuntimeProjectileProfile(ProjectileProfile profile)
+    {
+        if (sequenceFinished || profile == null)
+            return false;
+
+        runtimeProjectileProfile = profile;
+        return true;
+    }
+
+
     /// <summary>
     /// Cube‚ğ¶¬‚µ‚½Player‚©‚ç”­ËÒî•ñ‚ğó‚¯æ‚é
     /// </summary>

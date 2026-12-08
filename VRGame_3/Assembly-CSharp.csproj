@@ -83,11 +83,14 @@
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponClashResponse.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponManager.cs" />
     <Compile Include="Assets\AdaptiveHands\Input\AdaptiveHandInputDriver.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Composite\CompositeProjectileLibrary.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuScabbardSocket.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldMovementMode.cs" />
     <Compile Include="Assets\Player\PlayerDamage\PlayerDamageHitboxRig.cs" />
     <Compile Include="Assets\VRTemplateAssets\Scripts\XRPokeFollowAffordanceFill.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\TriggerSlotMenuSession.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\CompositeProjectileProfile.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Impact\GimletImpactModule.cs" />
     <Compile Include="Assets\Player\PlayerDamage\IPlayerDamageSystem.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerSide.cs" />
     <Compile Include="Assets\Trigger\Kogetu\KogetsuCollisionGrabTransformer.cs" />
@@ -115,6 +118,7 @@
     <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\FlyThroughController.cs" />
     <Compile Include="Assets\Scripts\ProjectileSystem\Impact\ExplosionImpactModule.cs" />
     <Compile Include="Assets\Scripts\ProjectileSystem\Flight\ProjectileFlightModule.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Composite\CompositeAssemblyCoordinator.cs" />
     <Compile Include="Assets\Scripts\ProjectileSystem\Impact\ProjectileImpactModule.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldSystemCoordinator.cs" />
     <Compile Include="Assets\Trigger\Viper\Viper.cs" />

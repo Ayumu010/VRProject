@@ -153,8 +153,8 @@ public sealed class ScorpionMantisController : MonoBehaviour
     }
 
     internal void HandleOwnerGripValue(
-    ScorpionTriggerBehaviour requester,
-    float value)
+        ScorpionTriggerBehaviour requester,
+        float value)
     {
         if (!modeEnabled ||
             requester == null ||
@@ -163,10 +163,22 @@ public sealed class ScorpionMantisController : MonoBehaviour
             return;
         }
 
+        bool previousGripHeld = gripHeld;
+
         gripHeld =
             value >= ownerBehaviour.MantisGrappleGripThreshold;
 
-        if (!gripHeld && State == ScorpionMantisState.GrappleHeld)
+        if (previousGripHeld != gripHeld && logStateChanges)
+        {
+            Debug.Log(
+                $"Scorpion Mantis Grip: {value:F2}, Held={gripHeld}",
+                this);
+        }
+
+        SetGrappleDetectionEnabled(gripHeld);
+
+        if (!gripHeld &&
+            State == ScorpionMantisState.GrappleHeld)
         {
             ChangeState(ScorpionMantisState.Active);
         }
@@ -214,6 +226,7 @@ public sealed class ScorpionMantisController : MonoBehaviour
         phaseElapsed = 0f;
         activeBlade.SetExtension(0f);
         ChangeState(ScorpionMantisState.Deploying);
+        SetGrappleDetectionEnabled(gripHeld);
     }
 
     private void Update()
@@ -345,14 +358,44 @@ public sealed class ScorpionMantisController : MonoBehaviour
 
         phaseElapsed = 0f;
 
-        // Gripを握っていて、刀身が物体に接触していればグラップル。
-        if (TryBeginGrapple())
+        // Triggerを離す直前に物理接触を再検査する。
+        if (gripHeld)
+        {
+            ScorpionMantisDeployBladeAttack attack =
+                activeBlade.GetComponent<ScorpionMantisDeployBladeAttack>();
+
+            if (attack != null)
+            {
+                attack.RefreshGrappleContactNow();
+            }
+        }
+
+        bool grappleStarted = TryBeginGrapple();
+
+        // 収納開始後は接触検査を止める。
+        SetGrappleDetectionEnabled(false);
+
+        if (grappleStarted)
         {
             ChangeState(ScorpionMantisState.Grappling);
             return;
         }
 
         ChangeState(ScorpionMantisState.Retracting);
+    }
+
+    private void SetGrappleDetectionEnabled(bool enabled)
+    {
+        if (activeBlade == null)
+            return;
+
+        ScorpionMantisDeployBladeAttack attack =
+            activeBlade.GetComponent<ScorpionMantisDeployBladeAttack>();
+
+        if (attack != null)
+        {
+            attack.SetGrappleDetectionEnabled(enabled);
+        }
     }
 
     private bool TryBeginGrapple()
@@ -363,11 +406,17 @@ public sealed class ScorpionMantisController : MonoBehaviour
         ScorpionMantisDeployBladeAttack attack =
             activeBlade.GetComponent<ScorpionMantisDeployBladeAttack>();
 
-        if (attack == null ||
-            !attack.TryGetGrappleContact(
+        if (attack == null)
+            return false;
+
+        if (!attack.TryGetGrappleContact(
                 out Collider targetCollider,
                 out Vector3 hitPoint))
         {
+            Debug.LogWarning(
+                "Scorpion Mantis Grapple: Grip is held, but no target collider was detected.",
+                this);
+
             return false;
         }
 
@@ -376,31 +425,35 @@ public sealed class ScorpionMantisController : MonoBehaviour
                 ? coordinator.ResolvePlayerCharacterController()
                 : null;
 
-        if (controller == null)
+        if (controller == null || !controller.enabled)
         {
             Debug.LogWarning(
-                "Scorpion Mantis Grapple: CharacterController not found.",
+                "Scorpion Mantis Grapple: CharacterController not found or disabled.",
                 this);
 
             return false;
         }
 
-        // Rigidbodyを持つ物体はRigidbodyのTransformを基準にする。
         grappleTarget =
             targetCollider.attachedRigidbody != null
                 ? targetCollider.attachedRigidbody.transform
                 : targetCollider.transform;
 
-        // 接触位置を対象物のローカル座標で保存する。
         grappleTargetLocalPoint =
             grappleTarget.InverseTransformPoint(hitPoint);
 
         grappleCharacterController = controller;
         grappleElapsed = 0f;
 
+        if (logStateChanges)
+        {
+            Debug.Log(
+                $"Scorpion Mantis Grapple started: Target={targetCollider.name}, Point={hitPoint}",
+                this);
+        }
+
         return true;
     }
-
 
     private void UpdateGrappling()
     {

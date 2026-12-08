@@ -36,16 +36,20 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
     private float idleTime;
     private bool initialized;
 
-    private const int GrappleSampleCount = 24;
     private const int MaximumGrappleOverlapResults = 32;
 
     private readonly Collider[] grappleOverlapBuffer =
         new Collider[MaximumGrappleOverlapResults];
 
-    private float grappleContactRadius = 0.07f;
+    private float grappleContactRadius = 0.12f;
 
     private Collider grappleContactCollider;
     private Vector3 grappleContactPoint;
+
+    private bool grappleDetectionEnabled;
+
+    // PlayerRootの親にあるCharacterControllerも自分自身として除外する。
+    private Transform ownerCharacterControllerRoot;
 
     public bool Initialize(
         ScorpionMantisDeployBladeVisual visual,
@@ -64,6 +68,22 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         ownerRoot = playerRoot;
         ownerSide = side;
         weaponRoot = spawnedWeaponRoot != null ? spawnedWeaponRoot : transform;
+
+        CharacterController ownerController =
+    ownerRoot != null
+        ? ownerRoot.GetComponentInParent<CharacterController>()
+        : null;
+
+        if (ownerController == null && ownerRoot != null)
+        {
+            ownerController =
+                ownerRoot.GetComponentInChildren<CharacterController>(true);
+        }
+
+        ownerCharacterControllerRoot =
+            ownerController != null
+                ? ownerController.transform
+                : null;
 
         damage = Mathf.Max(0f, damageValue);
         minimumSwingSpeed = Mathf.Max(0.01f, minimumSpeed);
@@ -101,6 +121,13 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         if (pointCount < 4)
             return;
 
+        // Gripを握っている間だけグラップル接触判定を実行する。
+        // Attack自身のLateUpdateはVisualの更新後に実行される。
+        if (grappleDetectionEnabled)
+        {
+            UpdateGrappleContact();
+        }
+
         if (previousPathPoints == null || previousPathPoints.Length != pointCount)
         {
             previousPathPoints = new Vector3[pointCount];
@@ -108,8 +135,6 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
             hasHistory = true;
             return;
         }
-
-        UpdateGrappleContact();
 
         if (!hasHistory)
         {
@@ -159,62 +184,144 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         grappleContactCollider = null;
         grappleContactPoint = Vector3.zero;
 
+        if (bladeVisual == null)
+            return;
+
+        int pointCount = bladeVisual.AttackPathPointCount;
+
+        if (pointCount < 2)
+            return;
+
         float extension = Mathf.Clamp01(bladeVisual.Extension);
 
         if (extension <= 0.001f)
             return;
 
-        float radiusSquared =
-            grappleContactRadius * grappleContactRadius;
+        // 表示中の刃が何区間まで展開されているか。
+        float visibleSegmentPosition =
+            extension * (pointCount - 1);
 
-        float nearestDistance = float.MaxValue;
+        int visibleSegmentCount = Mathf.Clamp(
+            Mathf.CeilToInt(visibleSegmentPosition),
+            0,
+            pointCount - 1);
 
-        for (int i = 0; i < GrappleSampleCount; i++)
+        float nearestDistanceSquared = float.MaxValue;
+        float radius = Mathf.Max(0.01f, grappleContactRadius);
+
+        // 疎な点判定ではなく、隣接する中心線同士をCapsuleとして検査する。
+        // これにより刃の途中にあるColliderも検出できる。
+        for (int i = 0; i < visibleSegmentCount; i++)
         {
-            float t =
-                extension * i / (GrappleSampleCount - 1f);
+            float segmentFraction =
+                Mathf.Clamp01(visibleSegmentPosition - i);
 
-            Vector3 samplePoint = GetPathPoint(t);
+            Vector3 start =
+                bladeVisual.GetAttackPathPoint(i);
 
-            int count = Physics.OverlapSphereNonAlloc(
-                samplePoint,
-                grappleContactRadius,
+            Vector3 fullEnd =
+                bladeVisual.GetAttackPathPoint(i + 1);
+
+            Vector3 end = Vector3.Lerp(
+                start,
+                fullEnd,
+                segmentFraction);
+
+            int hitCount = Physics.OverlapCapsuleNonAlloc(
+                start,
+                end,
+                radius,
                 grappleOverlapBuffer,
                 damageLayers,
-                QueryTriggerInteraction.Ignore);
+                QueryTriggerInteraction.Collide);
 
-            for (int j = 0; j < count; j++)
+            for (int j = 0; j < hitCount; j++)
             {
                 Collider target = grappleOverlapBuffer[j];
 
                 if (target == null ||
+                    !target.enabled ||
+                    !target.gameObject.activeInHierarchy ||
                     IsOwnObject(target.transform))
                 {
                     continue;
                 }
 
+                // ColliderのBounds中心に最も近い刃の位置を求める。
+                Vector3 segmentPoint = ClosestPointOnSegment(
+                    start,
+                    end,
+                    target.bounds.center);
+
                 Vector3 hitPoint =
-                    target.ClosestPoint(samplePoint);
+                    target.ClosestPoint(segmentPoint);
 
                 float distanceSquared =
-                    (hitPoint - samplePoint).sqrMagnitude;
+                    (hitPoint - segmentPoint).sqrMagnitude;
 
-                if (distanceSquared > radiusSquared ||
-                    distanceSquared >= nearestDistance)
-                {
+                if (distanceSquared >= nearestDistanceSquared)
                     continue;
-                }
 
-                nearestDistance = distanceSquared;
+                nearestDistanceSquared = distanceSquared;
                 grappleContactCollider = target;
                 grappleContactPoint = hitPoint;
             }
         }
     }
 
+    private static Vector3 ClosestPointOnSegment(
+        Vector3 start,
+        Vector3 end,
+        Vector3 point)
+    {
+        Vector3 segment = end - start;
+
+        float lengthSquared = segment.sqrMagnitude;
+
+        if (lengthSquared <= 0.000001f)
+            return start;
+
+        float t = Vector3.Dot(
+            point - start,
+            segment) / lengthSquared;
+
+        return Vector3.Lerp(
+            start,
+            end,
+            Mathf.Clamp01(t));
+    }
+
+    public void SetGrappleDetectionEnabled(bool enabled)
+    {
+        grappleDetectionEnabled = enabled;
+
+        if (!enabled)
+        {
+            grappleContactCollider = null;
+            grappleContactPoint = Vector3.zero;
+        }
+    }
+
+    /// <summary>
+    /// Trigger解放直前に現在の物理状態から接触判定を取り直す。
+    /// LateUpdateで保存した1フレーム前の情報だけに依存しない。
+    /// </summary>
+    public void RefreshGrappleContactNow()
+    {
+        if (!initialized ||
+            !grappleDetectionEnabled ||
+            bladeVisual == null)
+        {
+            return;
+        }
+
+        Physics.SyncTransforms();
+        UpdateGrappleContact();
+    }
+
     public bool TryGetGrappleContact(
-    out Collider target,
-    out Vector3 hitPoint)
+        out Collider target,
+        out Vector3 hitPoint)
     {
         target = grappleContactCollider;
         hitPoint = grappleContactPoint;
@@ -398,10 +505,22 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         if (target == null)
             return true;
 
-        if (ownerRoot != null && (target == ownerRoot || target.IsChildOf(ownerRoot)))
+        if (ownerRoot != null &&
+            (target == ownerRoot || target.IsChildOf(ownerRoot)))
+        {
             return true;
+        }
 
-        return target == transform || target.IsChildOf(transform);
+        // PlayerRootの親にあるCharacterControllerも除外する。
+        if (ownerCharacterControllerRoot != null &&
+            (target == ownerCharacterControllerRoot ||
+             target.IsChildOf(ownerCharacterControllerRoot)))
+        {
+            return true;
+        }
+
+        return target == transform ||
+               target.IsChildOf(transform);
     }
 
     private static IScorpionDamageReceiver FindDamageReceiver(Collider targetCollider)
@@ -436,7 +555,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         ResetWindowOnly();
         previousPathPoints = null;
         grappleContactCollider = null;
-        grappleContactPoint = Vector3.zero;
+         grappleDetectionEnabled = false;
+       grappleContactPoint = Vector3.zero;
     }
 
     private void OnDisable()

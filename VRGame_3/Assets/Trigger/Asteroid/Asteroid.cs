@@ -99,6 +99,21 @@ public class Asteroid : TriggerBehaviour
     [NonSerialized]
     private bool isSplit;
 
+    [NonSerialized] private CompositeAssemblyCoordinator compositeCoordinator;
+    [NonSerialized] private Asteroid compositeDelegate;
+    [NonSerialized] private Asteroid compositePartner;
+    [NonSerialized] private Asteroid activeInputSource;
+    [NonSerialized] private CompositeProjectileProfile compositeProfileOverride;
+    [NonSerialized] private bool createdPreviewThisPress;
+    [NonSerialized] private bool launchExistingOnRelease;
+    [NonSerialized] private bool compositeReady;
+
+    private ProjectileProfile RuntimeProjectileProfileForSpawn =>
+        compositeProfileOverride != null
+            ? compositeProfileOverride
+            : ProjectileProfileForSpawn;
+
+
     // Owner
     [NonSerialized]
     private ulong runtimeOwnerId;
@@ -182,6 +197,13 @@ public class Asteroid : TriggerBehaviour
         TriggerControl control,
         bool pressed)
     {
+        if (compositeDelegate != null)
+        {
+            compositeDelegate.ReceiveCompositeInput(this, control, pressed);
+            return;
+        }
+
+
         switch (control)
         {
             case TriggerControl.Trigger:
@@ -226,11 +248,20 @@ public class Asteroid : TriggerBehaviour
         TriggerValueControl control,
         float value)
     {
+        if (compositeDelegate != null)
+        {
+            compositeDelegate.activeInputSource = this;
+            compositeDelegate.OnValueInput(control, value);
+            return;
+        }
+
+
         if (control != TriggerValueControl.Grip)
             return;
 
         // 強制解除中は散開させない
-        if (IsForceReleasingInput)
+        if (IsForceReleasingInput ||
+            (activeInputSource != null && activeInputSource.IsForceReleasingInput))
             return;
 
         // Gripがデジタル入力されていない
@@ -376,7 +407,7 @@ public class Asteroid : TriggerBehaviour
         if (!piece.InitializeOwner(
                 runtimeOwnerId,
                 runtimeOwnerRoot,
-                ProjectileProfileForSpawn))
+                RuntimeProjectileProfileForSpawn))
         {
             DestroySpawned(instance);
 
@@ -451,36 +482,13 @@ public class Asteroid : TriggerBehaviour
 
     private void HandleTriggerPressed()
     {
-        // Grip中でもTrigger発射を許可する
-        if (!IsSelected || triggerHeld)
-            return;
-
-        RemoveDestroyedPieces();
-
-        // ----------------------------------------------
-        // 生成済みキューブが存在する場合は発射
-        // ----------------------------------------------
-
-        if (Pieces.Count > 0)
+        if (compositeDelegate != null)
         {
-            LaunchExistingPieces();
+            compositeDelegate.HandleTriggerPressedFrom(this);
             return;
         }
 
-        // ----------------------------------------------
-        // 通常キューブを生成
-        // ----------------------------------------------
-
-        if (!CreatePreviewCube())
-            return;
-
-        triggerHeld = true;
-
-        triggerHoldTime = 0f;
-
-        menuOpenAttempted = false;
-
-        Debug.Log($"Asteroid Trigger Pressed : {Side}");
+        HandleTriggerPressedFrom(this);
     }
 
     // ==================================================
@@ -520,19 +528,53 @@ public class Asteroid : TriggerBehaviour
         return true;
     }
 
-    // ==================================================
-    // Trigger Release
-    // ==================================================
+    private void HandleTriggerPressedFrom(Asteroid inputSource)
+    {
+        if (triggerHeld || inputSource == null)
+            return;
+
+        RemoveDestroyedPieces();
+
+        bool createdNewCube = false;
+        if (Pieces.Count == 0)
+        {
+            if (!CreatePreviewCube())
+                return;
+
+            createdNewCube = true;
+        }
+
+        activeInputSource = inputSource;
+        createdPreviewThisPress = createdNewCube;
+        launchExistingOnRelease = !createdNewCube;
+        triggerHeld = true;
+        triggerHoldTime = 0f;
+        menuOpenAttempted = false;
+    }
 
     private void HandleTriggerReleased()
+    {
+        if (compositeDelegate != null)
+        {
+            compositeDelegate.HandleTriggerReleasedFrom(this);
+            return;
+        }
+
+        HandleTriggerReleasedFrom(this);
+    }
+
+    private void HandleTriggerReleasedFrom(Asteroid inputSource)
     {
         if (!triggerHeld)
             return;
 
-        // スロット切り替え等による強制解除
-        if (IsForceReleasingInput)
+        if (IsForceReleasingInput ||
+            (inputSource != null && inputSource.IsForceReleasingInput))
         {
             CancelTrigger();
+            activeInputSource = null;
+            createdPreviewThisPress = false;
+            launchExistingOnRelease = false;
             return;
         }
 
@@ -540,44 +582,69 @@ public class Asteroid : TriggerBehaviour
 
         if (activeMenu != null)
         {
-            int division =
-                activeMenu.SelectedDivisionPerAxis;
-
+            int division = activeMenu.SelectedDivisionPerAxis;
             if (division > 1)
-            {
-                if (SplitPreviewCube(division))
-                {
-                    Debug.Log(
-                        $"Asteroid : Split Completed - " +
-                        $"{Pieces.Count} Cubes [{Side}]"
-                    );
-                }
-            }
-            else if (division == 1)
-            {
-                Debug.Log(
-                    $"Asteroid : 1 Cube Confirmed [{Side}]"
-                );
-            }
-            else
-            {
-                Debug.Log(
-                    $"Asteroid : No Direction Selected [{Side}]"
-                );
-            }
+                SplitPreviewCube(division);
+
+            CloseMenu();
         }
-        else
+        else if (launchExistingOnRelease)
         {
-            Debug.Log(
-                $"Asteroid : Normal Cube Confirmed [{Side}]"
-            );
+            // 確定済みキューブがある状態でTriggerを短く押して離すと、すぐに発射します。
+            LaunchExistingPieces();
         }
 
-        CloseMenu();
+        // 新しく生成したキューブは、未分割のまま生成確定した場合にだけ合成候補として登録します。
+        if (createdPreviewThisPress && !isSplit && Pieces.Count == 1 && previewPiece != null)
+        {
+            compositeCoordinator = CompositeAssemblyCoordinator.GetOrCreate(Manager);
+            if (compositeCoordinator != null)
+            {
+                compositeCoordinator.RegisterCandidate(
+                    this,
+                    previewPiece,
+                    Side,
+                    RuntimeProjectileProfileForSpawn);
+            }
+        }
 
         triggerHoldTime = 0f;
-
         menuOpenAttempted = false;
+        createdPreviewThisPress = false;
+        launchExistingOnRelease = false;
+        activeInputSource = null;
+    }
+
+    private void ReceiveCompositeInput(
+        Asteroid inputSource,
+        TriggerControl control,
+        bool pressed)
+    {
+        switch (control)
+        {
+            case TriggerControl.Trigger:
+                if (pressed)
+                    HandleTriggerPressedFrom(inputSource);
+                else
+                    HandleTriggerReleasedFrom(inputSource);
+                break;
+
+            case TriggerControl.Grip:
+                activeInputSource = inputSource;
+                if (pressed)
+                    HandleGripPressed();
+                else
+                {
+                    HandleGripReleased();
+                    if (!triggerHeld)
+                        activeInputSource = null;
+                }
+                break;
+
+            default:
+                OnInput(control, pressed);
+                break;
+        }
     }
 
     // ==================================================
@@ -586,6 +653,14 @@ public class Asteroid : TriggerBehaviour
 
     private void OpenMenu()
     {
+        Transform menuHand = activeInputSource != null
+    ? activeInputSource.menuHand
+    : menuHand;
+        Transform menuView = activeInputSource != null
+            ? activeInputSource.menuView
+            : menuView;
+
+
         if (splitMenuPrefab == null)
         {
             Debug.LogError(
@@ -595,10 +670,10 @@ public class Asteroid : TriggerBehaviour
             return;
         }
 
-        if (HandAttachPoint == null || MenuAnchor == null)
+        if (menuHand == null || menuView == null)
         {
             Debug.LogError(
-                $"Asteroid [{Side}] : HandAttachPoint or MenuAnchor is missing."
+                $"Asteroid [{Side}] : menuHand or menuView is missing."
             );
 
             return;
@@ -607,7 +682,7 @@ public class Asteroid : TriggerBehaviour
         // カメラ基準の左右方向
         Vector3 viewRight =
             Vector3.ProjectOnPlane(
-                MenuAnchor.right,
+                menuView.right,
                 Vector3.up
             );
 
@@ -649,7 +724,7 @@ public class Asteroid : TriggerBehaviour
 
         // 手の現在位置
         Vector3 handPosition =
-            HandAttachPoint.position;
+            menuHand.position;
 
         // メニューの表示位置
         Vector3 menuOffset =
@@ -686,7 +761,7 @@ public class Asteroid : TriggerBehaviour
     private bool SplitPreviewCube(int divisionCount)
     {
         if (previewPiece == null ||
-            HandAttachPoint == null)
+            splitHand == null)
         {
             return false;
         }
@@ -696,6 +771,14 @@ public class Asteroid : TriggerBehaviour
             isSplit = false;
             return true;
         }
+
+        Transform splitHand = activeInputSource != null
+    ? splitHand.HandAttachPoint
+    : HandAttachPoint;
+        Transform splitView = activeInputSource != null
+            ? splitView.MenuAnchor
+            : MenuAnchor;
+
 
         Transform root = previewPiece.transform;
 
@@ -1187,12 +1270,13 @@ public class Asteroid : TriggerBehaviour
         if (Pieces.Count == 0)
             return;
 
-        Vector3 direction =
-            HandAttachPoint != null
-                ? HandAttachPoint.forward
-                : runtimeOwnerRoot != null
-                    ? runtimeOwnerRoot.forward
-                    : Vector3.forward;
+        Transform launchHand = activeInputSource != null
+    ? activeInputSource.HandAttachPoint
+    : HandAttachPoint;
+
+        Vector3 direction = launchHand != null
+            ? launchHand.forward
+            : runtimeOwnerRoot != null ? runtimeOwnerRoot.forward : Vector3.forward;
 
         int requestedCount = Pieces.Count;
 
@@ -1242,7 +1326,7 @@ public class Asteroid : TriggerBehaviour
 
     private void HandleGripPressed()
     {
-        if (!IsSelected ||
+        if (if ((!IsSelected && activeInputSource == null) ||
             gripPressing ||
             triggerHeld)
         {
@@ -1302,6 +1386,10 @@ public class Asteroid : TriggerBehaviour
 
         if (!scatterTriggered)
         {
+            if (IsForceReleasingInput ||
+    (activeInputSource != null && activeInputSource.IsForceReleasingInput))
+                return;
+
             // 散開していなければ、その場で浮遊
             HoldPieces();
         }
@@ -1368,6 +1456,18 @@ public class Asteroid : TriggerBehaviour
 
     private void ReleasePieceOwnership()
     {
+        if (compositePartner != null)
+            compositePartner.ReleaseCompositeDelegate(this);
+
+        if (compositeCoordinator != null)
+            compositeCoordinator.RemoveCandidate(this);
+
+        compositePartner = null;
+        compositeDelegate = null;
+        compositeProfileOverride = null;
+        compositeReady = false;
+
+
         Pieces.Clear();
 
         previewPiece = null;
@@ -1385,7 +1485,7 @@ public class Asteroid : TriggerBehaviour
 
     protected override void OnTick(float deltaTime)
     {
-        if (!IsSelected)
+        if (!IsSelected && activeInputSource == null)
             return;
 
         // Trigger長押し
@@ -1404,13 +1504,100 @@ public class Asteroid : TriggerBehaviour
             if (activeMenu != null &&
                 HandAttachPoint != null)
             {
-                activeMenu.UpdateSelection(
-                    HandAttachPoint.position
-                );
+                Transform selectionHand = activeInputSource != null
+                    ? activeInputSource.HandAttachPoint
+                    : HandAttachPoint;
+
+                if (activeMenu != null && selectionHand != null)
+                    activeMenu.UpdateSelection(selectionHand.position);
             }
         }
 
     }
+
+    internal bool IsCompositeCandidate(AsteroidCubePiece piece)
+    {
+        return IsRegistered &&
+               !isSplit &&
+               !compositeReady &&
+               Pieces.Count == 1 &&
+               previewPiece == piece &&
+               piece != null &&
+               !piece.LaunchFlag;
+    }
+
+    internal bool CompleteCompositeAssembly(
+        Asteroid partner,
+        AsteroidCubePiece ownPiece,
+        AsteroidCubePiece partnerPiece,
+        CompositeProjectileProfile compositeProfile)
+    {
+        if (partner == null || ownPiece == null || partnerPiece == null || compositeProfile == null ||
+            !IsCompositeCandidate(ownPiece) || !partner.IsCompositeCandidate(partnerPiece))
+        {
+            return false;
+        }
+
+        Bounds ownBounds = ownPiece.WorldBounds;
+        Bounds partnerBounds = partnerPiece.WorldBounds;
+        Vector3 separation = partnerBounds.center - ownBounds.center;
+        Vector3 combinedCenter = (ownBounds.center + partnerBounds.center) * 0.5f;
+
+        ownPiece.DetachAndHold();
+        partnerPiece.DetachAndHold();
+
+        Quaternion combinedRotation = ownPiece.transform.rotation;
+        if (separation.sqrMagnitude > 0.0001f)
+        {
+            combinedRotation = Quaternion.FromToRotation(
+                combinedRotation * Vector3.right,
+                separation.normalized) * combinedRotation;
+        }
+
+        ownPiece.transform.SetPositionAndRotation(combinedCenter, combinedRotation);
+        Vector3 combinedScale = ownPiece.transform.localScale;
+        combinedScale.x *= 2f;
+        ownPiece.transform.localScale = combinedScale;
+
+        if (!ownPiece.SetProjectileProfile(compositeProfile))
+            return false;
+
+        // 2つの見た目を横長の1個のキューブにまとめるため、2個目の物理オブジェクトは破棄します。
+        DestroySpawned(partnerPiece.gameObject);
+
+        if (HandAttachPoint != null)
+            ownPiece.BeginFollowing(HandAttachPoint, followSmoothTime, followRotationSpeed);
+
+        Pieces.Clear();
+        Pieces.Add(ownPiece);
+        previewPiece = ownPiece;
+        isSplit = false;
+
+        compositeProfileOverride = compositeProfile;
+        compositeReady = true;
+        compositePartner = partner;
+
+        partner.Pieces.Clear();
+        partner.previewPiece = null;
+        partner.isSplit = false;
+        partner.compositeDelegate = this;
+        partner.compositePartner = this;
+        partner.compositeProfileOverride = compositeProfile;
+
+        Debug.Log($"Composite cube ready: {compositeProfile.name}", this);
+        return true;
+    }
+
+    private void ReleaseCompositeDelegate(Asteroid master)
+    {
+        if (compositeDelegate != master)
+            return;
+
+        compositeDelegate = null;
+        compositePartner = null;
+        compositeProfileOverride = null;
+    }
+
 
     // ==================================================
     // Remove Destroyed Pieces
@@ -1501,6 +1688,11 @@ public class Asteroid : TriggerBehaviour
 
         gripPressing = false;
         scatterTriggered = false;
+
+        activeInputSource = null;
+        createdPreviewThisPress = false;
+        launchExistingOnRelease = false;
+
     }
 
     // ==================================================
@@ -1509,6 +1701,10 @@ public class Asteroid : TriggerBehaviour
 
     protected override void OnUnregistered()
     {
+        if (compositeCoordinator != null)
+            compositeCoordinator.RemoveCandidate(this);
+
+
         ResetInputState();
 
         CleanupRuntimeObjects();

@@ -76,5 +76,10 @@ MonoBehaviour:
   mantisMinimumSwingSpeed: 1.2
   mantisSweepRadius: 0.02
   mantisSwingResetDelay: 0.15
+  mantisGrappleGripThreshold: 0.75
+  mantisGrappleContactRadius: 0.12
+  mantisGrapplePullSpeed: 12
+  mantisGrapplePullDuration: 0.35
+  mantisGrappleStopDistance: 0.65
   logStateChanges: 0
   logDamageHits: 1

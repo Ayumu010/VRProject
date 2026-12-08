@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2746cbe5f8dd05642a8be6ec408f19e9, type: 3}
+  m_Name: GimletProjectileBase
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileProfile
+  projectilePrefab: {fileID: 8520726668377068683, guid: a7c22918e49e2434e9230bfa0d6a6261, type: 3}
+  speed: 20
+  lifetime: 5
+  flightModule: {fileID: 11400000, guid: 57e5a843ab1144f9bf34212dbbe61ca5, type: 2}
+  damage: 10
+  shieldDamage: 10
+  impactModule: {fileID: 11400000, guid: 8d3c46e9b3a44b669b70f94a2b9cd004, type: 2}
+  trionCost: 0

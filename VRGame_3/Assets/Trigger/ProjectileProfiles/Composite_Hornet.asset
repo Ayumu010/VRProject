@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 170b4786836e4c5e9bb96998d7def75c, type: 3}
+  m_Name: Composite_Hornet
+  m_EditorClassIdentifier: Assembly-CSharp::CompositeProjectileProfile
+  projectilePrefab: {fileID: 0}
+  speed: 20
+  lifetime: 5
+  flightModule: {fileID: 0}
+  damage: 10
+  shieldDamage: 10
+  impactModule: {fileID: 0}
+  trionCost: 0
+  primaryProfile: {fileID: 11400000, guid: 8d3c46e9b3a44b669b70f94a2b9cd007, type: 2}
+  secondaryProfile: {fileID: 11400000, guid: 3aad73449d6d4e978ddeb7a6827ab75a, type: 2}
+  flightSource: 0
+  impactSource: 1
+  additionalTrionCost: 0.5
+  damageMultiplier: 1
+  shieldDamageMultiplier: 1.1
