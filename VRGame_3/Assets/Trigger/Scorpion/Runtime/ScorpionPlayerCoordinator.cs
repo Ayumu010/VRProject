@@ -97,6 +97,39 @@ public sealed class ScorpionPlayerCoordinator : MonoBehaviour
         return mantisController.TryToggleMode(requester);
     }
 
+
+    internal void HandleMantisGripValue(
+    ScorpionTriggerBehaviour requester,
+    float value)
+    {
+        if (shuttingDown || mantisController == null)
+            return;
+
+        mantisController.HandleOwnerGripValue(
+            requester,
+            value);
+    }
+
+    internal CharacterController ResolvePlayerCharacterController()
+    {
+        Transform playerRoot =
+            slotManager != null ? slotManager.PlayerRoot : null;
+
+        if (playerRoot == null)
+            return null;
+
+        CharacterController controller =
+            playerRoot.GetComponentInParent<CharacterController>();
+
+        if (controller == null)
+        {
+            controller =
+                playerRoot.GetComponentInChildren<CharacterController>(true);
+        }
+
+        return controller;
+    }
+
     /// <summary>
     /// Mantisモード中の所有側入力をMantisControllerへ転送する。
     /// TriggerSlotManagerが入力を各RuntimeInstanceへ配信する構成でも、

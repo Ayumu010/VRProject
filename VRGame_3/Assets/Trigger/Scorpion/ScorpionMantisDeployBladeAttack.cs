@@ -36,6 +36,17 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
     private float idleTime;
     private bool initialized;
 
+    private const int GrappleSampleCount = 24;
+    private const int MaximumGrappleOverlapResults = 32;
+
+    private readonly Collider[] grappleOverlapBuffer =
+        new Collider[MaximumGrappleOverlapResults];
+
+    private float grappleContactRadius = 0.07f;
+
+    private Collider grappleContactCollider;
+    private Vector3 grappleContactPoint;
+
     public bool Initialize(
         ScorpionMantisDeployBladeVisual visual,
         Transform playerRoot,
@@ -46,7 +57,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         float radius,
         float resetDelay,
         LayerMask layers,
-        bool enableHitLog)
+        bool enableHitLo,
+        float contactRadiusg)
     {
         bladeVisual = visual;
         ownerRoot = playerRoot;
@@ -59,6 +71,7 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         swingResetDelay = Mathf.Max(0.01f, resetDelay);
         damageLayers = layers;
         logHits = enableHitLog;
+        grappleContactRadius = Mathf.Max(0.01f, contactRadius);
 
         initialized = bladeVisual != null &&
                       ownerRoot != null &&
@@ -95,6 +108,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
             hasHistory = true;
             return;
         }
+
+        UpdateGrappleContact();
 
         if (!hasHistory)
         {
@@ -137,6 +152,76 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         }
 
         CopyCurrentPath(previousPathPoints);
+    }
+
+    private void UpdateGrappleContact()
+    {
+        grappleContactCollider = null;
+        grappleContactPoint = Vector3.zero;
+
+        float extension = Mathf.Clamp01(bladeVisual.Extension);
+
+        if (extension <= 0.001f)
+            return;
+
+        float radiusSquared =
+            grappleContactRadius * grappleContactRadius;
+
+        float nearestDistance = float.MaxValue;
+
+        for (int i = 0; i < GrappleSampleCount; i++)
+        {
+            float t =
+                extension * i / (GrappleSampleCount - 1f);
+
+            Vector3 samplePoint = GetPathPoint(t);
+
+            int count = Physics.OverlapSphereNonAlloc(
+                samplePoint,
+                grappleContactRadius,
+                grappleOverlapBuffer,
+                damageLayers,
+                QueryTriggerInteraction.Ignore);
+
+            for (int j = 0; j < count; j++)
+            {
+                Collider target = grappleOverlapBuffer[j];
+
+                if (target == null ||
+                    IsOwnObject(target.transform))
+                {
+                    continue;
+                }
+
+                Vector3 hitPoint =
+                    target.ClosestPoint(samplePoint);
+
+                float distanceSquared =
+                    (hitPoint - samplePoint).sqrMagnitude;
+
+                if (distanceSquared > radiusSquared ||
+                    distanceSquared >= nearestDistance)
+                {
+                    continue;
+                }
+
+                nearestDistance = distanceSquared;
+                grappleContactCollider = target;
+                grappleContactPoint = hitPoint;
+            }
+        }
+    }
+
+    public bool TryGetGrappleContact(
+    out Collider target,
+    out Vector3 hitPoint)
+    {
+        target = grappleContactCollider;
+        hitPoint = grappleContactPoint;
+
+        return target != null &&
+               target.enabled &&
+               target.gameObject.activeInHierarchy;
     }
 
     private float CalculateMaximumPointSpeed(
@@ -350,6 +435,8 @@ public sealed class ScorpionMantisDeployBladeAttack : MonoBehaviour
         hasHistory = false;
         ResetWindowOnly();
         previousPathPoints = null;
+        grappleContactCollider = null;
+        grappleContactPoint = Vector3.zero;
     }
 
     private void OnDisable()

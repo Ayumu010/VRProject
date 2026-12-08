@@ -35,6 +35,18 @@ public sealed class ScorpionMantisController : MonoBehaviour
     private float activeDuration = 0.4f;
     private float retractDuration = 0.18f;
 
+    private bool triggerHeld;
+    private bool gripHeld;
+
+    private Transform grappleTarget;
+    private Vector3 grappleTargetLocalPoint;
+    private CharacterController grappleCharacterController;
+
+    private float grappleElapsed;
+    private float grapplePullSpeed = 12f;
+    private float grapplePullDuration = 0.35f;
+    private float grappleStopDistance = 0.65f;
+
     public ScorpionMantisState State { get; private set; } = ScorpionMantisState.Off;
     public bool IsModeEnabled => modeEnabled;
     public TriggerSide? OwnerSide => modeEnabled ? ownerSide : (TriggerSide?)null;
@@ -111,17 +123,53 @@ public sealed class ScorpionMantisController : MonoBehaviour
         TriggerControl control,
         bool pressed)
     {
-        if (!modeEnabled || requester == null || requester != ownerBehaviour)
+        if (!modeEnabled ||
+            requester == null ||
+            requester != ownerBehaviour)
+        {
+            return;
+        }
+
+        if (control != TriggerControl.Trigger)
             return;
 
-        if (control != TriggerControl.Trigger || !pressed)
-            return;
+        triggerHeld = pressed;
 
-        // Deploying/Active/Retracting中の連打でタイマーや展開率をリセットしない。
-        if (State != ScorpionMantisState.Ready)
-            return;
+        if (pressed)
+        {
+            if (State == ScorpionMantisState.Ready)
+                BeginDeployment();
 
-        BeginDeployment();
+            return;
+        }
+
+        // Triggerを離したら展開途中でも収納を開始する。
+        if (State == ScorpionMantisState.Deploying ||
+            State == ScorpionMantisState.Active ||
+            State == ScorpionMantisState.GrappleHeld)
+        {
+            BeginRetraction();
+        }
+    }
+
+    internal void HandleOwnerGripValue(
+    ScorpionTriggerBehaviour requester,
+    float value)
+    {
+        if (!modeEnabled ||
+            requester == null ||
+            requester != ownerBehaviour)
+        {
+            return;
+        }
+
+        gripHeld =
+            value >= ownerBehaviour.MantisGrappleGripThreshold;
+
+        if (!gripHeld && State == ScorpionMantisState.GrappleHeld)
+        {
+            ChangeState(ScorpionMantisState.Active);
+        }
     }
 
     /// <summary>
@@ -160,6 +208,9 @@ public sealed class ScorpionMantisController : MonoBehaviour
         deployDuration = ownerBehaviour.MantisDeployDuration;
         activeDuration = ownerBehaviour.MantisActiveDuration;
         retractDuration = ownerBehaviour.MantisRetractDuration;
+        grapplePullSpeed = ownerBehaviour.MantisGrapplePullSpeed;
+        grapplePullDuration = ownerBehaviour.MantisGrapplePullDuration;
+        grappleStopDistance = ownerBehaviour.MantisGrappleStopDistance;
         phaseElapsed = 0f;
         activeBlade.SetExtension(0f);
         ChangeState(ScorpionMantisState.Deploying);
@@ -183,6 +234,13 @@ public sealed class ScorpionMantisController : MonoBehaviour
             case ScorpionMantisState.Retracting:
                 UpdateRetracting();
                 break;
+            case ScorpionMantisState.GrappleHeld:
+                UpdateGrappleHeld();
+                break;
+
+            case ScorpionMantisState.Grappling:
+                UpdateGrappling();
+                break;
         }
     }
 
@@ -194,8 +252,17 @@ public sealed class ScorpionMantisController : MonoBehaviour
             return;
         }
 
+        if (!triggerHeld)
+        {
+            BeginRetraction();
+            return;
+        }
+
         phaseElapsed += Time.deltaTime;
-        float normalizedTime = Mathf.Clamp01(phaseElapsed / deployDuration);
+
+        float normalizedTime =
+            Mathf.Clamp01(phaseElapsed / deployDuration);
+
         activeBlade.SetExtension(EaseOutCubic(normalizedTime));
 
         if (normalizedTime >= 1f)
@@ -218,8 +285,53 @@ public sealed class ScorpionMantisController : MonoBehaviour
         activeBlade.SetExtension(1f);
         phaseElapsed += Time.deltaTime;
 
-        if (phaseElapsed >= activeDuration)
+        if (!triggerHeld || phaseElapsed >= activeDuration)
+        {
             BeginRetraction();
+            return;
+        }
+
+        // Gripを握り、刀身が物体に接触していればグラップル待機。
+        if (gripHeld && HasGrappleContact())
+        {
+            ChangeState(ScorpionMantisState.GrappleHeld);
+        }
+    }
+
+    private void UpdateGrappleHeld()
+    {
+        if (activeBlade == null)
+        {
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        activeBlade.SetExtension(1f);
+        phaseElapsed += Time.deltaTime;
+
+        if (!triggerHeld || phaseElapsed >= activeDuration)
+        {
+            BeginRetraction();
+            return;
+        }
+
+        // 接触がなくなるかGripを離したら通常の保持状態へ戻す。
+        if (!gripHeld || !HasGrappleContact())
+        {
+            ChangeState(ScorpionMantisState.Active);
+        }
+    }
+
+    private bool HasGrappleContact()
+    {
+        if (activeBlade == null)
+            return false;
+
+        ScorpionMantisDeployBladeAttack attack =
+            activeBlade.GetComponent<ScorpionMantisDeployBladeAttack>();
+
+        return attack != null &&
+               attack.TryGetGrappleContact(out _, out _);
     }
 
     private void BeginRetraction()
@@ -232,7 +344,151 @@ public sealed class ScorpionMantisController : MonoBehaviour
         }
 
         phaseElapsed = 0f;
+
+        // Gripを握っていて、刀身が物体に接触していればグラップル。
+        if (TryBeginGrapple())
+        {
+            ChangeState(ScorpionMantisState.Grappling);
+            return;
+        }
+
         ChangeState(ScorpionMantisState.Retracting);
+    }
+
+    private bool TryBeginGrapple()
+    {
+        if (!gripHeld || activeBlade == null)
+            return false;
+
+        ScorpionMantisDeployBladeAttack attack =
+            activeBlade.GetComponent<ScorpionMantisDeployBladeAttack>();
+
+        if (attack == null ||
+            !attack.TryGetGrappleContact(
+                out Collider targetCollider,
+                out Vector3 hitPoint))
+        {
+            return false;
+        }
+
+        CharacterController controller =
+            coordinator != null
+                ? coordinator.ResolvePlayerCharacterController()
+                : null;
+
+        if (controller == null)
+        {
+            Debug.LogWarning(
+                "Scorpion Mantis Grapple: CharacterController not found.",
+                this);
+
+            return false;
+        }
+
+        // Rigidbodyを持つ物体はRigidbodyのTransformを基準にする。
+        grappleTarget =
+            targetCollider.attachedRigidbody != null
+                ? targetCollider.attachedRigidbody.transform
+                : targetCollider.transform;
+
+        // 接触位置を対象物のローカル座標で保存する。
+        grappleTargetLocalPoint =
+            grappleTarget.InverseTransformPoint(hitPoint);
+
+        grappleCharacterController = controller;
+        grappleElapsed = 0f;
+
+        return true;
+    }
+
+
+    private void UpdateGrappling()
+    {
+        if (activeBlade == null)
+        {
+            ResetGrappleState();
+            ChangeState(ScorpionMantisState.Ready);
+            return;
+        }
+
+        float deltaTime = Time.deltaTime;
+
+        // 刀身は通常どおり手元に収納する。
+        phaseElapsed += deltaTime;
+
+        float normalizedTime =
+            Mathf.Clamp01(phaseElapsed / retractDuration);
+
+        float remainingExtension =
+            1f - EaseInOutSine(normalizedTime);
+
+        activeBlade.SetExtension(remainingExtension);
+
+        // プレイヤーを接触位置へ引っ張る。
+        grappleElapsed += deltaTime;
+
+        bool pullFinished = UpdateGrapplePull();
+
+        if (normalizedTime >= 1f)
+        {
+            activeBlade.SetExtension(0f);
+        }
+
+        // 刀身収納と引き寄せの両方が終わったら終了。
+        if (normalizedTime >= 1f && pullFinished)
+        {
+            DestroyActiveBlade();
+            phaseElapsed = 0f;
+            ChangeState(ScorpionMantisState.Ready);
+        }
+    }
+
+    private bool UpdateGrapplePull()
+    {
+        if (grappleTarget == null ||
+            grappleCharacterController == null ||
+            !grappleCharacterController.enabled)
+        {
+            return true;
+        }
+
+        if (grappleElapsed >= grapplePullDuration)
+            return true;
+
+        Vector3 anchorPosition =
+            grappleTarget.TransformPoint(grappleTargetLocalPoint);
+
+        Vector3 playerPosition =
+            grappleCharacterController.bounds.center;
+
+        Vector3 direction = anchorPosition - playerPosition;
+
+        float distance = direction.magnitude;
+
+        if (distance <= grappleStopDistance)
+            return true;
+
+        if (distance <= 0.0001f)
+            return true;
+
+        direction /= distance;
+
+        float moveDistance = Mathf.Min(
+            grapplePullSpeed * Time.deltaTime,
+            distance - grappleStopDistance);
+
+        grappleCharacterController.Move(
+            direction * moveDistance);
+
+        return false;
+    }
+
+    private void ResetGrappleState()
+    {
+        grappleTarget = null;
+        grappleCharacterController = null;
+        grappleTargetLocalPoint = Vector3.zero;
+        grappleElapsed = 0f;
     }
 
     private void UpdateRetracting()
@@ -272,6 +528,10 @@ public sealed class ScorpionMantisController : MonoBehaviour
         ownerBehaviour = null;
         ChangeState(ScorpionMantisState.Off);
 
+        triggerHeld = false;
+        gripHeld = false;
+        ResetGrappleState();
+
         coordinator?.OnMantisModeChanged(false, previousOwnerSide);
 
         if (logStateChanges)
@@ -289,6 +549,8 @@ public sealed class ScorpionMantisController : MonoBehaviour
         // Destroyはフレーム終端なので、先に無効化して表示・攻撃判定を即時停止する。
         bladeObject.SetActive(false);
         Destroy(bladeObject);
+
+        ResetGrappleState();
     }
 
     private void ChangeState(ScorpionMantisState nextState)
@@ -327,6 +589,9 @@ public sealed class ScorpionMantisController : MonoBehaviour
         State = ScorpionMantisState.Off;
         coordinator = null;
         initialized = false;
+        triggerHeld = false;
+        gripHeld = false;
+        ResetGrappleState();
     }
 
     private void OnDestroy()

@@ -208,6 +208,23 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
     [SerializeField, Min(0.01f)]
     private float mantisSwingResetDelay = 0.15f;
 
+    [Header("Mantis Grapple")]
+
+    [SerializeField, Range(0f, 1f)]
+    private float mantisGrappleGripThreshold = 0.75f;
+
+    [SerializeField, Min(0.01f)]
+    private float mantisGrappleContactRadius = 0.07f;
+
+    [SerializeField, Min(0.1f)]
+    private float mantisGrapplePullSpeed = 12f;
+
+    [SerializeField, Min(0.05f)]
+    private float mantisGrapplePullDuration = 0.35f;
+
+    [SerializeField, Min(0.1f)]
+    private float mantisGrappleStopDistance = 0.65f;
+
     [Header("Debug")]
     [SerializeField]
     private bool logStateChanges;
@@ -296,6 +313,18 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
         !isThrowGripHeld &&
         throwScorpionInstance == null;
 
+    internal float MantisGrappleGripThreshold =>
+    Mathf.Clamp01(mantisGrappleGripThreshold);
+
+    internal float MantisGrapplePullSpeed =>
+        Mathf.Max(0.1f, mantisGrapplePullSpeed);
+
+    internal float MantisGrapplePullDuration =>
+        Mathf.Max(0.05f, mantisGrapplePullDuration);
+
+    internal float MantisGrappleStopDistance =>
+        Mathf.Max(0.1f, mantisGrappleStopDistance);
+
     protected override void OnRegistered()
     {
         ResolveCoordinator();
@@ -379,16 +408,28 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
     /// Trigger Floatは通常刃の長さ、Grip Floatは投擲スコーピオンに使用する。
     /// bool入力には変換しない。Mantis中のGripは将来のグラップリング用に予約する。
     /// </summary>
-    protected override void OnValueInput(TriggerValueControl control, float value)
+    protected override void OnValueInput(
+        TriggerValueControl control,
+        float value)
     {
         value = Mathf.Clamp01(value);
 
-        if (coordinator != null && coordinator.IsMantisModeEnabled)
+        if (coordinator != null &&
+            coordinator.IsMantisModeEnabled)
         {
             if (control == TriggerValueControl.Trigger)
+            {
                 triggerValue = value;
+            }
             else if (control == TriggerValueControl.Grip)
+            {
                 gripValue = value;
+
+                coordinator.HandleMantisGripValue(
+                    this,
+                    value);
+            }
+
             return;
         }
 
@@ -548,7 +589,8 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
                 mantisSweepRadius,
                 mantisSwingResetDelay,
                 damageLayers,
-                logDamageHits))
+                logDamageHits,
+                mantisGrappleContactRadius))
         {
             bladeObject.SetActive(false);
             DestroySpawned(bladeObject);
