@@ -119,6 +119,7 @@
     <Compile Include="Assets\Trigger\Shield\ShieldSelectionMenu.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuWeaponEditor.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuWeaponState.cs" />
+    <Compile Include="Assets\Trigger\Hound\Hound.cs" />
     <Compile Include="Assets\ZRNAssets\PQAssets\Query-Chan\Scripts\GUIControllerAttack.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerInputTestBehaviour.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Test\ScorpionDamageDebugTarget.cs" />
@@ -128,6 +129,7 @@
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuBladeExtensionVisual.cs" />
     <Compile Include="Assets\Scripts\AnimateOnInput.cs" />
     <Compile Include="Assets\Trigger\Kogetu\KogetsuGrabInteractable.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Flight\HomingFlightModule.cs" />
     <Compile Include="Assets\Trigger\Manager\TriggerDefinition.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatHandMenu.cs" />
     <Compile Include="Assets\Player\Animation\VRStrafeAnimationController.cs" />
@@ -138,6 +140,7 @@
     <Compile Include="Assets\Scripts\ProjectileCollisionSystem\IProjectileCollisionReceiver.cs" />
     <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\Util\SetFPS.cs" />
     <Compile Include="Assets\AdaptiveHands\Pose\HandPoseProfile.cs" />
+    <Compile Include="Assets\Scripts\ProjectileSystem\Flight\ProjectileHomingTarget.cs" />
     <Compile Include="Assets\Trigger\Grasshopper\GrasshopperJumpController.cs" />
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuOptionView.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\ScorpionPlayerCoordinator.cs" />

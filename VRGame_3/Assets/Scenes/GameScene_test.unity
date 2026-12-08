@@ -2667,6 +2667,7 @@ GameObject:
   m_Component:
   - component: {fileID: 793253692}
   - component: {fileID: 793253691}
+  - component: {fileID: 793253693}
   m_Layer: 0
   m_Name: "\u30C0\u30DF\u30FC"
   m_TagString: Untagged
@@ -2705,6 +2706,21 @@ Transform:
   - {fileID: 599236427}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &793253693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 793253690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ed38572a6645c7b6eda55f1096cfbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileHomingTarget
+  aimPoint: {fileID: 0}
+  localAimOffset: {x: 0, y: 1.2, z: 0}
+  isTargetable: 1
 --- !u!1 &814612893
 GameObject:
   m_ObjectHideFlags: 0
@@ -9889,6 +9905,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2798070512668300985}
   - component: {fileID: 2892183765898497724}
+  - component: {fileID: 2892183765898497725}
   m_Layer: 0
   m_Name: VR_Player
   m_TagString: Untagged
@@ -9909,6 +9926,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerIdentity
   debugOwnerId: 100
+--- !u!114 &2892183765898497725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2892183765898497723}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15ed38572a6645c7b6eda55f1096cfbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectileHomingTarget
+  aimPoint: {fileID: 0}
+  localAimOffset: {x: 0, y: 1.2, z: 0}
+  isTargetable: 1
 --- !u!1 &2910627254982988582
 GameObject:
   m_ObjectHideFlags: 0
