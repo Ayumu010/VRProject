@@ -225,6 +225,19 @@ public sealed class SenkuSlashDefense : MonoBehaviour
         fraction = s;
     }
 
+    private void OnEnable()
+    {
+        if (bladeBase == null ||
+            bladeTip == null ||
+            ownerRoot == null)
+        {
+            return;
+        }
+
+        if (!activeDefenses.Contains(this))
+            activeDefenses.Add(this);
+    }
+
     private void OnDisable()
     {
         activeDefenses.Remove(this);

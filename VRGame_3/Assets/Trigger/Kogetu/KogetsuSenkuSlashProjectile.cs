@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
 {
     private const int MeshSegments = 28;
-    private const int CollisionSamples = 25;
+    private const int CollisionSamples = 17;
     private const int HitBufferSize = 64;
 
     private enum HitKind
@@ -341,6 +341,19 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
     private float meshBoundsHeight;
     private float meshBoundsThickness;
 
+    private void BeginFadeAtDistance(float distance)
+    {
+        travelledDistance = Mathf.Clamp(
+            distance,
+            0f,
+            maximumDistance);
+
+        transform.position =
+            origin + forward * travelledDistance;
+
+        BeginFade();
+    }
+
     // ==================================================
     // Movement
     // ==================================================
@@ -519,7 +532,9 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
                 forward,
                 bestDefensePoint);
 
-            BeginFade();
+            BeginFadeAtDistance(
+                previousDistance + bestDefenseDistance);
+
             return;
         }
 
@@ -556,7 +571,9 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
                     // シールドが残っていれば止まる。
                     // 破壊した場合はそのまま通過する。
                     if (!shield.IsBroken)
-                        BeginFade();
+                    {
+                        BeginFadeAtDistance(impactDistance);
+                    }
 
                     break;
                 }
@@ -569,7 +586,7 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
 
             case HitKind.Environment:
                 {
-                    BeginFade();
+                    BeginFadeAtDistance(impactDistance);
                     break;
                 }
         }

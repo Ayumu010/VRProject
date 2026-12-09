@@ -77,7 +77,7 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     private float senkuCrescentThickness = 0.26f;
 
     [SerializeField, Min(0.001f)]
-    private float senkuCollisionRadius = 0.12f;
+    private float senkuCollisionRadius = 0.15f;
 
     [SerializeField, Min(1f)]
     private float senkuMaximumDistanceDamageMultiplier = 2f;
