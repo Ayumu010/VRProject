@@ -218,7 +218,24 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 }
 
-public bool SetProjectileProfile(ProjectileProfile profile)
+/// <summary>
+/// このキューブから発射する弾の威力倍率を設定する。
+/// </summary>
+    public bool SetRuntimeDamageMultiplier(float multiplier)
+{
+    if (bulletController == null)
+    {
+        bulletController =
+            GetComponent<AsteroidBulletController>();
+    }
+    if (bulletController == null)
+        return false;
+    return bulletController.SetRuntimeDamageMultiplier(
+        multiplier
+    );
+}
+
+    public bool SetProjectileProfile(ProjectileProfile profile)
 {
     if (LaunchFlag || bulletController == null || profile == null)
         return false;

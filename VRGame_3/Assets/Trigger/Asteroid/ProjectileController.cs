@@ -39,6 +39,9 @@ public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionRe
     private float flightTimer;
     private Vector3 currentFlightDirection;
 
+    private float runtimeDamageMultiplier = 1f;
+    private float baseShieldDamage;
+
     private void Awake()
     {
         if (rb == null)
@@ -61,6 +64,8 @@ public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionRe
             enabled = false;
             return;
         }
+
+        baseShieldDamage = shieldDamage;
 
         trailRenderer.emitting = false;
         rb.isKinematic = true;
@@ -138,7 +143,10 @@ public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionRe
         profile = newProfile;
         speed = profile.Speed;
         maxFlightTime = profile.Lifetime;
-        shieldDamage = profile.ShieldDamage;
+        baseShieldDamage = profile.ShieldDamage;
+
+        shieldDamage =
+            baseShieldDamage * runtimeDamageMultiplier;
 
         flightRuntime = profile.FlightModule != null
             ? profile.FlightModule.CreateRuntime()
@@ -169,6 +177,28 @@ public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionRe
             impactRuntime = null;
             return false;
         }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Projectile単位の威力倍率を設定する。
+    /// Profileの設定値自体は変更しない。
+    /// </summary>
+    public bool SetRuntimeDamageMultiplier(float multiplier)
+    {
+        if (hasLaunched ||
+            float.IsNaN(multiplier) ||
+            float.IsInfinity(multiplier) ||
+            multiplier < 0f)
+        {
+            return false;
+        }
+
+        runtimeDamageMultiplier = multiplier;
+
+        shieldDamage =
+            baseShieldDamage * runtimeDamageMultiplier;
 
         return true;
     }
@@ -403,7 +433,9 @@ public class ProjectileController : MonoBehaviour, IProjectileTriggerCollisionRe
                 collisionInfo,
                 collisionSystem.OwnerId,
                 collisionSystem.OwnerRoot,
-                profile != null ? profile.Damage : 0f,
+                profile != null
+                    ? profile.Damage * runtimeDamageMultiplier
+                    : 0f,
                 shieldDamage);
 
             try

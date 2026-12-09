@@ -89,10 +89,9 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
     public override ProjectileImpactModule ImpactModule =>
         ImpactProfile != null ? ImpactProfile.ImpactModule : base.ImpactModule;
 
-    public override float TrionCost =>
-        (ResolveSource(primaryProfile) != null ? ResolveSource(primaryProfile).TrionCost : 0f) +
-        (ResolveSource(secondaryProfile) != null ? ResolveSource(secondaryProfile).TrionCost : 0f) +
-        additionalTrionCost;
+    // 合成時には元のキューブ生成時点でトリオンを消費済み。
+    // 合成弾自体には追加消費を発生させない。
+    public override float TrionCost => 0f;
 
     protected override void OnValidate()
     {

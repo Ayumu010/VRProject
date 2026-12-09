@@ -118,6 +118,56 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
             Initialize();
     }
 
+    /// <summary>
+    /// トリオンを消費する。
+    /// 不足している場合は消費せずfalseを返す。
+    /// </summary>
+    public bool TryConsumeTrion(float amount)
+    {
+        EnsureInitialized();
+
+        if (isDead ||
+            float.IsNaN(amount) ||
+            float.IsInfinity(amount) ||
+            amount < 0f)
+        {
+            return false;
+        }
+
+        if (amount <= 0f)
+            return true;
+
+        // 不足している場合は何も変更しない
+        if (currentTrion < amount)
+            return false;
+
+        float previousTrion = currentTrion;
+
+        currentTrion = Mathf.Max(
+            0f,
+            currentTrion - amount
+        );
+
+        if (!Mathf.Approximately(previousTrion, currentTrion))
+        {
+            TrionChanged?.Invoke(
+                currentTrion,
+                maxTrion
+            );
+        }
+
+        // トリオンが尽きた場合は既存の死亡仕様に合わせる
+        if (currentTrion <= 0f && !isDead)
+        {
+            DeathReason = PlayerDeathReason.TrionDepleted;
+            isDead = true;
+
+            Died?.Invoke();
+        }
+
+        return true;
+    }
+
     private void BuildPartLookup()
     {
         partLookup.Clear();

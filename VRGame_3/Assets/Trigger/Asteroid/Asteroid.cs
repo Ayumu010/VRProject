@@ -417,6 +417,110 @@ public class Asteroid : TriggerBehaviour
         return piece;
     }
 
+    /// <summary>
+    /// PlayerRootからプレイヤーのトリオン管理システムを取得する。
+    /// </summary>
+    private IPlayerDamageSystem FindPlayerDamageSystem()
+    {
+        if (runtimeOwnerRoot == null)
+            return null;
+
+        // PlayerRoot自身と親階層を検索
+        MonoBehaviour[] components =
+            runtimeOwnerRoot.GetComponentsInParent<MonoBehaviour>(true);
+
+        for (int i = 0; i < components.Length; i++)
+        {
+            MonoBehaviour component = components[i];
+
+            if (component == null ||
+                !component.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (component is IPlayerDamageSystem parentDamageSystem)
+                return parentDamageSystem;
+        }
+
+        // 見つからない場合は子階層を検索
+        components =
+            runtimeOwnerRoot.GetComponentsInChildren<MonoBehaviour>(true);
+
+        for (int i = 0; i < components.Length; i++)
+        {
+            MonoBehaviour component = components[i];
+
+            if (component == null ||
+                !component.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (component is IPlayerDamageSystem childDamageSystem)
+                return childDamageSystem;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 新しいキューブを生成するときだけトリオンを消費する。
+    /// </summary>
+    private bool TryConsumeTrionForCubeGeneration()
+    {
+        ProjectileProfile profile =
+            RuntimeProjectileProfileForSpawn;
+
+        // Profile未設定の場合は従来仕様に合わせて消費なし
+        float cost = profile != null
+            ? profile.TrionCost
+            : 0f;
+
+        if (float.IsNaN(cost) ||
+            float.IsInfinity(cost) ||
+            cost < 0f)
+        {
+            Debug.LogError(
+                "Asteroid: TrionCostが不正です。",
+                this
+            );
+
+            return false;
+        }
+
+        IPlayerDamageSystem damageSystem =
+            FindPlayerDamageSystem();
+
+        // コストが設定されているのに管理システムがない場合は
+        // 無料で生成できてしまわないように中止する
+        if (damageSystem == null)
+        {
+            if (cost <= 0f)
+                return true;
+
+            Debug.LogError(
+                "Asteroid: IPlayerDamageSystemが見つかりません。",
+                this
+            );
+
+            return false;
+        }
+
+        if (!damageSystem.TryConsumeTrion(cost))
+        {
+            Debug.LogWarning(
+                $"Asteroid: トリオン不足でキューブを生成できません。" +
+                $" 必要量:{cost:F2} / 残量:{damageSystem.CurrentTrion:F2}",
+                this
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
     // ==================================================
     // Spawn Position
     // ==================================================
@@ -510,6 +614,14 @@ public class Asteroid : TriggerBehaviour
                 HandAttachPoint,
                 followSmoothTime,
                 followRotationSpeed))
+        {
+            DestroySpawned(piece.gameObject);
+            return false;
+        }
+
+        // キューブの生成が正常に行える状態になってから消費する。
+        // 不足していれば生成したキューブを破棄する。
+        if (!TryConsumeTrionForCubeGeneration())
         {
             DestroySpawned(piece.gameObject);
             return false;
@@ -1044,6 +1156,50 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
+        // 分割数に応じた威力倍率を設定
+        // ----------------------------------------------
+
+        if (splitPieces.Count == 0)
+        {
+            RestoreFailedSplit(
+                createdClones,
+                originalWorldPosition,
+                originalWorldRotation,
+                originalScale,
+                splitHand
+            );
+
+            return false;
+        }
+
+        // 実際に生成したキューブ数で割る
+        float perPieceDamageMultiplier =
+            1f / splitPieces.Count;
+
+        foreach (AsteroidCubePiece piece in splitPieces)
+        {
+            if (piece == null ||
+                !piece.SetRuntimeDamageMultiplier(
+                    perPieceDamageMultiplier))
+            {
+                Debug.LogError(
+                    "Asteroid: 分割キューブの威力倍率を設定できませんでした。",
+                    this
+                );
+
+                RestoreFailedSplit(
+                    createdClones,
+                    originalWorldPosition,
+                    originalWorldRotation,
+                    originalScale,
+                    splitHand
+                );
+
+                return false;
+            }
+        }
+
+        // ----------------------------------------------
         // 管理リスト更新
         // ----------------------------------------------
 
@@ -1088,6 +1244,8 @@ public class Asteroid : TriggerBehaviour
                 splitHand != null
                     ? splitHand
                     : HandAttachPoint;
+
+            previewPiece.SetRuntimeDamageMultiplier(1f);
 
             if (recoveryHand != null)
             {

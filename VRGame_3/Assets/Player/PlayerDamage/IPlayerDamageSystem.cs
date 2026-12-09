@@ -15,6 +15,8 @@ public interface IPlayerDamageSystem : IPlayerHealth
 
     bool ApplyDamage(PlayerDamageRequest request);
 
+    bool TryConsumeTrion(float amount);
+
     float GetPartDamageRatio(PlayerBodyPart part);
     bool IsPartDisabled(PlayerBodyPart part);
     float GetHandControlMultiplier(TriggerSide side);

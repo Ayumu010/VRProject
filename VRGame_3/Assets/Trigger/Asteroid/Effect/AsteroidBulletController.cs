@@ -55,6 +55,7 @@ public class AsteroidBulletController : MonoBehaviour
 
     private ProjectileProfile runtimeProjectileProfile;
 
+    private float runtimeDamageMultiplier = 1f;
     private void Awake()
     {
         if (cubeVisual != null)
@@ -69,6 +70,21 @@ public class AsteroidBulletController : MonoBehaviour
             return false;
 
         runtimeProjectileProfile = profile;
+        return true;
+    }
+
+    public bool SetRuntimeDamageMultiplier(float multiplier)
+    {
+        if (sequenceFinished ||
+            float.IsNaN(multiplier) ||
+            float.IsInfinity(multiplier) ||
+            multiplier < 0f)
+        {
+            return false;
+        }
+
+        runtimeDamageMultiplier = multiplier;
+
         return true;
     }
 
@@ -366,6 +382,18 @@ public class AsteroidBulletController : MonoBehaviour
             ownerId,
             ownerRoot
         );
+
+        if (!projectileController.SetRuntimeDamageMultiplier(
+        runtimeDamageMultiplier))
+        {
+            Debug.LogError(
+                "Projectile‚ÌˆÐ—Í”{—¦‚ðÝ’è‚Å‚«‚Ü‚¹‚ñ‚Å‚µ‚½B",
+                projectileObject
+            );
+
+            Destroy(projectileObject);
+            return false;
+        }
 
         if (runtimeProjectileProfile != null &&
              !projectileController.ConfigureProfile(runtimeProjectileProfile))
