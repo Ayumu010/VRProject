@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbc1b2b335d34a0ca1571f0000000005, type: 3}
   m_Name: SenkuBehaviour
   m_EditorClassIdentifier: Assembly-CSharp::SenkuTriggerBehaviour
-  extensionLength: 5
+  inputUsageRequirement: 0
+  extensionLength: 20
   activationWindow: 0.7
   activeDuration: 0.4
   cooldown: 1.5

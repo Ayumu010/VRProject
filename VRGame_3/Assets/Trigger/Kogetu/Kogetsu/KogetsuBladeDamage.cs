@@ -337,6 +337,7 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             ProcessSenkuTrajectory(
                 currentTipPosition,
                 currentDirection,
+                swingDirection,
                 deltaTime,
                 swingSpeed);
         }
@@ -704,16 +705,16 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
     /// 旋空の仮想先端位置を取得し、
     /// 平滑化・曲線補間・攻撃判定を行う。
     /// </summary>
+
     private void ProcessSenkuTrajectory(
         Vector3 currentTipPosition,
         Vector3 bladeDirection,
+        Vector3 swingDirection,
         float deltaTime,
         float swingSpeed)
     {
         deltaTime = Mathf.Max(deltaTime, 0.0001f);
 
-        // 実際の刀身先端位置を取得する。
-        // 以前のように5m先の仮想先端を生成しない。
         Vector3 filteredTip = senkuTipFilter.Filter(
             currentTipPosition,
             deltaTime,
@@ -722,6 +723,7 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
             senkuFilterDerivativeCutoff,
             out Vector3 filteredVelocity);
 
+        // 初回でも現在の剣振りを攻撃として処理する。
         if (!hasSenkuTrajectoryHistory)
         {
             previousSenkuFilteredTip = filteredTip;
@@ -729,6 +731,28 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
 
             hasSenkuTrajectoryHistory = true;
             senkuIdleTime = 0f;
+
+            if (!senkuSlashSpawnedForStroke &&
+                swingSpeed >= Mathf.Max(
+                    0.05f,
+                    currentSenkuTrailMinimumSwingSpeed))
+            {
+                Vector3 launchDirection =
+                    swingDirection.sqrMagnitude > 0.0001f
+                        ? swingDirection.normalized
+                        : (currentTipPosition - previousTipPosition).normalized;
+
+                if (launchDirection.sqrMagnitude > 0.0001f)
+                {
+                    senkuSlashSpawnedForStroke = true;
+
+                    SpawnSenkuCrescent(
+                        currentTipPosition,
+                        launchDirection,
+                        bladeDirection,
+                        swingSpeed);
+                }
+            }
 
             return;
         }
@@ -744,16 +768,16 @@ public sealed class KogetsuBladeDamage : MonoBehaviour
         if (!senkuSlashSpawnedForStroke &&
             distance >= 0.025f)
         {
-            senkuSlashSpawnedForStroke = true;
-
-            Vector3 swingDirection =
+            Vector3 launchDirection =
                 filteredVelocity.sqrMagnitude > 0.0001f
                     ? filteredVelocity.normalized
                     : delta.normalized;
 
+            senkuSlashSpawnedForStroke = true;
+
             SpawnSenkuCrescent(
                 currentTipPosition,
-                swingDirection,
+                launchDirection,
                 bladeDirection,
                 swingSpeed);
         }
