@@ -654,13 +654,13 @@ public class Asteroid : TriggerBehaviour
     private void OpenMenu()
     {
         Transform menuHand = activeInputSource != null
-    ? activeInputSource.menuHand
-    : menuHand;
+            ? activeInputSource.HandAttachPoint
+            : HandAttachPoint;
+
         Transform menuView = activeInputSource != null
-            ? activeInputSource.menuView
-            : menuView;
-
-
+            ? activeInputSource.MenuAnchor
+            : MenuAnchor;
+        
         if (splitMenuPrefab == null)
         {
             Debug.LogError(
@@ -760,25 +760,23 @@ public class Asteroid : TriggerBehaviour
 
     private bool SplitPreviewCube(int divisionCount)
     {
-        if (previewPiece == null ||
-            splitHand == null)
-        {
+        // 分割操作を行った手を取得する
+        Transform splitHand = activeInputSource != null
+            ? activeInputSource.HandAttachPoint
+            : HandAttachPoint;
+
+        Transform splitView = activeInputSource != null
+            ? activeInputSource.MenuAnchor
+            : MenuAnchor;
+
+        if (previewPiece == null || splitHand == null)
             return false;
-        }
 
         if (divisionCount <= 1)
         {
             isSplit = false;
             return true;
         }
-
-        Transform splitHand = activeInputSource != null
-    ? splitHand.HandAttachPoint
-    : HandAttachPoint;
-        Transform splitView = activeInputSource != null
-            ? splitView.MenuAnchor
-            : MenuAnchor;
-
 
         Transform root = previewPiece.transform;
 
@@ -819,13 +817,11 @@ public class Asteroid : TriggerBehaviour
             );
 
         // HMD基準の水平方向
-        Vector3 splitForward =
-            MenuAnchor != null
-                ? Vector3.ProjectOnPlane(
-                    MenuAnchor.forward,
-                    Vector3.up
-                )
-                : Vector3.forward;
+        Vector3 splitForward = splitView != null
+            ? Vector3.ProjectOnPlane(
+                splitView.forward,
+                Vector3.up)
+            : Vector3.forward;
 
         if (splitForward.sqrMagnitude < 0.0001f)
         {
@@ -913,7 +909,8 @@ public class Asteroid : TriggerBehaviour
                                 createdClones,
                                 originalWorldPosition,
                                 originalWorldRotation,
-                                originalScale
+                                originalScale,
+                                splitHand
                             );
 
                             return false;
@@ -956,7 +953,8 @@ public class Asteroid : TriggerBehaviour
                             createdClones,
                             originalWorldPosition,
                             originalWorldRotation,
-                            originalScale
+                            originalScale,
+                            splitHand
                         );
 
                         return false;
@@ -1019,7 +1017,7 @@ public class Asteroid : TriggerBehaviour
 
                     // 手基準の相対位置へ変換
                     Vector3 targetLocalPosition =
-                        HandAttachPoint.InverseTransformPoint(
+                        splitHand.InverseTransformPoint(
                             desiredRootPosition
                         );
 
@@ -1062,12 +1060,12 @@ public class Asteroid : TriggerBehaviour
     // ==================================================
     // Split Recovery
     // ==================================================
-
     private void RestoreFailedSplit(
-        List<AsteroidCubePiece> createdClones,
-        Vector3 originalWorldPosition,
-        Quaternion originalWorldRotation,
-        Vector3 originalScale)
+     List<AsteroidCubePiece> createdClones,
+     Vector3 originalWorldPosition,
+     Quaternion originalWorldRotation,
+     Vector3 originalScale,
+     Transform splitHand)
     {
         foreach (AsteroidCubePiece piece in createdClones)
         {
@@ -1326,7 +1324,7 @@ public class Asteroid : TriggerBehaviour
 
     private void HandleGripPressed()
     {
-        if (if ((!IsSelected && activeInputSource == null) ||
+        if ((!IsSelected && activeInputSource == null) ||
             gripPressing ||
             triggerHeld)
         {
@@ -1501,14 +1499,13 @@ public class Asteroid : TriggerBehaviour
                 OpenMenu();
             }
 
-            if (activeMenu != null &&
-                HandAttachPoint != null)
+            if (activeMenu != null)
             {
                 Transform selectionHand = activeInputSource != null
                     ? activeInputSource.HandAttachPoint
                     : HandAttachPoint;
 
-                if (activeMenu != null && selectionHand != null)
+                if (selectionHand != null)
                     activeMenu.UpdateSelection(selectionHand.position);
             }
         }
@@ -1532,6 +1529,9 @@ public class Asteroid : TriggerBehaviour
         AsteroidCubePiece partnerPiece,
         CompositeProjectileProfile compositeProfile)
     {
+        if (!ownPiece.SetProjectileProfile(compositeProfile))
+            return false;
+
         if (partner == null || ownPiece == null || partnerPiece == null || compositeProfile == null ||
             !IsCompositeCandidate(ownPiece) || !partner.IsCompositeCandidate(partnerPiece))
         {
@@ -1559,8 +1559,6 @@ public class Asteroid : TriggerBehaviour
         combinedScale.x *= 2f;
         ownPiece.transform.localScale = combinedScale;
 
-        if (!ownPiece.SetProjectileProfile(compositeProfile))
-            return false;
 
         // 2つの見た目を横長の1個のキューブにまとめるため、2個目の物理オブジェクトは破棄します。
         DestroySpawned(partnerPiece.gameObject);
