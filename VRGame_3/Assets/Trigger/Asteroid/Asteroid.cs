@@ -71,10 +71,10 @@ public class Asteroid : TriggerBehaviour
     [SerializeField, Min(0.05f)]
     private float gripLongPressSeconds = 0.35f;
 
-    [Tooltip("長押し中にキューブを1個ずつ散開させる間隔")]
-    [SerializeField, Min(0.01f)]
-    private float gripStaggerInterval = 0.08f;
-    
+    [Tooltip("長押し成立後、全キューブを切り離し終えるまでの時間")]
+    [SerializeField, Min(0.1f)]
+    private float gripStaggerTotalDuration = 5f;
+
     [Header("Projectile")]
     [SerializeField]
     private ProjectileProfile projectileProfile;
@@ -171,6 +171,10 @@ public class Asteroid : TriggerBehaviour
     // 次のキューブを散開するまでの時間
     [NonSerialized]
     private float gripStaggerTimer;
+
+    // 分割数から計算した実際の切り離し間隔
+    [NonSerialized]
+    private float gripStaggerInterval;
 
     // 次に散開するキューブのインデックス
     [NonSerialized]
@@ -1743,6 +1747,14 @@ public class Asteroid : TriggerBehaviour
         gripScatterIndex = 0;
         gripStaggerTimer = 0f;
 
+        // 最初の1個は即座に切り離すため、
+        // 残りの間隔数はキューブ数 - 1。
+        gripStaggerInterval =
+            gripScatterQueue.Count > 1
+                ? Mathf.Max(0.1f, gripStaggerTotalDuration) /
+                  (gripScatterQueue.Count - 1)
+                : 0f;
+
         // 段階散開の開始時に、残りのキューブは手への追従を再開する。
         foreach (AsteroidCubePiece piece in gripScatterQueue)
         {
@@ -1833,6 +1845,7 @@ public class Asteroid : TriggerBehaviour
         gripHoldTime = 0f;
         gripStaggerTimer = 0f;
         gripScatterIndex = 0;
+        gripStaggerInterval = 0f;
 
         if (gripScatterQueue != null)
         {
@@ -1902,14 +1915,13 @@ public class Asteroid : TriggerBehaviour
             {
                 gripStaggerTimer += deltaTime;
 
-                float interval =
-                    Mathf.Max(0.01f, gripStaggerInterval);
-
-                if (gripStaggerTimer >= interval)
+                // 経過時間を保持し、フレームレートによる間隔のずれを抑える
+                while (gripStaggerScatterActive &&
+                       gripStaggerInterval > 0f &&
+                       gripStaggerTimer >= gripStaggerInterval)
                 {
-                    gripStaggerTimer = 0f;
+                    gripStaggerTimer -= gripStaggerInterval;
 
-                    // 1回のTickで散開させるのは1個だけ
                     ScatterNextGripPiece();
                 }
             }
