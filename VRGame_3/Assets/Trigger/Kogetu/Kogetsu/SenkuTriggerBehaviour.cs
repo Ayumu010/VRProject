@@ -38,6 +38,9 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     [System.NonSerialized]
     private float stateTimeRemaining;
 
+    [System.NonSerialized]
+    private bool triggerHeld;
+
     public bool IsArmed => runtimeState == RuntimeState.Armed;
     public bool IsActive => runtimeState == RuntimeState.Active;
     public bool IsInCooldown => runtimeState == RuntimeState.Cooldown;
@@ -103,11 +106,28 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
         TriggerControl control,
         bool pressed)
     {
-        // トリガーを押したときに旋空の発動待機を開始する。
-        if (control != TriggerControl.Trigger || !pressed)
+        if (control != TriggerControl.Trigger)
             return;
 
-        TryArm();
+        triggerHeld = pressed;
+
+        if (pressed)
+        {
+            TryArm();
+            return;
+        }
+
+        // 待機中のトリガー解除は旋空待機をキャンセルする。
+        if (runtimeState == RuntimeState.Armed)
+        {
+            KogetsuWeaponManager weaponManager =
+                ResolveWeaponManager();
+
+            weaponManager?.CancelArmedSenku(this);
+
+            runtimeState = RuntimeState.Idle;
+            stateTimeRemaining = 0f;
+        }
     }
 
     protected override void OnTick(float deltaTime)
@@ -137,6 +157,10 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
                             ResolveWeaponManager();
 
                         weaponManager?.CancelArmedSenku(this);
+
+                        // トリガーを保持していれば再度待機する。
+                        if (triggerHeld)
+                            TryArm();
                     }
 
                     break;
@@ -168,6 +192,10 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
                     {
                         runtimeState = RuntimeState.Idle;
                         stateTimeRemaining = 0f;
+
+                        // CT終了後、自動的に再待機。
+                        if (triggerHeld)
+                            TryArm();
                     }
 
                     break;
@@ -195,6 +223,7 @@ public sealed class SenkuTriggerBehaviour : TriggerBehaviour
     /// </summary>
     protected override void OnUnregistered()
     {
+        triggerHeld = false;
         CancelForLifecycle();
     }
 

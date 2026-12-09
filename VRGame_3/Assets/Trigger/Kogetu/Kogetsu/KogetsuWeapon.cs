@@ -182,7 +182,29 @@ public sealed class KogetsuWeapon : MonoBehaviour
             extensionVisual.Initialize();
 
         if (bladeDamage != null)
+        {
             bladeDamage.Initialize(this, weaponManager);
+
+            // 旋空の防御判定を登録する。
+            if (bladeDamage.BladeBase != null &&
+                bladeDamage.BladeTip != null)
+            {
+                SenkuSlashDefense defense =
+                    GetComponent<SenkuSlashDefense>();
+
+                if (defense == null)
+                {
+                    defense =
+                        gameObject.AddComponent<SenkuSlashDefense>();
+                }
+
+                defense.Initialize(
+                    bladeDamage.BladeBase,
+                    bladeDamage.BladeTip,
+                    weaponManager.PlayerRoot,
+                    this);
+            }
+        }
 
         return true;
     }

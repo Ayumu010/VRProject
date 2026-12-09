@@ -104,6 +104,7 @@
     <Compile Include="Assets\Scripts\CombatMenu\CombatMenuUI.cs" />
     <Compile Include="Assets\Player\Component\PlayerIdentity.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Kogetsu\KogetsuTriggerBehaviour.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\KogetsuSenkuSlashProjectile.cs" />
     <Compile Include="Assets\Effekseer\Example\EfkBasic.cs" />
     <Compile Include="Assets\Trigger\Scorpion\ScorpionMantisDeployBladeVisual.cs" />
     <Compile Include="Assets\Trigger\Kogetu\Test\KogetsuDamageTestTarget.cs" />
@@ -202,6 +203,7 @@
     <Compile Include="Assets\ZRNAssets\005339_08932_25_14\Scripts\Util\ViewFPS.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Effect\AsteroidCubePiece.cs" />
     <Compile Include="Assets\Trigger\Asteroid\Asteroid.cs" />
+    <Compile Include="Assets\Trigger\Kogetu\SenkuSlashDefense.cs" />
     <Compile Include="Assets\Scripts\ProjectileSystem\Impact\ProjectileDamageInfo.cs" />
     <Compile Include="Assets\Trigger\Shield\ShieldBehaviour.cs" />
     <Compile Include="Assets\Trigger\Scorpion\Runtime\IScorpionDamageReceiver.cs" />

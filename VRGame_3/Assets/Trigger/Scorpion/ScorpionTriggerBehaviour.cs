@@ -702,6 +702,28 @@ public class ScorpionTriggerBehaviour : TriggerBehaviour
             }
 
             DestroyLaunchedThrowScorpion();
+
+            // 旋空を受け止めるための防御登録。
+            SenkuSlashDefense defense =
+                instance.GetComponent<SenkuSlashDefense>();
+
+            if (defense == null)
+            {
+                defense =
+                    instance.AddComponent<SenkuSlashDefense>();
+            }
+
+            if (!defense.Initialize(
+                    visual.BladeBase,
+                    visual.BladeTip,
+                    PlayerRoot,
+                    null))
+            {
+                Debug.LogWarning(
+                    "Scorpion: Senku defense initialization failed.",
+                    instance);
+            }
+
             normalBladeInstance = instance;
             bladeVisual = visual;
             bladeAttack = attack;

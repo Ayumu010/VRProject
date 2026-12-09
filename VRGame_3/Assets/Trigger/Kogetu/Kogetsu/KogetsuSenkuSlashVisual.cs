@@ -21,6 +21,14 @@ public sealed class KogetsuSenkuSlashVisual : MonoBehaviour
     private LineRenderer lineRenderer;
     private TrailRenderer sourceTrail;
 
+    public Material SlashMaterial =>
+    sourceTrail != null &&
+    sourceTrail.sharedMaterial != null
+        ? sourceTrail.sharedMaterial
+        : lineRenderer != null
+            ? lineRenderer.sharedMaterial
+            : null;
+
     private Gradient runtimeGradient;
     private GradientColorKey[] colorKeys;
     private GradientAlphaKey[] baseAlphaKeys;

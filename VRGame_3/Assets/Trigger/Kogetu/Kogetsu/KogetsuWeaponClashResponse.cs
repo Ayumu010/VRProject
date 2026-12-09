@@ -328,6 +328,33 @@ public sealed class KogetsuWeaponClashResponse : MonoBehaviour
     }
 
     /// <summary>
+    /// 旋空を弧月で受け止めた際の反動。
+    /// </summary>
+    public void ApplySenkuBlockReaction(
+        Vector3 incomingDirection,
+        Vector3 contactPoint,
+        float reactionSpeed)
+    {
+        CacheReferences();
+
+        if (!enableClashResponse ||
+            weapon == null ||
+            !weapon.IsHeld ||
+            incomingDirection.sqrMagnitude < 0.0001f)
+        {
+            return;
+        }
+
+        // 斬撃の進行方向と逆向きに反動を与える。
+        ApplyReaction(
+            -incomingDirection.normalized,
+            Mathf.Min(
+                reactionSpeed,
+                maximumReactionSpeed),
+            contactPoint);
+    }
+
+    /// <summary>
     /// 剣への反応を適用する。
     /// </summary>
     private void ApplyReaction(
