@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 /// <summary>
@@ -37,6 +38,7 @@ public class ProjectileProfile : ScriptableObject
 
     [Header("Trion")]
     [SerializeField, Min(0f)]
+    [Tooltip("キューブの新規生成時にだけ消費する。発射・分割・合成では追加消費しない。")]
     private float trionCost;
 
     public virtual GameObject ProjectilePrefab => projectilePrefab;

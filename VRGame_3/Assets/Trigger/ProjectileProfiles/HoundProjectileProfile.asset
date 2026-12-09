@@ -19,4 +19,4 @@ MonoBehaviour:
   damage: 12
   shieldDamage: 10
   impactModule: {fileID: 11400000, guid: f9bc56beb59a43da9ce2f936190d45fc, type: 2}
-  trionCost: 0
+  trionCost: 12
