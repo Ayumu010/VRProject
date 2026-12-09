@@ -945,7 +945,7 @@ public class Asteroid : TriggerBehaviour
 
                     // 現在位置から手への追従を開始
                     if (!piece.BeginFollowing(
-                            HandAttachPoint,
+                            splitHand,
                             followSmoothTime,
                             followRotationSpeed))
                     {
@@ -1015,12 +1015,10 @@ public class Asteroid : TriggerBehaviour
                             localBounds.center
                         );
 
-                    // 手基準の相対位置へ変換
-                    Vector3 targetLocalPosition =
-                        splitHand.InverseTransformPoint(
-                            desiredRootPosition
-                        );
 
+                    // 手の位置から目標位置までのワールド座標差分
+                    Vector3 targetWorldOffset =
+                        desiredRootPosition - splitHand.position;
                     // ----------------------------------
                     // 分割アニメーション開始
                     // ----------------------------------
@@ -1031,12 +1029,13 @@ public class Asteroid : TriggerBehaviour
                             splitStaggerMax
                         );
 
+                    // 分割アニメーション開始
                     piece.AnimateFollowOffset(
-                        targetLocalPosition,
+                        targetWorldOffset,
                         splitSpreadDuration,
                         randomDelay
                     );
-
+                    
                     splitPieces.Add(piece);
 
                     createdCount++;
@@ -1085,11 +1084,19 @@ public class Asteroid : TriggerBehaviour
             root.rotation = originalWorldRotation;
             root.localScale = originalScale;
 
-            previewPiece.BeginFollowing(
-                HandAttachPoint,
-                followSmoothTime,
-                followRotationSpeed
-            );
+            Transform recoveryHand =
+                splitHand != null
+                    ? splitHand
+                    : HandAttachPoint;
+
+            if (recoveryHand != null)
+            {
+                previewPiece.BeginFollowing(
+                    recoveryHand,
+                    followSmoothTime,
+                    followRotationSpeed
+                );
+            }
         }
 
         Pieces.Clear();
@@ -1529,14 +1536,15 @@ public class Asteroid : TriggerBehaviour
         AsteroidCubePiece partnerPiece,
         CompositeProjectileProfile compositeProfile)
     {
-        if (!ownPiece.SetProjectileProfile(compositeProfile))
-            return false;
-
         if (partner == null || ownPiece == null || partnerPiece == null || compositeProfile == null ||
             !IsCompositeCandidate(ownPiece) || !partner.IsCompositeCandidate(partnerPiece))
         {
             return false;
         }
+
+        if (!ownPiece.SetProjectileProfile(compositeProfile))
+            return false;
+
 
         Bounds ownBounds = ownPiece.WorldBounds;
         Bounds partnerBounds = partnerPiece.WorldBounds;
