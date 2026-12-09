@@ -95,6 +95,9 @@ public class AsteroidCubePiece : MonoBehaviour
     private float driftElapsed;
     private Vector3 driftPhase;
 
+    // Grip‚Ì’Z‰Ÿ‚µE’·‰Ÿ‚µ‚ğ”»’è‚µ‚Ä‚¢‚éŠÔA’Ç]ˆÊ’u‚ğˆê’â~‚·‚é
+    private bool followingPaused;
+
     // ==================================================
     // Runtime State
     // ==================================================
@@ -339,6 +342,7 @@ public class AsteroidCubePiece : MonoBehaviour
 
         IsFollowing = true;
         IsFloating = false;
+        followingPaused = false;
 
         RestoreOriginalDamping();
 
@@ -464,12 +468,14 @@ public class AsteroidCubePiece : MonoBehaviour
             return;
         }
 
+        // ’Z‰Ÿ‚µE’·‰Ÿ‚µ‚Ì”»’è’†‚Í’Ç]ˆÊ’u‚ğˆÛ‚·‚é
+        if (followingPaused)
+            return;
+
         float deltaTime = Time.deltaTime;
 
         UpdateFollowOffsetAnimation(deltaTime);
 
-        // è‚ÌˆÊ’u‚¾‚¯‚ğ’Ç]‚·‚éB
-        // è‚ª‰ñ“]‚µ‚Ä‚àA‰º•ûŒü‚â•ªŠ„”z’u‚Í‰ñ“]‚µ‚È‚¢B
         Vector3 targetPosition =
             followTarget.position + followWorldOffset;
 
@@ -490,8 +496,32 @@ public class AsteroidCubePiece : MonoBehaviour
             );
         }
 
-        // ‰ñ“]‚Íè‚É’Ç]‚³‚¹‚È‚¢
         transform.rotation = followWorldRotation;
+    }
+
+    /// <summary>
+    /// Œ»İˆÊ’u‚Åè‚Ö‚Ì’Ç]‚ğˆê’â~‚·‚éB
+    /// followTarget‚È‚Ç‚Ìî•ñ‚Í•Û‚·‚éB
+    /// </summary>
+    public void PauseFollowingAtCurrentPosition()
+    {
+        if (!IsFollowing || followTarget == null)
+            return;
+
+        followingPaused = true;
+        followVelocity = Vector3.zero;
+    }
+
+    /// <summary>
+    /// ˆê’â~‚µ‚Ä‚¢‚½è‚Ö‚Ì’Ç]‚ğÄŠJ‚·‚éB
+    /// </summary>
+    public void ResumeFollowing()
+    {
+        if (!IsFollowing || followTarget == null)
+            return;
+
+        followingPaused = false;
+        followVelocity = Vector3.zero;
     }
 
     // ==================================================
@@ -510,6 +540,7 @@ public class AsteroidCubePiece : MonoBehaviour
 
         IsFollowing = false;
         IsFloating = true;
+        followingPaused = false;
 
         followTarget = null;
         followVelocity = Vector3.zero;

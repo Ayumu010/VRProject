@@ -369,6 +369,8 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
             return;
         }
 
+        PlayerDamageHitboxRig.SyncAllForCombat();
+
         float previousDistance = travelledDistance;
 
         float nextDistance = Mathf.Min(
@@ -396,199 +398,270 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
     // Collision
     // ==================================================
 
+
     private void ProcessCollisions(
         float previousDistance,
         float currentDistance)
     {
-        float stepDistance =
-            currentDistance - previousDistance;
+        float searchStartDistance = previousDistance;
 
-        HitCandidate bestHit = default;
-        float bestDefenseDistance = float.PositiveInfinity;
-
-        SenkuSlashDefense bestDefense = null;
-        Vector3 bestDefensePoint = Vector3.zero;
-
-        IReadOnlyList<SenkuSlashDefense> defenses =
-            SenkuSlashDefense.ActiveDefenses;
-
-        for (int i = 0; i < CollisionSamples; i++)
+        // ダメージ対象や破壊されたShieldを処理した後、
+        // 同じフレーム内の残り区間を再検索する。
+        while (searchStartDistance <= currentDistance + 0.0001f)
         {
-            float t = i /
-                (float)(CollisionSamples - 1);
+            float stepDistance = Mathf.Max(
+                0f,
+                currentDistance - searchStartDistance);
 
-            Vector3 localPoint =
-                GetLocalCollisionPoint(t);
+            HitCandidate bestHit = default;
 
-            Vector3 rotatedPoint =
-                slashRotation * localPoint;
+            float bestDefenseDistance =
+                float.PositiveInfinity;
 
-            Vector3 from =
-                origin +
-                forward * previousDistance +
-                rotatedPoint;
+            SenkuSlashDefense bestDefense = null;
+            Vector3 bestDefensePoint = Vector3.zero;
 
-            Vector3 to =
-                origin +
-                forward * currentDistance +
-                rotatedPoint;
+            IReadOnlyList<SenkuSlashDefense> defenses =
+                SenkuSlashDefense.ActiveDefenses;
 
-            // ------------------------------------------
-            // 弧月・スコーピオンによる防御判定
-            // ------------------------------------------
-
-            for (int j = 0; j < defenses.Count; j++)
+            for (int i = 0; i < CollisionSamples; i++)
             {
-                SenkuSlashDefense defense = defenses[j];
+                float t = i /
+                    (float)(CollisionSamples - 1);
 
-                if (defense == null ||
-                    defense.OwnerRoot == ownerRoot)
+                Vector3 localPoint =
+                    GetLocalCollisionPoint(t);
+
+                Vector3 rotatedPoint =
+                    slashRotation * localPoint;
+
+                Vector3 from =
+                    origin +
+                    forward * searchStartDistance +
+                    rotatedPoint;
+
+                Vector3 to =
+                    origin +
+                    forward * currentDistance +
+                    rotatedPoint;
+
+                // ------------------------------------------
+                // 弧月・スコーピオンによる防御判定
+                // ------------------------------------------
+
+                for (int j = 0; j < defenses.Count; j++)
                 {
-                    continue;
+                    SenkuSlashDefense defense = defenses[j];
+
+                    if (defense == null ||
+                        defense.OwnerRoot == ownerRoot)
+                    {
+                        continue;
+                    }
+
+                    if (!defense.TryGetBlockContact(
+                            from,
+                            to,
+                            collisionRadius,
+                            forward,
+                            ownerRoot,
+                            out float fraction,
+                            out Vector3 point))
+                    {
+                        continue;
+                    }
+
+                    float distance =
+                        fraction * stepDistance;
+
+                    if (distance < bestDefenseDistance)
+                    {
+                        bestDefenseDistance = distance;
+                        bestDefense = defense;
+                        bestDefensePoint = point;
+                    }
                 }
 
-                if (!defense.TryGetBlockContact(
+                // ------------------------------------------
+                // 物理衝突：移動経路
+                // ------------------------------------------
+
+                if (stepDistance > 0.0001f)
+                {
+                    int hitCount = Physics.SphereCastNonAlloc(
                         from,
-                        to,
                         collisionRadius,
                         forward,
-                        ownerRoot,
-                        out float fraction,
-                        out Vector3 point))
-                {
-                    continue;
+                        castBuffer,
+                        stepDistance,
+                        collisionLayers,
+                        QueryTriggerInteraction.Collide);
+
+                    for (int h = 0; h < hitCount; h++)
+                    {
+                        RaycastHit hit = castBuffer[h];
+
+                        if (hit.collider == null)
+                            continue;
+
+                        ConsiderCollider(
+                            hit.collider,
+                            hit.point,
+                            hit.distance,
+                            ref bestHit);
+                    }
                 }
 
-                float distance =
-                    fraction * stepDistance;
+                // ------------------------------------------
+                // 開始位置の重なり判定
+                // ------------------------------------------
 
-                if (distance < bestDefenseDistance)
+                int startOverlapCount =
+                    Physics.OverlapSphereNonAlloc(
+                        from,
+                        collisionRadius,
+                        overlapBuffer,
+                        collisionLayers,
+                        QueryTriggerInteraction.Collide);
+
+                for (int h = 0; h < startOverlapCount; h++)
                 {
-                    bestDefenseDistance = distance;
-                    bestDefense = defense;
-                    bestDefensePoint = point;
-                }
-            }
+                    Collider collider = overlapBuffer[h];
 
-            // ------------------------------------------
-            // 物理衝突
-            // ------------------------------------------
-
-            if (stepDistance > 0.0001f)
-            {
-                int hitCount = Physics.SphereCastNonAlloc(
-                    from,
-                    collisionRadius,
-                    forward,
-                    castBuffer,
-                    stepDistance,
-                    collisionLayers,
-                    QueryTriggerInteraction.Collide);
-
-                for (int h = 0; h < hitCount; h++)
-                {
-                    RaycastHit hit = castBuffer[h];
-
-                    if (hit.collider == null)
+                    if (collider == null)
                         continue;
 
                     ConsiderCollider(
-                        hit.collider,
-                        hit.point,
-                        hit.distance,
+                        collider,
+                        collider.ClosestPoint(from),
+                        0f,
                         ref bestHit);
                 }
-            }
 
-            // 開始点がCollider内部にあるケースも検知する。
-            int overlapCount = Physics.OverlapSphereNonAlloc(
-                to,
-                collisionRadius,
-                overlapBuffer,
-                collisionLayers,
-                QueryTriggerInteraction.Collide);
+                // ------------------------------------------
+                // 終点の重なり判定
+                // ------------------------------------------
 
-            for (int h = 0; h < overlapCount; h++)
-            {
-                Collider collider = overlapBuffer[h];
-
-                if (collider == null)
-                    continue;
-
-                ConsiderCollider(
-                    collider,
-                    collider.ClosestPoint(to),
-                    stepDistance,
-                    ref bestHit);
-            }
-        }
-
-        // 防御が他の衝突より手前にある場合は受け止める。
-        if (bestDefense != null &&
-            (!bestHit.IsValid ||
-             bestDefenseDistance <= bestHit.Distance))
-        {
-            bestDefense.NotifyBlocked(
-                forward,
-                bestDefensePoint);
-
-            BeginFadeAtDistance(
-                previousDistance + bestDefenseDistance);
-
-            return;
-        }
-
-        if (!bestHit.IsValid)
-            return;
-
-        float impactDistance =
-            previousDistance + bestHit.Distance;
-
-        float distanceMultiplier = Mathf.Lerp(
-            1f,
-            maximumDistanceDamageMultiplier,
-            Mathf.Clamp01(
-                impactDistance / maximumDistance));
-
-        float impactDamage =
-            baseDamage *
-            damageMultiplier *
-            distanceMultiplier;
-
-        switch (bestHit.Kind)
-        {
-            case HitKind.Shield:
+                if (stepDistance > 0.0001f)
                 {
-                    ShieldSurface shield =
-                        bestHit.Shield;
+                    int endOverlapCount =
+                        Physics.OverlapSphereNonAlloc(
+                            to,
+                            collisionRadius,
+                            overlapBuffer,
+                            collisionLayers,
+                            QueryTriggerInteraction.Collide);
 
-                    if (shield == null)
-                        return;
-
-                    shield.ReceiveProjectileHit(
-                        impactDamage);
-
-                    // シールドが残っていれば止まる。
-                    // 破壊した場合はそのまま通過する。
-                    if (!shield.IsBroken)
+                    for (int h = 0; h < endOverlapCount; h++)
                     {
-                        BeginFadeAtDistance(impactDistance);
+                        Collider collider = overlapBuffer[h];
+
+                        if (collider == null)
+                            continue;
+
+                        ConsiderCollider(
+                            collider,
+                            collider.ClosestPoint(to),
+                            stepDistance,
+                            ref bestHit);
+                    }
+                }
+            }
+
+            // ----------------------------------------------
+            // 防御が物理衝突より手前にある場合
+            // ----------------------------------------------
+
+            if (bestDefense != null &&
+                (!bestHit.IsValid ||
+                 bestDefenseDistance <= bestHit.Distance))
+            {
+                bestDefense.NotifyBlocked(
+                    forward,
+                    bestDefensePoint);
+
+                BeginFadeAtDistance(
+                    searchStartDistance +
+                    bestDefenseDistance);
+
+                return;
+            }
+
+            if (!bestHit.IsValid)
+                return;
+
+            float impactDistance = Mathf.Clamp(
+                searchStartDistance + bestHit.Distance,
+                searchStartDistance,
+                currentDistance);
+
+            float distanceMultiplier = Mathf.Lerp(
+                1f,
+                maximumDistanceDamageMultiplier,
+                Mathf.Clamp01(
+                    impactDistance / maximumDistance));
+
+            float impactDamage =
+                baseDamage *
+                damageMultiplier *
+                distanceMultiplier;
+
+            // ----------------------------------------------
+            // 命中結果
+            // ----------------------------------------------
+
+            switch (bestHit.Kind)
+            {
+                case HitKind.Shield:
+                    {
+                        ShieldSurface shield =
+                            bestHit.Shield;
+
+                        if (shield == null)
+                            return;
+
+                        shield.ReceiveProjectileHit(
+                            impactDamage);
+
+                        // 壊れなければ、衝突位置で停止する。
+                        if (!shield.IsBroken)
+                        {
+                            BeginFadeAtDistance(impactDistance);
+                            return;
+                        }
+
+                        // 壊れたShieldは通過し、残り区間を再判定する。
+                        searchStartDistance = Mathf.Min(
+                            currentDistance,
+                            impactDistance + 0.001f);
+
+                        continue;
                     }
 
-                    break;
-                }
+                case HitKind.Damageable:
+                    {
+                        ApplyDamage(
+                            bestHit,
+                            impactDamage);
 
-            case HitKind.Damageable:
-                {
-                    ApplyDamage(bestHit, impactDamage);
-                    break;
-                }
+                        // ダメージ対象を処理した後も貫通する。
+                        // すでに命中した対象はHitGroupで除外される。
+                        searchStartDistance = Mathf.Min(
+                            currentDistance,
+                            impactDistance + 0.001f);
 
-            case HitKind.Environment:
-                {
-                    BeginFadeAtDistance(impactDistance);
-                    break;
-                }
+                        continue;
+                    }
+
+                case HitKind.Environment:
+                    {
+                        BeginFadeAtDistance(impactDistance);
+                        return;
+                    }
+
+                default:
+                    return;
+            }
         }
     }
 
@@ -635,11 +708,12 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
                 out IKogetsuDamageReceiver receiver,
                 out MonoBehaviour component))
         {
-            if (hitReceiverIds.Contains(
-                    component.GetInstanceID()))
-            {
+
+            int receiverId =
+                GetReceiverHitGroupId(component);
+
+            if (hitReceiverIds.Contains(receiverId))
                 return;
-            }
 
             SetCandidate(
                 HitKind.Damageable,
@@ -727,6 +801,29 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
         return false;
     }
 
+
+    private static int GetReceiverHitGroupId(
+        MonoBehaviour receiverComponent)
+    {
+        if (receiverComponent == null)
+            return 0;
+
+        IProjectileDamageReceiverTarget groupedReceiver =
+            receiverComponent as IProjectileDamageReceiverTarget;
+
+        UnityEngine.Object groupKey =
+            groupedReceiver != null
+                ? groupedReceiver.ProjectileDamageGroupKey
+                : null;
+
+        // PlayerDamageHitboxならPlayerHealth単位でまとめる。
+        // それ以外の受信側は従来どおりコンポーネント単位。
+        return groupKey != null
+            ? groupKey.GetInstanceID()
+            : receiverComponent.GetInstanceID();
+    }
+
+
     private void ApplyDamage(
         HitCandidate hit,
         float damage)
@@ -738,7 +835,7 @@ public sealed class KogetsuSenkuSlashProjectile : MonoBehaviour
         }
 
         int receiverId =
-            hit.ReceiverComponent.GetInstanceID();
+            GetReceiverHitGroupId(hit.ReceiverComponent);
 
         if (!hitReceiverIds.Add(receiverId))
             return;

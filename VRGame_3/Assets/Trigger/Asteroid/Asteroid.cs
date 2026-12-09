@@ -62,13 +62,23 @@ public class Asteroid : TriggerBehaviour
     private float splitRandomOffsetRatio = 0.025f;
 
     [Header("Grip")]
-    [Tooltip("Gripの押し込み量がこの値以上になるとCubeが散開する")]
+
+    [Tooltip("Gripの押し込み量がこの値以上になると散開操作が有効になる")]
     [SerializeField, Range(0f, 1f)]
     private float scatterGripThreshold = 0.8f;
 
+    [Tooltip("この時間以上Gripを保持すると、キューブを順番に散開させる")]
+    [SerializeField, Min(0.05f)]
+    private float gripLongPressSeconds = 0.35f;
+
+    [Tooltip("長押し中にキューブを1個ずつ散開させる間隔")]
+    [SerializeField, Min(0.01f)]
+    private float gripStaggerInterval = 0.08f;
+    
     [Header("Projectile")]
     [SerializeField]
     private ProjectileProfile projectileProfile;
+
 
     /// <summary>
     /// Asteroid派生Triggerが発射Profileを差し替えるための拡張点。
@@ -141,6 +151,34 @@ public class Asteroid : TriggerBehaviour
     // 現在のGrip操作ですでに散開したか
     [NonSerialized]
     private bool scatterTriggered;
+
+    // 現在のGripのアナログ入力値
+    [NonSerialized]
+    private float latestGripValue;
+
+    // 散開条件を満たしたか
+    [NonSerialized]
+    private bool gripScatterRequested;
+
+    // 長押しによる段階散開中か
+    [NonSerialized]
+    private bool gripStaggerScatterActive;
+
+    // Gripを押してからの時間
+    [NonSerialized]
+    private float gripHoldTime;
+
+    // 次のキューブを散開するまでの時間
+    [NonSerialized]
+    private float gripStaggerTimer;
+
+    // 次に散開するキューブのインデックス
+    [NonSerialized]
+    private int gripScatterIndex;
+
+    // 今回の段階散開対象
+    [NonSerialized]
+    private List<AsteroidCubePiece> gripScatterQueue;
 
     private List<AsteroidCubePiece> Pieces
     {
@@ -248,6 +286,10 @@ public class Asteroid : TriggerBehaviour
         TriggerValueControl control,
         float value)
     {
+        // 現在のGrip値を保存する
+        if (control == TriggerValueControl.Grip)
+            latestGripValue = Mathf.Clamp01(value);
+
         if (compositeDelegate != null)
         {
             compositeDelegate.activeInputSource = this;
@@ -255,41 +297,36 @@ public class Asteroid : TriggerBehaviour
             return;
         }
 
-
         if (control != TriggerValueControl.Grip)
             return;
 
         // 強制解除中は散開させない
         if (IsForceReleasingInput ||
-            (activeInputSource != null && activeInputSource.IsForceReleasingInput))
+            (activeInputSource != null &&
+             activeInputSource.IsForceReleasingInput))
+        {
             return;
+        }
 
-        // Gripがデジタル入力されていない
-        if (!gripPressing)
+        if (!gripPressing ||
+            !isSplit ||
+            scatterTriggered ||
+            gripStaggerScatterActive)
+        {
             return;
-
-        // 今回の操作ですでに散開済み
-        if (scatterTriggered)
-            return;
-
-        // 分割されていない場合は散開しない
-        if (!isSplit)
-            return;
+        }
 
         RemoveDestroyedPieces();
 
         if (Pieces.Count == 0)
             return;
 
-        // Gripの押し込み量を判定
-        if (value < scatterGripThreshold)
-            return;
-
-        // 散開処理より先にフラグを立てる
-        // 同じGrip操作で複数回実行されることを防止
-        scatterTriggered = true;
-
-        ScatterPieces();
+        // 散開条件を満たしたら記録する。
+        // 実際の散開方法はGripの保持時間で決定する。
+        if (latestGripValue >= scatterGripThreshold)
+        {
+            gripScatterRequested = true;
+        }
     }
 
     // ==================================================
@@ -1505,14 +1542,37 @@ public class Asteroid : TriggerBehaviour
 
         // 今回のGrip操作を初期化
         scatterTriggered = false;
+        gripScatterRequested =
+            isSplit &&
+            latestGripValue >= scatterGripThreshold;
 
-        // 押した瞬間に追従を解除して浮遊状態にする
+        gripStaggerScatterActive = false;
+        gripHoldTime = 0f;
+        gripStaggerTimer = 0f;
+        gripScatterIndex = 0;
+
+        if (gripScatterQueue == null)
+            gripScatterQueue = new List<AsteroidCubePiece>();
+        else
+            gripScatterQueue.Clear();
+
         foreach (AsteroidCubePiece piece in Pieces)
         {
             if (piece == null)
                 continue;
 
-            piece.DetachAndHold();
+            if (isSplit && piece.IsFollowing)
+            {
+                // 分割済みキューブは現在位置で一時停止。
+                // 長押しと判定されたときに追従を再開する。
+                piece.PauseFollowingAtCurrentPosition();
+            }
+            else
+            {
+                // 未分割キューブ、または追従していないキューブは
+                // 従来どおりその場で浮遊させる。
+                piece.DetachAndHold();
+            }
         }
 
         Debug.Log(
@@ -1529,38 +1589,70 @@ public class Asteroid : TriggerBehaviour
         if (!gripPressing)
             return;
 
-        // ----------------------------------------------
-        // 強制入力解除
-        // ----------------------------------------------
+        bool forceRelease =
+            IsForceReleasingInput ||
+            (activeInputSource != null &&
+             activeInputSource.IsForceReleasingInput);
 
-        if (IsForceReleasingInput)
+        // OnTickより先にGrip解放が届いた場合にも、
+        // 長押し判定を取りこぼさないようにする。
+        if (!forceRelease &&
+            gripScatterRequested &&
+            !scatterTriggered &&
+            isSplit &&
+            gripHoldTime >= Mathf.Max(0.05f, gripLongPressSeconds))
         {
-            gripPressing = false;
-            scatterTriggered = false;
-
-            return;
+            BeginGripStaggerScatter();
         }
 
         gripPressing = false;
 
         // ----------------------------------------------
+        // 強制入力解除
+        // ----------------------------------------------
+
+        if (forceRelease)
+        {
+            if (gripStaggerScatterActive)
+            {
+                HoldRemainingGripScatterPieces();
+            }
+            else if (!scatterTriggered)
+            {
+                HoldPieces();
+            }
+
+            ResetGripScatterState();
+            return;
+        }
+
+        // ----------------------------------------------
         // 通常のGrip解放
         // ----------------------------------------------
 
-        if (!scatterTriggered)
+        if (gripStaggerScatterActive)
         {
-            if (IsForceReleasingInput ||
-    (activeInputSource != null && activeInputSource.IsForceReleasingInput))
-                return;
-
-            // 散開していなければ、その場で浮遊
-            HoldPieces();
+            // 長押し途中で離した場合。
+            // 既に散開したキューブはそのまま動かし、
+            // 残りだけを現在位置に置いておく。
+            HoldRemainingGripScatterPieces();
+        }
+        else if (!scatterTriggered)
+        {
+            if (gripScatterRequested && isSplit)
+            {
+                // 短押しの場合は全キューブを一斉に散開
+                scatterTriggered = true;
+                ScatterPieces();
+            }
+            else
+            {
+                // 散開条件を満たさなかった場合はその場で浮遊
+                HoldPieces();
+            }
         }
 
-        // 散開済みの場合は何もしない。
-        // 散開状態をそのまま維持する。
-
-        scatterTriggered = false;
+        ResetGripScatterState();
     }
 
     // ==================================================
@@ -1613,6 +1705,144 @@ public class Asteroid : TriggerBehaviour
         // その後のTrigger発射を可能にする。
     }
 
+    /// <summary>
+    /// 長押しによる段階散開を開始する。
+    /// </summary>
+    private void BeginGripStaggerScatter()
+    {
+        if (!gripPressing ||
+            !gripScatterRequested ||
+            scatterTriggered ||
+            !isSplit)
+        {
+            return;
+        }
+
+        RemoveDestroyedPieces();
+
+        if (gripScatterQueue == null)
+            gripScatterQueue = new List<AsteroidCubePiece>();
+        else
+            gripScatterQueue.Clear();
+
+        foreach (AsteroidCubePiece piece in Pieces)
+        {
+            if (piece != null)
+                gripScatterQueue.Add(piece);
+        }
+
+        if (gripScatterQueue.Count == 0)
+        {
+            gripScatterRequested = false;
+            return;
+        }
+
+        scatterTriggered = true;
+        gripStaggerScatterActive = true;
+
+        gripScatterIndex = 0;
+        gripStaggerTimer = 0f;
+
+        // 段階散開の開始時に、残りのキューブは手への追従を再開する。
+        foreach (AsteroidCubePiece piece in gripScatterQueue)
+        {
+            if (piece != null)
+                piece.ResumeFollowing();
+        }
+
+        Debug.Log(
+            $"Asteroid Grip Stagger Scatter Started : {Side}"
+        );
+
+        // 最初の1個はすぐに散開させる
+        ScatterNextGripPiece();
+    }
+
+    /// <summary>
+    /// 次のキューブを1個だけ散開させる。
+    /// </summary>
+    private void ScatterNextGripPiece()
+    {
+        if (gripScatterQueue == null)
+        {
+            gripStaggerScatterActive = false;
+            return;
+        }
+
+        while (gripScatterIndex < gripScatterQueue.Count)
+        {
+            AsteroidCubePiece piece =
+                gripScatterQueue[gripScatterIndex];
+
+            gripScatterIndex++;
+
+            if (piece == null)
+                continue;
+
+            piece.Scatter(
+                scatterRadius,
+                scatterDuration
+            );
+
+            break;
+        }
+
+        if (gripScatterIndex >= gripScatterQueue.Count)
+        {
+            gripStaggerScatterActive = false;
+            gripStaggerTimer = 0f;
+        }
+    }
+
+    /// <summary>
+    /// 段階散開を中断したとき、まだ散開していないキューブを
+    /// 現在位置で浮遊させる。
+    /// </summary>
+    private void HoldRemainingGripScatterPieces()
+    {
+        if (gripScatterQueue == null)
+        {
+            gripStaggerScatterActive = false;
+            return;
+        }
+
+        for (int i = gripScatterIndex;
+             i < gripScatterQueue.Count;
+             i++)
+        {
+            AsteroidCubePiece piece = gripScatterQueue[i];
+
+            if (piece == null)
+                continue;
+
+            piece.DropAtCurrentPosition();
+        }
+
+        gripStaggerScatterActive = false;
+        gripStaggerTimer = 0f;
+    }
+
+    /// <summary>
+    /// Grip散開状態を初期化する。
+    /// </summary>
+    private void ResetGripScatterState()
+    {
+        gripScatterRequested = false;
+        gripStaggerScatterActive = false;
+
+        gripHoldTime = 0f;
+        gripStaggerTimer = 0f;
+        gripScatterIndex = 0;
+
+        if (gripScatterQueue != null)
+        {
+            gripScatterQueue.Clear();
+            gripScatterQueue = null;
+        }
+
+        scatterTriggered = false;
+    }
+
     // ==================================================
     // Release Ownership
     // ==================================================
@@ -1651,7 +1881,44 @@ public class Asteroid : TriggerBehaviour
         if (!IsSelected && activeInputSource == null)
             return;
 
-        // Trigger長押し
+        deltaTime = Mathf.Max(0f, deltaTime);
+
+        // ----------------------------------------------
+        // Grip長押し・段階散開
+        // ----------------------------------------------
+
+        if (gripPressing)
+        {
+            gripHoldTime += deltaTime;
+
+            if (gripScatterRequested &&
+                !scatterTriggered &&
+                gripHoldTime >= Mathf.Max(0.05f, gripLongPressSeconds))
+            {
+                // 長押し成立
+                BeginGripStaggerScatter();
+            }
+            else if (gripStaggerScatterActive)
+            {
+                gripStaggerTimer += deltaTime;
+
+                float interval =
+                    Mathf.Max(0.01f, gripStaggerInterval);
+
+                if (gripStaggerTimer >= interval)
+                {
+                    gripStaggerTimer = 0f;
+
+                    // 1回のTickで散開させるのは1個だけ
+                    ScatterNextGripPiece();
+                }
+            }
+        }
+
+        // ----------------------------------------------
+        // 既存のTrigger長押し処理
+        // ----------------------------------------------
+
         if (triggerHeld)
         {
             triggerHoldTime += deltaTime;
@@ -1674,7 +1941,6 @@ public class Asteroid : TriggerBehaviour
                     activeMenu.UpdateSelection(selectionHand.position);
             }
         }
-
     }
 
     internal bool IsCompositeCandidate(AsteroidCubePiece piece)
@@ -1851,7 +2117,9 @@ public class Asteroid : TriggerBehaviour
         menuOpenAttempted = false;
 
         gripPressing = false;
-        scatterTriggered = false;
+        latestGripValue = 0f;
+
+        ResetGripScatterState();
 
         activeInputSource = null;
         createdPreviewThisPress = false;
