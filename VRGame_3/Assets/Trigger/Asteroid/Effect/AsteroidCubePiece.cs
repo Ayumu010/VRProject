@@ -260,13 +260,6 @@ public class AsteroidCubePiece : MonoBehaviour
 
     public bool InitializeOwner(
         ulong ownerId,
-        Transform ownerRoot)
-    {
-        return InitializeOwner(ownerId, ownerRoot, null);
-    }
-
-    public bool InitializeOwner(
-        ulong ownerId,
         Transform ownerRoot,
         ProjectileProfile projectileProfile)
     {
@@ -275,30 +268,47 @@ public class AsteroidCubePiece : MonoBehaviour
             Debug.LogError(
                 "AsteroidCubePiece : Owner Root is missing.",
                 this);
+
             return false;
         }
 
         if (bulletController == null)
-            bulletController = GetComponent<AsteroidBulletController>();
+        {
+            bulletController =
+                GetComponent<AsteroidBulletController>();
+        }
 
         if (bulletController == null)
         {
             Debug.LogError(
                 "AsteroidCubePiece : AsteroidBulletController is missing.",
                 this);
+
             return false;
         }
 
+        // 以前のOwner登録があれば解除する
+        UnregisterOwnerColliders();
+
+        // Owner情報を保持
+        runtimeOwnerId = ownerId;
+
+        // 発射制御側にもOwner情報を渡す
         bulletController.InitializeOwner(
             ownerId,
             ownerRoot,
             projectileProfile);
 
         ownerInitialized = true;
+
+        // Cube自身のColliderをOwnerのColliderとして登録
+        RegisterOwnerColliders();
+
         return true;
     }
 
-    // ==================================================
+
+      // ==================================================
     // Owner Collision Registration
     // ==================================================
 

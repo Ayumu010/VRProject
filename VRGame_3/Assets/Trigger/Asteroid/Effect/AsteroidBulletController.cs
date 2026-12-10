@@ -100,69 +100,10 @@ public class AsteroidBulletController : MonoBehaviour
         InitializeOwner(ownerId, ownerRoot, null);
     }
 
-    // ==================================================
-    // Owner Collision Registration
-    // ==================================================
-
-    private void RegisterOwnerColliders()
-    {
-        if (!ownerInitialized || ownerCollidersRegistered)
-            return;
-
-        registeredOwnerColliders =
-            GetComponentsInChildren<Collider>(true);
-
-        foreach (Collider col in registeredOwnerColliders)
-        {
-            if (col == null)
-                continue;
-
-            ProjectileCollisionSystem.RegisterOwnerCollider(
-                runtimeOwnerId,
-                col);
-        }
-
-        ownerCollidersRegistered = true;
-    }
-
-    private void UnregisterOwnerColliders()
-    {
-        if (!ownerCollidersRegistered)
-            return;
-
-        if (registeredOwnerColliders != null)
-        {
-            foreach (Collider col in registeredOwnerColliders)
-            {
-                if (col == null)
-                    continue;
-
-                ProjectileCollisionSystem.UnregisterOwnerCollider(
-                    runtimeOwnerId,
-                    col);
-            }
-        }
-
-        registeredOwnerColliders = null;
-        ownerCollidersRegistered = false;
-    }
-
-    private void OnEnable()
-    {
-        RegisterOwnerColliders();
-    }
-
-    private void OnDisable()
-    {
-        UnregisterOwnerColliders();
-    }
-
-    private void OnDestroy()
-    {
-        UnregisterOwnerColliders();
-    }
-
-    public bool InitializeOwner(
+    /// <summary>
+    /// CubeÇê∂ê¨ÇµÇΩPlayerÇ©ÇÁî≠éÀé“èÓïÒÇéÛÇØéÊÇÈ
+    /// </summary>
+    public void InitializeOwner(
         ulong ownerId,
         Transform ownerRoot,
         ProjectileProfile projectileProfile)
@@ -170,38 +111,18 @@ public class AsteroidBulletController : MonoBehaviour
         if (ownerRoot == null)
         {
             Debug.LogError(
-                "AsteroidCubePiece : Owner Root is missing.",
+                "OwnerRootÇ™ê›íËÇ≥ÇÍÇƒÇ¢Ç‹ÇπÇÒÅB",
                 this);
 
-            return false;
+            ownerInitialized = false;
+            runtimeProjectileProfile = null;
+            return;
         }
 
-        if (bulletController == null)
-            bulletController = GetComponent<AsteroidBulletController>();
-
-        if (bulletController == null)
-        {
-            Debug.LogError(
-                "AsteroidCubePiece : AsteroidBulletController is missing.",
-                this);
-
-            return false;
-        }
-
-        UnregisterOwnerColliders();
-
-        runtimeOwnerId = ownerId;
-
-        bulletController.InitializeOwner(
-            ownerId,
-            ownerRoot,
-            projectileProfile);
-
+        this.ownerId = ownerId;
+        this.ownerRoot = ownerRoot;
+        runtimeProjectileProfile = projectileProfile;
         ownerInitialized = true;
-
-        RegisterOwnerColliders();
-
-        return true;
     }
 
     private void Start()
