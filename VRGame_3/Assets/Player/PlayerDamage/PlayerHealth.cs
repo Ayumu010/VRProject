@@ -22,6 +22,15 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
     private float maxTrion = 100f;
 
     [SerializeField, Min(0f)]
+    [Tooltip("ゲーム開始時のトリオン残量。最大値を超える場合は最大値に丸める。")]
+    private float startingTrion = 100f;
+
+    [Header("Debug")]
+    [SerializeField]
+    [Tooltip("デバッグ専用。ONにするとトリオンを消費せず、被弾でもトリオンが減らない。トリオン枯渇後の死亡は解除しないため、死亡前に有効化すること。")]
+    private bool debugInfiniteTrion = false;
+
+    [SerializeField, Min(0f)]
     [Tooltip("受けたHPダメージに対して消費するトリオン量の倍率。通常は1。")]
     private float trionCostMultiplier = 1f;
 
@@ -69,8 +78,17 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
     public bool IsDead => isDead;
 
     public float MaxTrion => maxTrion;
-    public float CurrentTrion => currentTrion;
-    public float TrionRatio => maxTrion > 0f ? currentTrion / maxTrion : 0f;
+
+    // 無制限モード中は最大値を表示上の残量として返す。
+    public float CurrentTrion => debugInfiniteTrion ? maxTrion : currentTrion;
+
+    public float TrionRatio =>
+        debugInfiniteTrion
+            ? 1f
+            : maxTrion > 0f ? currentTrion / maxTrion : 0f;
+
+    public bool IsTrionInfinite => debugInfiniteTrion;
+    
     public PlayerDeathReason DeathReason { get; private set; }
 
     public float MovementSpeedMultiplier => CalculateMovementSpeedMultiplier();
@@ -103,12 +121,17 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
 
         maxHealth = Mathf.Max(1f, maxHealth);
         maxTrion = Mathf.Max(1f, maxTrion);
+        startingTrion = Mathf.Clamp(startingTrion, 0f, maxTrion);
+
         BuildPartLookup();
 
         currentHealth = maxHealth;
-        currentTrion = maxTrion;
-        isDead = false;
-        DeathReason = PlayerDeathReason.None;
+        currentTrion = debugInfiniteTrion ? maxTrion : startingTrion;
+
+        isDead = !debugInfiniteTrion && currentTrion <= 0f;
+        DeathReason = isDead
+            ? PlayerDeathReason.TrionDepleted
+            : PlayerDeathReason.None;
         initialized = true;
     }
 
@@ -135,6 +158,10 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
         }
 
         if (amount <= 0f)
+            return true;
+
+        // デバッグ無制限モードでは消費を行わない。
+        if (debugInfiniteTrion)
             return true;
 
         // 不足している場合は何も変更しない
@@ -277,24 +304,33 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
         if (isVitalHit)
         {
             currentHealth = 0f;
-            currentTrion = 0f;
+
+            if (!debugInfiniteTrion)
+                currentTrion = 0f;
+
             DeathReason = PlayerDeathReason.VitalPointHit;
         }
         else
         {
-            // 同じ被弾で全身HPとトリオンを両方消費する。
+            // HPは通常通り減少する。
             currentHealth = Mathf.Clamp(
                 currentHealth - request.Damage,
                 0f,
                 maxHealth);
 
-            float trionDamage = request.Damage * trionCostMultiplier;
-            currentTrion = Mathf.Clamp(
-                currentTrion - trionDamage,
-                0f,
-                maxTrion);
+            // 無制限モード中は被弾によるトリオン減少を行わない。
+            if (!debugInfiniteTrion)
+            {
+                float trionDamage = request.Damage * trionCostMultiplier;
 
-            if (currentHealth <= 0f || currentTrion <= 0f)
+                currentTrion = Mathf.Clamp(
+                    currentTrion - trionDamage,
+                    0f,
+                    maxTrion);
+            }
+
+            if (currentHealth <= 0f ||
+                (!debugInfiniteTrion && currentTrion <= 0f))
             {
                 DeathReason = currentHealth <= 0f
                     ? PlayerDeathReason.HealthDepleted
@@ -318,7 +354,8 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
         if (!Mathf.Approximately(previousTrion, currentTrion))
             TrionChanged?.Invoke(currentTrion, maxTrion);
 
-        if ((currentHealth <= 0f || currentTrion <= 0f) && !isDead)
+        if ((currentHealth <= 0f ||
+                   (!debugInfiniteTrion && currentTrion <= 0f)) && !isDead)
         {
             isDead = true;
             Died?.Invoke();
@@ -464,6 +501,7 @@ public sealed class PlayerHealth : MonoBehaviour, IPlayerDamageSystem
     {
         maxHealth = Mathf.Max(1f, maxHealth);
         maxTrion = Mathf.Max(1f, maxTrion);
+        startingTrion = Mathf.Clamp(startingTrion, 0f, maxTrion);
         trionCostMultiplier = Mathf.Max(0f, trionCostMultiplier);
         basicTriggerDisableRatio = Mathf.Clamp(basicTriggerDisableRatio, 0.01f, 1f);
         precisionTriggerDisableRatio = Mathf.Clamp(precisionTriggerDisableRatio, 0.01f, 1f);

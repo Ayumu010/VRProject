@@ -2054,7 +2054,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10726,6 +10726,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 100
   maxTrion: 100
+  startingTrion: 100
+  debugInfiniteTrion: 0
   trionCostMultiplier: 1
   bodyParts:
   - bodyPart: 0
@@ -15106,7 +15108,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 100
-  maxTrion: 100
+  maxTrion: 1000
+  startingTrion: 1
+  debugInfiniteTrion: 1
   trionCostMultiplier: 1
   bodyParts:
   - bodyPart: 0
