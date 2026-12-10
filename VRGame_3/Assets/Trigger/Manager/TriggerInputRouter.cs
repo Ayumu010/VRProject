@@ -1,4 +1,4 @@
-
+ï»¿
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -45,8 +45,8 @@ public class TriggerInputRouter : MonoBehaviour
     private bool enableActionsIfNeeded = true;
 
     /// <summary>
-    /// ƒfƒWƒ^ƒ‹“ü—Í‚ª“]‘—‚³‚ê‚½‚Æ‚«‚É’Ê’m‚·‚éB
-    /// ˆø”FèA“ü—Íí—ŞA‰Ÿ‰ºó‘Ô
+    /// ï¿½fï¿½Wï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½Í‚ï¿½ï¿½]ï¿½ï¿½ï¿½ï¿½ï¿½ê‚½ï¿½Æ‚ï¿½ï¿½É’Ê’mï¿½ï¿½ï¿½ï¿½B
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½Fï¿½ï¿½Aï¿½ï¿½ï¿½Íï¿½ŞAï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     /// </summary>
     public event System.Action<TriggerSide, TriggerControl, bool>
         DigitalInputForwarded;
@@ -55,24 +55,24 @@ public class TriggerInputRouter : MonoBehaviour
     private readonly List<ActionBinding> bindings =
         new List<ActionBinding>();
 
-    // ƒvƒŒƒCƒ„[‚Ì‘¹ƒVƒXƒeƒ€
+    // ï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½Ì‘ï¿½ï¿½ï¿½ï¿½Vï¿½Xï¿½eï¿½ï¿½
     private Transform cachedPlayerRoot;
     private IPlayerDamageSystem playerDamageSystem;
     private bool hasResolvedDamageSystem;
 
-     // QuestTouchPlusController‚ª‘¶İ‚µ‚È‚¢XR Device Simulator“™‚Å‚ÍA
-     // ”Ä—pXRController‚ÌƒAƒiƒƒO’l‚©‚çTrigger/Grip“ü—Í‚ğ•âŠ®‚·‚éB
-     private bool mainTriggerFallbackPressed;
-     private bool mainGripFallbackPressed;
-     private bool subTriggerFallbackPressed;
-     private bool subGripFallbackPressed;
- 
-     // QuestŒÅ—L‚ÌTriggerTouch‚ª‰ğŒˆ‚³‚ê‚È‚¢ŠÂ‹«Œü‚¯‚Ì‹ß—ó‘ÔB
-     private bool mainTriggerTouchFallbackTouched;
-     private bool subTriggerTouchFallbackTouched;
- 
-     private const float DigitalFallbackThreshold = 0.5f;
-     private const float TriggerTouchFallbackThreshold = 0.05f;
+    // QuestTouchPlusControllerï¿½ï¿½ï¿½ï¿½ï¿½İ‚ï¿½ï¿½È‚ï¿½XR Device Simulatorï¿½ï¿½ï¿½Å‚ÍA
+    // ï¿½Ä—pXRControllerï¿½ÌƒAï¿½iï¿½ï¿½ï¿½Oï¿½lï¿½ï¿½ï¿½ï¿½Trigger/Gripï¿½ï¿½ï¿½Í‚ï¿½âŠ®ï¿½ï¿½ï¿½ï¿½B
+    private bool mainTriggerFallbackPressed;
+    private bool mainGripFallbackPressed;
+    private bool subTriggerFallbackPressed;
+    private bool subGripFallbackPressed;
+
+    // Questï¿½Å—Lï¿½ï¿½TriggerTouchï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½Â‹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‹ßï¿½ï¿½ï¿½ÔB
+    private bool mainTriggerTouchFallbackTouched;
+    private bool subTriggerTouchFallbackTouched;
+
+    private const float DigitalFallbackThreshold = 0.5f;
+    private const float TriggerTouchFallbackThreshold = 0.05f;
 
 
     private class ActionBinding
@@ -108,29 +108,53 @@ public class TriggerInputRouter : MonoBehaviour
         if (slotManager == null)
             return;
 
-        ForwardValue(
+        float mainTriggerValue = ForwardValue(
             mainActions.triggerValue,
             TriggerSide.Main,
-            TriggerValueControl.Trigger
-        );
+            TriggerValueControl.Trigger);
 
-        ForwardValue(
+        float mainGripValue = ForwardValue(
             mainActions.gripValue,
             TriggerSide.Main,
-            TriggerValueControl.Grip
-        );
+            TriggerValueControl.Grip);
 
-        ForwardValue(
+        float subTriggerValue = ForwardValue(
             subActions.triggerValue,
             TriggerSide.Sub,
-            TriggerValueControl.Trigger
-        );
+            TriggerValueControl.Trigger);
 
-        ForwardValue(
+        float subGripValue = ForwardValue(
             subActions.gripValue,
             TriggerSide.Sub,
-            TriggerValueControl.Grip
-        );
+            TriggerValueControl.Grip);
+
+        ForwardDigitalFallback(
+            mainActions.trigger, TriggerSide.Main,
+            TriggerControl.Trigger, mainTriggerValue,
+            ref mainTriggerFallbackPressed);
+
+        ForwardDigitalFallback(
+            mainActions.grip, TriggerSide.Main,
+            TriggerControl.Grip, mainGripValue,
+            ref mainGripFallbackPressed);
+
+        ForwardDigitalFallback(
+            subActions.trigger, TriggerSide.Sub,
+            TriggerControl.Trigger, subTriggerValue,
+            ref subTriggerFallbackPressed);
+
+        ForwardDigitalFallback(
+            subActions.grip, TriggerSide.Sub,
+            TriggerControl.Grip, subGripValue,
+            ref subGripFallbackPressed);
+
+        ForwardTriggerTouchFallback(
+            mainActions.triggerTouch, TriggerSide.Main,
+            mainTriggerValue, ref mainTriggerTouchFallbackTouched);
+
+        ForwardTriggerTouchFallback(
+            subActions.triggerTouch, TriggerSide.Sub,
+            subTriggerValue, ref subTriggerTouchFallbackTouched);
     }
 
     // ==================================================
@@ -348,7 +372,7 @@ public class TriggerInputRouter : MonoBehaviour
     // Value forwarding
     // ==================================================
 
-    private void ForwardValue(
+    private float ForwardValue(
         InputActionProperty property,
         TriggerSide side,
         TriggerValueControl control)
@@ -356,25 +380,21 @@ public class TriggerInputRouter : MonoBehaviour
         InputAction action = property.action;
 
         if (action == null || slotManager == null)
-            return;
+            return 0f;
 
         float value = action.enabled
             ? action.ReadValue<float>()
             : 0f;
 
-        // è‚Ì‘¹—¦‚É‰‚¶‚ÄƒAƒiƒƒO“ü—Í‚ğã‚ß‚éB
         value *= GetHandControlMultiplier(side);
 
-        slotManager.SendValueInput(
-            side,
-            control,
-            value
-        );
+        slotManager.SendValueInput(side, control, value);
+        return value;
     }
 
     /// <summary>
-    /// ƒvƒŒƒCƒ„[‚Ì‘¹ŠÇ—ƒVƒXƒeƒ€‚ğæ“¾‚·‚éB
-    /// TriggerSlotManager‚ª•Û‚·‚éPlayerRoot‚©‚çŒŸõ‚·‚éB
+    /// ï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½Ì‘ï¿½ï¿½ï¿½ï¿½Ç—ï¿½ï¿½Vï¿½Xï¿½eï¿½ï¿½ï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½B
+    /// TriggerSlotManagerï¿½ï¿½ï¿½Ûï¿½ï¿½ï¿½ï¿½ï¿½PlayerRootï¿½ï¿½ï¿½çŒŸï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void ResolvePlayerDamageSystem()
     {
@@ -383,7 +403,7 @@ public class TriggerInputRouter : MonoBehaviour
 
         Transform currentRoot = slotManager.PlayerRoot;
 
-        // ƒvƒŒƒCƒ„[‚ª•ÏX‚³‚ê‚½ê‡‚ÍŒŸõ‚µ’¼‚·B
+        // ï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ÏXï¿½ï¿½ï¿½ê‚½ï¿½ê‡ï¿½ÍŒï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
         if (currentRoot != cachedPlayerRoot)
         {
             cachedPlayerRoot = currentRoot;
@@ -396,7 +416,7 @@ public class TriggerInputRouter : MonoBehaviour
 
         hasResolvedDamageSystem = true;
 
-        // PlayerRoot©g‚ÆeŠK‘w‚ğŒŸõB
+        // PlayerRootï¿½ï¿½ï¿½gï¿½Æeï¿½Kï¿½wï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
         MonoBehaviour[] components =
             currentRoot.GetComponentsInParent<MonoBehaviour>(true);
 
@@ -417,7 +437,7 @@ public class TriggerInputRouter : MonoBehaviour
             }
         }
 
-        // Œ©‚Â‚©‚ç‚È‚¢ê‡‚ÍqŠK‘w‚àŒŸõB
+        // ï¿½ï¿½ï¿½Â‚ï¿½ï¿½ï¿½È‚ï¿½ï¿½ê‡ï¿½Íqï¿½Kï¿½wï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
         components =
             currentRoot.GetComponentsInChildren<MonoBehaviour>(true);
 
@@ -440,8 +460,8 @@ public class TriggerInputRouter : MonoBehaviour
     }
 
     /// <summary>
-    /// w’è‚µ‚½è‚Ì‘¹ó‘Ô‚©‚ç“ü—Í”{—¦‚ğæ“¾‚·‚éB
-    /// ‘¹ƒVƒXƒeƒ€‚ª‚È‚¢ŠÂ‹«‚Å‚Í]—ˆ‚Ç‚¨‚è1”{B
+    /// ï¿½wï¿½è‚µï¿½ï¿½ï¿½ï¿½Ì‘ï¿½ï¿½ï¿½ï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½ï¿½Í”{ï¿½ï¿½ï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½B
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½Vï¿½Xï¿½eï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½Â‹ï¿½ï¿½Å‚Í]ï¿½ï¿½ï¿½Ç‚ï¿½ï¿½ï¿½1ï¿½{ï¿½B
     /// </summary>
     private float GetHandControlMultiplier(TriggerSide side)
     {
@@ -461,6 +481,128 @@ public class TriggerInputRouter : MonoBehaviour
 
         return Mathf.Clamp01(multiplier);
     }
+
+    private static bool HasResolvedControls(InputActionProperty property)
+    {
+        InputAction action = property.action;
+        return action != null && action.enabled && action.controls.Count > 0;
+    }
+
+    private void ForwardDigitalFallback(
+        InputActionProperty digitalProperty,
+        TriggerSide side,
+        TriggerControl control,
+        float analogValue,
+        ref bool fallbackPressed)
+    {
+        bool pressed =
+            !HasResolvedControls(digitalProperty) &&
+            analogValue >= DigitalFallbackThreshold;
+
+        if (pressed == fallbackPressed)
+            return;
+
+        fallbackPressed = pressed;
+
+        if (slotManager != null)
+            slotManager.SendInput(side, control, pressed);
+
+        DigitalInputForwarded?.Invoke(side, control, pressed);
+    }
+
+    private void ForwardTriggerTouchFallback(
+        InputActionProperty touchProperty,
+        TriggerSide side,
+        float analogValue,
+        ref bool fallbackTouched)
+    {
+        bool touched =
+            !HasResolvedControls(touchProperty) &&
+            analogValue >= TriggerTouchFallbackThreshold;
+
+        if (touched == fallbackTouched)
+            return;
+
+        fallbackTouched = touched;
+
+        if (slotManager != null)
+        {
+            slotManager.SendTouchInput(
+                side,
+                TriggerTouchControl.Trigger,
+                touched);
+        }
+    }
+
+    private void ResetFallbackInputState()
+    {
+        mainTriggerFallbackPressed = false;
+        mainGripFallbackPressed = false;
+        subTriggerFallbackPressed = false;
+        subGripFallbackPressed = false;
+        mainTriggerTouchFallbackTouched = false;
+        subTriggerTouchFallbackTouched = false;
+    }
+
+    private void ReleaseFallbackInputs()
+    {
+        ReleaseDigitalFallback(
+            TriggerSide.Main, TriggerControl.Trigger,
+            ref mainTriggerFallbackPressed);
+
+        ReleaseDigitalFallback(
+            TriggerSide.Main, TriggerControl.Grip,
+            ref mainGripFallbackPressed);
+
+        ReleaseDigitalFallback(
+            TriggerSide.Sub, TriggerControl.Trigger,
+            ref subTriggerFallbackPressed);
+
+        ReleaseDigitalFallback(
+            TriggerSide.Sub, TriggerControl.Grip,
+            ref subGripFallbackPressed);
+
+        ReleaseTouchFallback(
+            TriggerSide.Main, ref mainTriggerTouchFallbackTouched);
+
+        ReleaseTouchFallback(
+            TriggerSide.Sub, ref subTriggerTouchFallbackTouched);
+    }
+
+    private void ReleaseDigitalFallback(
+        TriggerSide side,
+        TriggerControl control,
+        ref bool fallbackPressed)
+    {
+        if (!fallbackPressed)
+            return;
+
+        fallbackPressed = false;
+
+        if (slotManager != null)
+            slotManager.SendInput(side, control, false);
+
+        DigitalInputForwarded?.Invoke(side, control, false);
+    }
+
+    private void ReleaseTouchFallback(
+        TriggerSide side,
+        ref bool fallbackTouched)
+    {
+        if (!fallbackTouched)
+            return;
+
+        fallbackTouched = false;
+
+        if (slotManager != null)
+        {
+            slotManager.SendTouchInput(
+                side,
+                TriggerTouchControl.Trigger,
+                false);
+        }
+    }
+
 
     // ==================================================
     // Unbinding

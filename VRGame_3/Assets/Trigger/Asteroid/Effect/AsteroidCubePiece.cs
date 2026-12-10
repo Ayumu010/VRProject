@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody))]
@@ -58,10 +58,10 @@ public class AsteroidCubePiece : MonoBehaviour
 
     private Transform followTarget;
 
-    // è‚Ì‰ñ“]‚É‰e‹¿‚³‚ê‚È‚¢ƒ[ƒ‹ƒh‹óŠÔ‚Ì‘Š‘ÎˆÊ’u
+    // ï¿½ï¿½Ì‰ï¿½]ï¿½É‰eï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚Ì‘ï¿½ï¿½ÎˆÊ’u
     private Vector3 followWorldOffset;
 
-    // ’Ç]’†‚Ì‰ñ“]‚Í‰Šúó‘Ô‚ğˆÛ‚·‚é
+    // ï¿½Ç]ï¿½ï¿½ï¿½Ì‰ï¿½]ï¿½Íï¿½ï¿½ï¿½ï¿½ï¿½Ô‚ï¿½ï¿½Ûï¿½ï¿½ï¿½ï¿½ï¿½
     private Quaternion followWorldRotation;
 
     private Vector3 followVelocity;
@@ -95,7 +95,7 @@ public class AsteroidCubePiece : MonoBehaviour
     private float driftElapsed;
     private Vector3 driftPhase;
 
-    // Grip‚Ì’Z‰Ÿ‚µE’·‰Ÿ‚µ‚ğ”»’è‚µ‚Ä‚¢‚éŠÔA’Ç]ˆÊ’u‚ğˆê’â~‚·‚é
+    // Gripï¿½Ì’Zï¿½ï¿½ï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ğ”»’è‚µï¿½Ä‚ï¿½ï¿½ï¿½ÔAï¿½Ç]ï¿½Ê’uï¿½ï¿½ï¿½êï¿½ï¿½~ï¿½ï¿½ï¿½ï¿½
     private bool followingPaused;
 
     // ==================================================
@@ -229,78 +229,21 @@ public class AsteroidCubePiece : MonoBehaviour
         body.interpolation = originalInterpolation;
     }
 
-    public Bounds WorldBounds
-{
-    get
-    {
-        Collider[] colliders = GetComponentsInChildren<Collider>(true);
-        bool found = false;
-        Bounds bounds = new Bounds(transform.position, Vector3.zero);
-
-        foreach (Collider collider in colliders)
-        {
-            if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy)
-                continue;
-
-            if (!found)
-            {
-                bounds = collider.bounds;
-                found = true;
-            }
-            else
-            {
-                bounds.Encapsulate(collider.bounds);
-            }
-        }
-
-        if (found)
-            return bounds;
-
-        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
-        foreach (Renderer renderer in renderers)
-        {
-            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
-                continue;
-
-            if (!found)
-            {
-                bounds = renderer.bounds;
-                found = true;
-            }
-            else
-            {
-                bounds.Encapsulate(renderer.bounds);
-            }
-        }
-
-        return bounds;
-    }
-}
-
-/// <summary>
-/// ‚±‚ÌƒLƒ…[ƒu‚©‚ç”­Ë‚·‚é’e‚ÌˆĞ—Í”{—¦‚ğİ’è‚·‚éB
-/// </summary>
+        /// <summary>
+    /// ã“ã®ã‚­ãƒ¥ãƒ¼ãƒ–ã‹ã‚‰ç™ºå°„ã™ã‚‹å¼¾ã®å¨åŠ›å€ç‡ã‚’è¨­å®šã™ã‚‹ã€‚
+    /// </summary>
     public bool SetRuntimeDamageMultiplier(float multiplier)
-{
-    if (bulletController == null)
     {
-        bulletController =
-            GetComponent<AsteroidBulletController>();
+        if (bulletController == null)
+        {
+            bulletController = GetComponent<AsteroidBulletController>();
+        }
+
+        if (bulletController == null)
+            return false;
+
+        return bulletController.SetRuntimeDamageMultiplier(multiplier);
     }
-    if (bulletController == null)
-        return false;
-    return bulletController.SetRuntimeDamageMultiplier(
-        multiplier
-    );
-}
-
-    public bool SetProjectileProfile(ProjectileProfile profile)
-{
-    if (LaunchFlag || bulletController == null || profile == null)
-        return false;
-
-    return bulletController.SetRuntimeProjectileProfile(profile);
-}
 
 
     // ==================================================
@@ -352,8 +295,8 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// è‚ÌˆÊ’u‚É’Ç]‚·‚éB
-    /// è‚Ì‰ñ“]‚Í’Ç]ˆÊ’u‚É”½‰f‚µ‚È‚¢B
+    /// ï¿½ï¿½ÌˆÊ’uï¿½É’Ç]ï¿½ï¿½ï¿½ï¿½B
+    /// ï¿½ï¿½Ì‰ï¿½]ï¿½Í’Ç]ï¿½Ê’uï¿½É”ï¿½ï¿½fï¿½ï¿½ï¿½È‚ï¿½ï¿½B
     /// </summary>
     public bool BeginFollowing(
         Transform target,
@@ -376,7 +319,7 @@ public class AsteroidCubePiece : MonoBehaviour
         if (body == null)
             return false;
 
-        // ƒ[ƒ‹ƒh‹óŠÔ‚ÅŠÇ—‚·‚é
+        // ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚ÅŠÇ—ï¿½ï¿½ï¿½ï¿½ï¿½
         transform.SetParent(null, true);
 
         StopScatter();
@@ -384,12 +327,12 @@ public class AsteroidCubePiece : MonoBehaviour
 
         followTarget = target;
 
-        // è‚ÌˆÊ’u‚©‚çŒ©‚½ƒ[ƒ‹ƒh‹óŠÔ‚Ì‘Š‘ÎˆÊ’u
-        // Transform.InverseTransformPoint‚Íg—p‚µ‚È‚¢B
+        // ï¿½ï¿½ÌˆÊ’uï¿½ï¿½ï¿½çŒ©ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚Ì‘ï¿½ï¿½ÎˆÊ’u
+        // Transform.InverseTransformPointï¿½Ígï¿½pï¿½ï¿½ï¿½È‚ï¿½ï¿½B
         followWorldOffset =
             transform.position - target.position;
 
-        // è‚Ì‰ñ“]‚É’Ç]‚³‚¹‚¸AŒ»İ‚Ìƒ[ƒ‹ƒh‰ñ“]‚ğˆÛ
+        // ï¿½ï¿½Ì‰ï¿½]ï¿½É’Ç]ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½İ‚Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½]ï¿½ï¿½ï¿½Ûï¿½
         followWorldRotation = transform.rotation;
 
         followSmoothTime = Mathf.Max(0f, smoothTime);
@@ -415,7 +358,7 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 
     /// <summary>
-    /// ‹ŒŒÄ‚Ño‚µ‚Æ‚ÌŒİŠ·—pB
+    /// ï¿½ï¿½ï¿½Ä‚Ñoï¿½ï¿½ï¿½Æ‚ÌŒİŠï¿½ï¿½pï¿½B
     /// </summary>
     public bool BeginFollowing()
     {
@@ -436,8 +379,8 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// è‚©‚ç‚Ìƒ[ƒ‹ƒh‹óŠÔ‘Š‘ÎˆÊ’u‚ğƒAƒjƒ[ƒVƒ‡ƒ“‚Å•ÏX‚·‚éB
-    /// targetWorldOffset‚ÍAè‚ÌˆÊ’u‚©‚ç‚Ìƒ[ƒ‹ƒh‹óŠÔ‚Ì·•ªB
+    /// ï¿½è‚©ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‘ï¿½ï¿½ÎˆÊ’uï¿½ï¿½ï¿½Aï¿½jï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Å•ÏXï¿½ï¿½ï¿½ï¿½B
+    /// targetWorldOffsetï¿½ÍAï¿½ï¿½ÌˆÊ’uï¿½ï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚Ìï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     public void AnimateFollowOffset(
         Vector3 targetWorldOffset,
@@ -524,7 +467,7 @@ public class AsteroidCubePiece : MonoBehaviour
             return;
         }
 
-        // ’Z‰Ÿ‚µE’·‰Ÿ‚µ‚Ì”»’è’†‚Í’Ç]ˆÊ’u‚ğˆÛ‚·‚é
+        // ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì”ï¿½ï¿½è’†ï¿½Í’Ç]ï¿½Ê’uï¿½ï¿½ï¿½Ûï¿½ï¿½ï¿½ï¿½ï¿½
         if (followingPaused)
             return;
 
@@ -556,8 +499,8 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 
     /// <summary>
-    /// Œ»İˆÊ’u‚Åè‚Ö‚Ì’Ç]‚ğˆê’â~‚·‚éB
-    /// followTarget‚È‚Ç‚Ìî•ñ‚Í•Û‚·‚éB
+    /// ï¿½ï¿½ï¿½İˆÊ’uï¿½Åï¿½Ö‚Ì’Ç]ï¿½ï¿½ï¿½êï¿½ï¿½~ï¿½ï¿½ï¿½ï¿½B
+    /// followTargetï¿½È‚Ç‚Ìï¿½ï¿½Í•Ûï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     public void PauseFollowingAtCurrentPosition()
     {
@@ -569,7 +512,7 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 
     /// <summary>
-    /// ˆê’â~‚µ‚Ä‚¢‚½è‚Ö‚Ì’Ç]‚ğÄŠJ‚·‚éB
+    /// ï¿½êï¿½ï¿½~ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½ï¿½Ö‚Ì’Ç]ï¿½ï¿½ï¿½ÄŠJï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     public void ResumeFollowing()
     {
@@ -585,7 +528,7 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// è‚Ö‚Ì’Ç]‚ğ‰ğœ‚µA‚»‚Ìê‚Å•‚—V‚³‚¹‚éB
+    /// ï¿½ï¿½Ö‚Ì’Ç]ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½Ìï¿½Å•ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     public void DetachAndHold()
     {
@@ -624,7 +567,7 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// Œ»İˆÊ’u‚É•‚—V‚µ‚½‚Ü‚Ü•Û‚·‚éB
+    /// ï¿½ï¿½ï¿½İˆÊ’uï¿½É•ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Ü‚Ü•Ûï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     public void DropAtCurrentPosition()
     {
@@ -639,8 +582,8 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// UŠJæ‚Ö•¨—“I‚ÉˆÚ“®‚µAŠ®—¹Œã‚à¬‚³‚­•Y‚¤B
-    /// Rigidbody‚ÍDynamicAUseGravity‚ÍOFFB
+    /// ï¿½Uï¿½Jï¿½ï¿½Ö•ï¿½ï¿½ï¿½ï¿½Iï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½B
+    /// Rigidbodyï¿½ï¿½Dynamicï¿½AUseGravityï¿½ï¿½OFFï¿½B
     /// </summary>
     public void Scatter(
         float positionRadius,
@@ -654,7 +597,7 @@ public class AsteroidCubePiece : MonoBehaviour
         if (positionRadius <= 0f)
             return;
 
-        // —LŒø‚È”ñTrigger Collider‚ğŠm”F
+        // ï¿½Lï¿½ï¿½ï¿½È”ï¿½Trigger Colliderï¿½ï¿½ï¿½mï¿½F
         Collider[] colliders =
             GetComponentsInChildren<Collider>(true);
 
@@ -674,13 +617,13 @@ public class AsteroidCubePiece : MonoBehaviour
         if (!hasSolidCollider)
         {
             Debug.LogWarning(
-                "AsteroidCubePiece : ScatterŒã‚ÉÕ“Ë‚Å‰Ÿ‚¹‚é‚æ‚¤‚É‚·‚é‚É‚ÍA" +
-                "—LŒø‚ÈIs Trigger OFF‚ÌCollider‚ª•K—v‚Å‚·B",
+                "AsteroidCubePiece : Scatterï¿½ï¿½ÉÕ“Ë‚Å‰ï¿½ï¿½ï¿½ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½ï¿½É‚ÍA" +
+                "ï¿½Lï¿½ï¿½ï¿½ï¿½Is Trigger OFFï¿½ï¿½Colliderï¿½ï¿½ï¿½Kï¿½vï¿½Å‚ï¿½ï¿½B",
                 this
             );
         }
 
-        // •¨—‰‰Z‚Å‰Ÿ‚¹‚é‚æ‚¤Dynamic‚É‚·‚é
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Zï¿½Å‰ï¿½ï¿½ï¿½ï¿½ï¿½æ‚¤Dynamicï¿½É‚ï¿½ï¿½ï¿½
         body.isKinematic = false;
         body.useGravity = false;
 
@@ -711,7 +654,7 @@ public class AsteroidCubePiece : MonoBehaviour
         scatterElapsed = 0f;
         scatterDuration = Mathf.Max(0f, duration);
 
-        // ƒLƒ…[ƒu‚²‚Æ‚Éˆá‚¤•Y‚¢•û‚É‚·‚é
+        // ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½Æ‚Éˆá‚¤ï¿½Yï¿½ï¿½ï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½
         driftPhase = new Vector3(
             Random.Range(0f, Mathf.PI * 2f),
             Random.Range(0f, Mathf.PI * 2f),
@@ -746,7 +689,7 @@ public class AsteroidCubePiece : MonoBehaviour
         driftElapsed += deltaTime;
 
         // ----------------------------------------------
-        // UŠJ’†F–Ú•WˆÊ’u‚ğŠŠ‚ç‚©‚ÉˆÚ“®‚³‚¹‚é
+        // ï¿½Uï¿½Jï¿½ï¿½ï¿½Fï¿½Ú•Wï¿½Ê’uï¿½ï¿½ï¿½ï¿½ï¿½ç‚©ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         if (scatterAnimating)
@@ -779,7 +722,7 @@ public class AsteroidCubePiece : MonoBehaviour
         }
 
         // ----------------------------------------------
-        // UŠJŒãF¬‚³‚­•Y‚¤–Ú•WˆÊ’u‚ğì‚é
+        // ï¿½Uï¿½Jï¿½ï¿½Fï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Yï¿½ï¿½ï¿½Ú•Wï¿½Ê’uï¿½ï¿½ï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         float angularFrequency =
@@ -806,10 +749,10 @@ public class AsteroidCubePiece : MonoBehaviour
             hoverTargetPosition + driftOffset;
 
         // ----------------------------------------------
-        // ã‚¢•œŒ³—Í‚Å–Ú•WˆÊ’u‚Ö‹ß‚Ã‚¯‚é
+        // ï¿½ã‚¢ï¿½ï¿½ï¿½ï¿½ï¿½Í‚Å–Ú•Wï¿½Ê’uï¿½Ö‹ß‚Ã‚ï¿½ï¿½ï¿½
         //
-        // Õ“Ë‚Å‰Ÿ‚³‚ê‚½ê‡‚ÍA‚»‚ÌˆÊ’u‚©‚ç
-        // ‚ä‚Á‚­‚èŒ³‚Ì•‚—VˆÊ’u‚Ö–ß‚éB
+        // ï¿½Õ“Ë‚Å‰ï¿½ï¿½ï¿½ï¿½ê‚½ï¿½ê‡ï¿½ÍAï¿½ï¿½ï¿½ÌˆÊ’uï¿½ï¿½ï¿½ï¿½
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½èŒ³ï¿½Ì•ï¿½ï¿½Vï¿½Ê’uï¿½Ö–ß‚ï¿½B
         // ----------------------------------------------
 
         Vector3 positionError =
@@ -840,7 +783,7 @@ public class AsteroidCubePiece : MonoBehaviour
     // ==================================================
 
     /// <summary>
-    /// ’Ç]’†E•‚—V’†EUŠJ’†‚Ì‚Ç‚Ìó‘Ô‚©‚ç‚Å‚à”­Ë‰Â”\B
+    /// ï¿½Ç]ï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½Vï¿½ï¿½ï¿½Eï¿½Uï¿½Jï¿½ï¿½ï¿½Ì‚Ç‚Ìï¿½Ô‚ï¿½ï¿½ï¿½Å‚ï¿½ï¿½ï¿½ï¿½Ë‰Â”\ï¿½B
     /// </summary>
     public bool RequestLaunch(Vector3 direction)
     {
@@ -867,7 +810,7 @@ public class AsteroidCubePiece : MonoBehaviour
 
         LaunchDirection = direction.normalized;
 
-        // ’Ç]E•Y‚¢EUŠJ‚ğ’â~
+        // ï¿½Ç]ï¿½Eï¿½Yï¿½ï¿½ï¿½Eï¿½Uï¿½Jï¿½ï¿½ï¿½~
         DetachAndHold();
 
         LaunchFlag = true;

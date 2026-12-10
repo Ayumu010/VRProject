@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -63,25 +63,25 @@ public class Asteroid : TriggerBehaviour
 
     [Header("Split Launch")]
 
-    [Tooltip("•ªŠ„Ï‚İƒLƒ…[ƒu‚Ö‚ÌTrigger’·‰Ÿ‚µ”»’èŠÔ")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½Ö‚ï¿½Triggerï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½èï¿½ï¿½")]
     [SerializeField, Min(0.05f)]
     private float splitSequentialLaunchHoldSeconds = 0.35f;
 
-    [Tooltip("•ªŠ„Ï‚İƒLƒ…[ƒu‚ğ‡”Ô‚É”­Ë‚·‚éŠÔŠu")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½ï¿½Ô‚É”ï¿½ï¿½Ë‚ï¿½ï¿½ï¿½ÔŠu")]
     [SerializeField, Min(0.01f)]
     private float splitSequentialLaunchInterval = 0.12f;
 
     [Header("Grip")]
 
-    [Tooltip("Grip‚Ì‰Ÿ‚µ‚İ—Ê‚ª‚±‚Ì’lˆÈã‚É‚È‚é‚ÆUŠJ‘€ì‚ª—LŒø‚É‚È‚é")]
+    [Tooltip("Gripï¿½Ì‰ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½İ—Ê‚ï¿½ï¿½ï¿½ï¿½Ì’lï¿½Èï¿½É‚È‚ï¿½ÆUï¿½Jï¿½ï¿½ï¿½ì‚ªï¿½Lï¿½ï¿½ï¿½É‚È‚ï¿½")]
     [SerializeField, Range(0f, 1f)]
     private float scatterGripThreshold = 0.8f;
 
-    [Tooltip("‚±‚ÌŠÔˆÈãGrip‚ğ•Û‚·‚é‚ÆAƒLƒ…[ƒu‚ğ‡”Ô‚ÉUŠJ‚³‚¹‚é")]
+    [Tooltip("ï¿½ï¿½ï¿½Ìï¿½ï¿½ÔˆÈï¿½Gripï¿½ï¿½Ûï¿½ï¿½ï¿½ï¿½ï¿½ÆAï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½ï¿½Ô‚ÉUï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
     [SerializeField, Min(0.05f)]
     private float gripLongPressSeconds = 0.35f;
 
-    [Tooltip("’·‰Ÿ‚µ¬—§ŒãA‘SƒLƒ…[ƒu‚ğØ‚è—£‚µI‚¦‚é‚Ü‚Å‚ÌŠÔ")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½Sï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½Ø‚è—£ï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½ï¿½Ü‚Å‚Ìï¿½ï¿½ï¿½")]
     [SerializeField, Min(0.1f)]
     private float gripStaggerTotalDuration = 5f;
 
@@ -91,15 +91,15 @@ public class Asteroid : TriggerBehaviour
 
 
     /// <summary>
-    /// Asteroid”h¶Trigger‚ª”­ËProfile‚ğ·‚µ‘Ö‚¦‚é‚½‚ß‚ÌŠg’£“_B
+    /// Asteroidï¿½hï¿½ï¿½Triggerï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Profileï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö‚ï¿½ï¿½é‚½ï¿½ß‚ÌŠgï¿½ï¿½ï¿½_ï¿½B
     /// </summary>
     protected virtual ProjectileProfile ProjectileProfileForSpawn => projectileProfile;
 
-    [Tooltip("Cube‚ÌUŠJ‹——£")]
+    [Tooltip("Cubeï¿½ÌUï¿½Jï¿½ï¿½ï¿½ï¿½")]
     [SerializeField, Min(0f)]
     private float scatterRadius = 0.5f;
 
-    [Tooltip("Cube‚ÌUŠJ‚É‚©‚©‚éŠÔ")]
+    [Tooltip("Cubeï¿½ÌUï¿½Jï¿½É‚ï¿½ï¿½ï¿½ï¿½éï¿½ï¿½")]
     [SerializeField, Min(0f)]
     private float scatterDuration = 0.3f;
 
@@ -154,7 +154,7 @@ public class Asteroid : TriggerBehaviour
     [NonSerialized]
     private float triggerHoldTime;
 
-    // •ªŠ„Ï‚İƒLƒ…[ƒu‚Ì˜A‘±”­Ë
+    // ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½Ì˜Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     [NonSerialized]
     private bool splitSequentialLaunchTriggered;
 
@@ -174,39 +174,39 @@ public class Asteroid : TriggerBehaviour
     [NonSerialized]
     private bool gripPressing;
 
-    // Œ»İ‚ÌGrip‘€ì‚Å‚·‚Å‚ÉUŠJ‚µ‚½‚©
+    // ï¿½ï¿½ï¿½İ‚ï¿½Gripï¿½ï¿½ï¿½ï¿½Å‚ï¿½ï¿½Å‚ÉUï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     [NonSerialized]
     private bool scatterTriggered;
 
-    // Œ»İ‚ÌGrip‚ÌƒAƒiƒƒO“ü—Í’l
+    // ï¿½ï¿½ï¿½İ‚ï¿½Gripï¿½ÌƒAï¿½iï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½Í’l
     [NonSerialized]
     private float latestGripValue;
 
-    // UŠJğŒ‚ğ–‚½‚µ‚½‚©
+    // ï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ğ–‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     [NonSerialized]
     private bool gripScatterRequested;
 
-    // ’·‰Ÿ‚µ‚É‚æ‚é’iŠKUŠJ’†‚©
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‚ï¿½ï¿½iï¿½Kï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½
     [NonSerialized]
     private bool gripStaggerScatterActive;
 
-    // Grip‚ğ‰Ÿ‚µ‚Ä‚©‚ç‚ÌŠÔ
+    // Gripï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Ìï¿½ï¿½ï¿½
     [NonSerialized]
     private float gripHoldTime;
 
-    // Ÿ‚ÌƒLƒ…[ƒu‚ğUŠJ‚·‚é‚Ü‚Å‚ÌŠÔ
+    // ï¿½ï¿½ï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½Ü‚Å‚Ìï¿½ï¿½ï¿½
     [NonSerialized]
     private float gripStaggerTimer;
 
-    // •ªŠ„”‚©‚çŒvZ‚µ‚½ÀÛ‚ÌØ‚è—£‚µŠÔŠu
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½vï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Û‚ÌØ‚è—£ï¿½ï¿½ï¿½ÔŠu
     [NonSerialized]
     private float gripStaggerInterval;
 
-    // Ÿ‚ÉUŠJ‚·‚éƒLƒ…[ƒu‚ÌƒCƒ“ƒfƒbƒNƒX
+    // ï¿½ï¿½ï¿½ÉUï¿½Jï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ÌƒCï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½X
     [NonSerialized]
     private int gripScatterIndex;
 
-    // ¡‰ñ‚Ì’iŠKUŠJ‘ÎÛ
+    // ï¿½ï¿½ï¿½ï¿½Ì’iï¿½Kï¿½Uï¿½Jï¿½Îï¿½
     [NonSerialized]
     private List<AsteroidCubePiece> gripScatterQueue;
 
@@ -324,21 +324,14 @@ public class Asteroid : TriggerBehaviour
         }
 
 
-        // Œ»İ‚ÌGrip’l‚ğ•Û‘¶‚·‚é
+        // ï¿½ï¿½ï¿½İ‚ï¿½Gripï¿½lï¿½ï¿½Û‘ï¿½ï¿½ï¿½ï¿½ï¿½
         if (control == TriggerValueControl.Grip)
             latestGripValue = Mathf.Clamp01(value);
-
-        if (compositeDelegate != null)
-        {
-            compositeDelegate.activeInputSource = this;
-            compositeDelegate.OnValueInput(control, value);
-            return;
-        }
 
         if (control != TriggerValueControl.Grip)
             return;
 
-        // ‹­§‰ğœ’†‚ÍUŠJ‚³‚¹‚È‚¢
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÍUï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
         if (IsForceReleasingInput ||
             (activeInputSource != null &&
              activeInputSource.IsForceReleasingInput))
@@ -359,8 +352,8 @@ public class Asteroid : TriggerBehaviour
         if (Pieces.Count == 0)
             return;
 
-        // UŠJğŒ‚ğ–‚½‚µ‚½‚ç‹L˜^‚·‚éB
-        // ÀÛ‚ÌUŠJ•û–@‚ÍGrip‚Ì•ÛŠÔ‚ÅŒˆ’è‚·‚éB
+        // ï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ğ–‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½^ï¿½ï¿½ï¿½ï¿½B
+        // ï¿½ï¿½ï¿½Û‚ÌUï¿½Jï¿½ï¿½ï¿½@ï¿½ï¿½Gripï¿½Ì•Ûï¿½ï¿½ï¿½ï¿½Ô‚ÅŒï¿½ï¿½è‚·ï¿½ï¿½B
         if (latestGripValue >= scatterGripThreshold)
         {
             gripScatterRequested = true;
@@ -384,8 +377,8 @@ public class Asteroid : TriggerBehaviour
 
         runtimeOwnerRoot = PlayerRoot;
 
-        // Œ»İ‚ÌUnityÀs’†‚É‚¨‚¯‚éƒ[ƒJƒ‹Owner IDB
-        // “¯‚¶PlayerRoot‚©‚ç¶¬‚µ‚½ƒLƒ…[ƒu‚É‚Í“¯‚¶ID‚ğ“n‚·B
+        // ï¿½ï¿½ï¿½İ‚ï¿½Unityï¿½ï¿½ï¿½sï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½ï¿½éƒï¿½[ï¿½Jï¿½ï¿½Owner IDï¿½B
+        // ï¿½ï¿½ï¿½ï¿½PlayerRootï¿½ï¿½ï¿½ç¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½É‚Í“ï¿½ï¿½ï¿½IDï¿½ï¿½nï¿½ï¿½ï¿½B
         runtimeOwnerId = unchecked(
             (ulong)(uint)runtimeOwnerRoot.GetInstanceID()
         );
@@ -432,12 +425,12 @@ public class Asteroid : TriggerBehaviour
 
         if (attachUsingHandSpawner)
         {
-            // Šù‘¶‚ÌSpawnŠÇ—‚ğ—˜—p
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Spawnï¿½Ç—ï¿½ï¿½ğ—˜—p
             instance = SpawnOnHand(asteroidCubePrefab);
         }
         else
         {
-            // •ªŠ„—p‚Ì’Ç‰ÁƒLƒ…[ƒu
+            // ï¿½ï¿½ï¿½ï¿½ï¿½pï¿½Ì’Ç‰ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½u
             instance = Instantiate(asteroidCubePrefab);
         }
 
@@ -447,7 +440,7 @@ public class Asteroid : TriggerBehaviour
         Transform instanceTransform =
             instance.transform;
 
-        // ˆÈ~‚ÍeqŠÖŒW‚ğg‚í‚¸ƒ[ƒ‹ƒh‹óŠÔ‚ÅŠÇ—
+        // ï¿½È~ï¿½Íeï¿½qï¿½ÖŒWï¿½ï¿½ï¿½gï¿½í‚¸ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚ÅŠÇ—ï¿½
         instanceTransform.SetParent(null, true);
 
         instanceTransform.rotation =
@@ -478,7 +471,7 @@ public class Asteroid : TriggerBehaviour
             return null;
         }
 
-        // ”­ËÒî•ñ‚ğBulletController‚Ö“n‚·
+        // ï¿½ï¿½ï¿½ËÒï¿½ï¿½ï¿½BulletControllerï¿½Ö“nï¿½ï¿½
         if (!piece.InitializeOwner(
                 runtimeOwnerId,
                 runtimeOwnerRoot,
@@ -493,14 +486,14 @@ public class Asteroid : TriggerBehaviour
     }
 
     /// <summary>
-    /// PlayerRoot‚©‚çƒvƒŒƒCƒ„[‚ÌƒgƒŠƒIƒ“ŠÇ—ƒVƒXƒeƒ€‚ğæ“¾‚·‚éB
+    /// PlayerRootï¿½ï¿½ï¿½ï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½[ï¿½Ìƒgï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½Ç—ï¿½ï¿½Vï¿½Xï¿½eï¿½ï¿½ï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private IPlayerDamageSystem FindPlayerDamageSystem()
     {
         if (runtimeOwnerRoot == null)
             return null;
 
-        // PlayerRoot©g‚ÆeŠK‘w‚ğŒŸõ
+        // PlayerRootï¿½ï¿½ï¿½gï¿½Æeï¿½Kï¿½wï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         MonoBehaviour[] components =
             runtimeOwnerRoot.GetComponentsInParent<MonoBehaviour>(true);
 
@@ -518,7 +511,7 @@ public class Asteroid : TriggerBehaviour
                 return parentDamageSystem;
         }
 
-        // Œ©‚Â‚©‚ç‚È‚¢ê‡‚ÍqŠK‘w‚ğŒŸõ
+        // ï¿½ï¿½ï¿½Â‚ï¿½ï¿½ï¿½È‚ï¿½ï¿½ê‡ï¿½Íqï¿½Kï¿½wï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         components =
             runtimeOwnerRoot.GetComponentsInChildren<MonoBehaviour>(true);
 
@@ -540,14 +533,14 @@ public class Asteroid : TriggerBehaviour
     }
 
     /// <summary>
-    /// V‚µ‚¢ƒLƒ…[ƒu‚ğ¶¬‚·‚é‚Æ‚«‚¾‚¯ƒgƒŠƒIƒ“‚ğÁ”ï‚·‚éB
+    /// ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ğ¶ï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï‚·ï¿½ï¿½B
     /// </summary>
     private bool TryConsumeTrionForCubeGeneration()
     {
         ProjectileProfile profile =
             RuntimeProjectileProfileForSpawn;
 
-        // Profile–¢İ’è‚Ìê‡‚Í]—ˆd—l‚É‡‚í‚¹‚ÄÁ”ï‚È‚µ
+        // Profileï¿½ï¿½ï¿½İ’ï¿½Ìê‡ï¿½Í]ï¿½ï¿½ï¿½dï¿½lï¿½Éï¿½ï¿½í‚¹ï¿½Äï¿½ï¿½ï¿½È‚ï¿½
         float cost = profile != null
             ? profile.TrionCost
             : 0f;
@@ -557,7 +550,7 @@ public class Asteroid : TriggerBehaviour
             cost < 0f)
         {
             Debug.LogError(
-                "Asteroid: TrionCost‚ª•s³‚Å‚·B",
+                "Asteroid: TrionCostï¿½ï¿½ï¿½sï¿½ï¿½ï¿½Å‚ï¿½ï¿½B",
                 this
             );
 
@@ -567,15 +560,15 @@ public class Asteroid : TriggerBehaviour
         IPlayerDamageSystem damageSystem =
             FindPlayerDamageSystem();
 
-        // ƒRƒXƒg‚ªİ’è‚³‚ê‚Ä‚¢‚é‚Ì‚ÉŠÇ—ƒVƒXƒeƒ€‚ª‚È‚¢ê‡‚Í
-        // –³—¿‚Å¶¬‚Å‚«‚Ä‚µ‚Ü‚í‚È‚¢‚æ‚¤‚É’†~‚·‚é
+        // ï¿½Rï¿½Xï¿½gï¿½ï¿½ï¿½İ’è‚³ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Ì‚ÉŠÇ—ï¿½ï¿½Vï¿½Xï¿½eï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½ê‡ï¿½ï¿½
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Åï¿½ï¿½ï¿½ï¿½Å‚ï¿½ï¿½Ä‚ï¿½ï¿½Ü‚ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É’ï¿½ï¿½~ï¿½ï¿½ï¿½ï¿½
         if (damageSystem == null)
         {
             if (cost <= 0f)
                 return true;
 
             Debug.LogError(
-                "Asteroid: IPlayerDamageSystem‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB",
+                "Asteroid: IPlayerDamageSystemï¿½ï¿½ï¿½ï¿½ï¿½Â‚ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½B",
                 this
             );
 
@@ -585,8 +578,8 @@ public class Asteroid : TriggerBehaviour
         if (!damageSystem.TryConsumeTrion(cost))
         {
             Debug.LogWarning(
-                $"Asteroid: ƒgƒŠƒIƒ“•s‘«‚ÅƒLƒ…[ƒu‚ğ¶¬‚Å‚«‚Ü‚¹‚ñB" +
-                $" •K—v—Ê:{cost:F2} / c—Ê:{damageSystem.CurrentTrion:F2}",
+                $"Asteroid: ï¿½gï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½sï¿½ï¿½ï¿½ÅƒLï¿½ï¿½ï¿½[ï¿½uï¿½ğ¶ï¿½ï¿½Å‚ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½B" +
+                $" ï¿½Kï¿½vï¿½ï¿½:{cost:F2} / ï¿½cï¿½ï¿½:{damageSystem.CurrentTrion:F2}",
                 this
             );
 
@@ -601,7 +594,7 @@ public class Asteroid : TriggerBehaviour
     // ==================================================
 
     /// <summary>
-    /// ƒLƒ…[ƒu‚ÌBounds‚ğg‚¢Aè‚Ì‰º‚É¶¬‚·‚éB
+    /// ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½Boundsï¿½ï¿½ï¿½gï¿½ï¿½ï¿½Aï¿½ï¿½Ì‰ï¿½ï¿½Éï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void PositionCubeBelowHand(Transform cube)
     {
@@ -612,7 +605,7 @@ public class Asteroid : TriggerBehaviour
                 cube,
                 out Bounds localBounds))
         {
-            // Bounds‚ğæ“¾‚Å‚«‚È‚¢ê‡‚ÌFallback
+            // Boundsï¿½ï¿½ï¿½æ“¾ï¿½Å‚ï¿½ï¿½È‚ï¿½ï¿½ê‡ï¿½ï¿½Fallback
             cube.position =
                 HandAttachPoint.position +
                 Vector3.down * 0.15f +
@@ -621,7 +614,7 @@ public class Asteroid : TriggerBehaviour
             return;
         }
 
-        // ƒLƒ…[ƒu‚Ìƒ[ƒJƒ‹Bounds‚ğƒ[ƒ‹ƒh‹óŠÔ‚Ö•ÏŠ·
+        // ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½Ìƒï¿½ï¿½[ï¿½Jï¿½ï¿½Boundsï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚Ö•ÏŠï¿½
         Vector3 axisX =
             cube.TransformVector(
                 Vector3.right * localBounds.extents.x
@@ -637,19 +630,19 @@ public class Asteroid : TriggerBehaviour
                 Vector3.forward * localBounds.extents.z
             );
 
-        // ƒ[ƒ‹ƒhY•ûŒü‚É‘Î‚·‚é“Š‰e”¼Œa
+        // ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hYï¿½ï¿½ï¿½ï¿½ï¿½É‘Î‚ï¿½ï¿½é“Šï¿½eï¿½ï¿½ï¿½a
         float halfHeight =
             Mathf.Abs(Vector3.Dot(axisX, Vector3.up)) +
             Mathf.Abs(Vector3.Dot(axisY, Vector3.up)) +
             Mathf.Abs(Vector3.Dot(axisZ, Vector3.up));
 
-        // ƒLƒ…[ƒu‚ÌBounds’†S‚ğè‚Ì‰º‚Ö”z’u
+        // ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½Boundsï¿½ï¿½ï¿½Sï¿½ï¿½ï¿½ï¿½Ì‰ï¿½ï¿½Ö”zï¿½u
         Vector3 desiredBoundsCenter =
             HandAttachPoint.position +
             Vector3.down * (halfHeight + spawnClearance) +
             HandAttachPoint.forward * spawnForwardOffset;
 
-        // Pivot‚ª’†S‚Å‚È‚¢ƒ‚ƒfƒ‹‚É‚à‘Î‰
+        // Pivotï¿½ï¿½ï¿½ï¿½ï¿½Sï¿½Å‚È‚ï¿½ï¿½ï¿½ï¿½fï¿½ï¿½ï¿½É‚ï¿½ï¿½Î‰ï¿½
         cube.position =
             desiredBoundsCenter -
             cube.TransformVector(localBounds.center);
@@ -694,8 +687,8 @@ public class Asteroid : TriggerBehaviour
             return false;
         }
 
-        // ƒLƒ…[ƒu‚Ì¶¬‚ª³í‚És‚¦‚éó‘Ô‚É‚È‚Á‚Ä‚©‚çÁ”ï‚·‚éB
-        // •s‘«‚µ‚Ä‚¢‚ê‚Î¶¬‚µ‚½ƒLƒ…[ƒu‚ğ”jŠü‚·‚éB
+        // ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ésï¿½ï¿½ï¿½ï¿½ï¿½Ô‚É‚È‚ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½ï¿½ï‚·ï¿½ï¿½B
+        // ï¿½sï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Îï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
         if (!TryConsumeTrionForCubeGeneration())
         {
             DestroySpawned(piece.gameObject);
@@ -717,7 +710,7 @@ public class Asteroid : TriggerBehaviour
 
     private void HandleTriggerPressedFrom(Asteroid inputSource)
     {
-        // ˜A‘±”­Ë’†‚ÌÄ“ü—Í‚ğ–h‚®
+        // ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½Ë’ï¿½ï¿½ÌÄ“ï¿½ï¿½Í‚ï¿½hï¿½ï¿½
         if (triggerHeld ||
             inputSource == null ||
             splitSequentialLaunchActive)
@@ -746,7 +739,7 @@ public class Asteroid : TriggerBehaviour
         triggerHoldTime = 0f;
         menuOpenAttempted = false;
 
-        // ¡‰ñ‚Ì‰Ÿ‰º‚É‘Î‚·‚é’·‰Ÿ‚µ”»’è‚ğ‰Šú‰»
+        // ï¿½ï¿½ï¿½ï¿½Ì‰ï¿½ï¿½ï¿½ï¿½É‘Î‚ï¿½ï¿½é’·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         splitSequentialLaunchTriggered = false;
     }
     private void HandleTriggerReleased()
@@ -766,7 +759,7 @@ public class Asteroid : TriggerBehaviour
             return;
 
         // ----------------------------------------------
-        // ‹­§“ü—Í‰ğœ
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í‰ï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         if (IsForceReleasingInput ||
@@ -784,7 +777,7 @@ public class Asteroid : TriggerBehaviour
         triggerHeld = false;
 
         // ----------------------------------------------
-        // •ªŠ„ƒƒjƒ…[‚ÌŠm’è
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ÌŠmï¿½ï¿½
         // ----------------------------------------------
 
         if (activeMenu != null)
@@ -797,20 +790,20 @@ public class Asteroid : TriggerBehaviour
             CloseMenu();
         }
         // ----------------------------------------------
-        // ’Êí”­Ë
+        // ï¿½Êí”­ï¿½ï¿½
         // ----------------------------------------------
         else if (launchExistingOnRelease &&
                  !splitSequentialLaunchTriggered)
         {
-            // ’Z‰Ÿ‚µ‚È‚çA•Û‚µ‚Ä‚¢‚éƒLƒ…[ƒu‚ğ‘S‚Ä”­Ë‚·‚éB
+            // ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½Aï¿½Ûï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½Sï¿½Ä”ï¿½ï¿½Ë‚ï¿½ï¿½ï¿½B
             //
-            // •ªŠ„‚³‚ê‚Ä‚¢‚éê‡‚àA’·‰Ÿ‚µ”»’è‘O‚É—£‚¹‚Î
-            // ‘S’eˆêÄ”­Ë‚É‚È‚éB
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ê‡ï¿½ï¿½ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½É—ï¿½ï¿½ï¿½ï¿½ï¿½
+            // ï¿½Sï¿½eï¿½ï¿½Ä”ï¿½ï¿½Ë‚É‚È‚ï¿½B
             LaunchExistingPieces();
         }
 
         // ----------------------------------------------
-        // ‡¬Œó•â“o˜^
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½^
         // ----------------------------------------------
 
         if (createdPreviewThisPress &&
@@ -832,7 +825,7 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // “ü—Íó‘Ô‚ğƒŠƒZƒbƒg
+        // ï¿½ï¿½ï¿½Íï¿½Ô‚ï¿½ï¿½ï¿½ï¿½Zï¿½bï¿½g
         // ----------------------------------------------
 
         triggerHoldTime = 0f;
@@ -889,7 +882,7 @@ public class Asteroid : TriggerBehaviour
         Transform menuView = activeInputSource != null
             ? activeInputSource.MenuAnchor
             : MenuAnchor;
-        
+
         if (splitMenuPrefab == null)
         {
             Debug.LogError(
@@ -908,7 +901,7 @@ public class Asteroid : TriggerBehaviour
             return;
         }
 
-        // ƒJƒƒ‰Šî€‚Ì¶‰E•ûŒü
+        // ï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½î€ï¿½Ìï¿½ï¿½Eï¿½ï¿½ï¿½ï¿½
         Vector3 viewRight =
             Vector3.ProjectOnPlane(
                 menuView.right,
@@ -926,7 +919,7 @@ public class Asteroid : TriggerBehaviour
 
         viewRight.Normalize();
 
-        // ƒƒjƒ…[‚ÌŠî–{Œü‚«
+        // ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ÌŠï¿½{ï¿½ï¿½ï¿½ï¿½
         Vector3 viewForward =
             Vector3.Cross(
                 viewRight,
@@ -951,11 +944,11 @@ public class Asteroid : TriggerBehaviour
         Vector3 menuForward =
             menuRotation * Vector3.forward;
 
-        // è‚ÌŒ»İˆÊ’u
+        // ï¿½ï¿½ÌŒï¿½ï¿½İˆÊ’u
         Vector3 handPosition =
             menuHand.position;
 
-        // ƒƒjƒ…[‚Ì•\¦ˆÊ’u
+        // ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½Ì•\ï¿½ï¿½ï¿½Ê’u
         Vector3 menuOffset =
             menuRight * menuLocalPosition.x +
             Vector3.up * menuLocalPosition.y +
@@ -964,7 +957,7 @@ public class Asteroid : TriggerBehaviour
         Vector3 menuPosition =
             handPosition + menuOffset;
 
-        // e‚ğİ’è‚¹‚¸ƒ[ƒ‹ƒh‹óŠÔ‚É¶¬
+        // ï¿½eï¿½ï¿½İ’è‚¹ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚Éï¿½ï¿½ï¿½
         activeMenu = Instantiate(splitMenuPrefab);
 
         activeMenu.transform.SetPositionAndRotation(
@@ -972,7 +965,7 @@ public class Asteroid : TriggerBehaviour
             menuRotation
         );
 
-        // •\¦•ûŒü‚Æ‘I‘ğ•ûŒü‚ğˆê’v‚³‚¹‚é
+        // ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ‘Iï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         activeMenu.Begin(
             handPosition,
             menuRight
@@ -989,7 +982,7 @@ public class Asteroid : TriggerBehaviour
 
     private bool SplitPreviewCube(int divisionCount)
     {
-        // •ªŠ„‘€ì‚ğs‚Á‚½è‚ğæ“¾‚·‚é
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½sï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½æ“¾ï¿½ï¿½ï¿½ï¿½
         Transform splitHand = activeInputSource != null
             ? activeInputSource.HandAttachPoint
             : HandAttachPoint;
@@ -1010,7 +1003,7 @@ public class Asteroid : TriggerBehaviour
         Transform root = previewPiece.transform;
 
         // ----------------------------------------------
-        // •ªŠ„‘O‚Ìî•ñ‚ğ•Û‘¶
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½Ìï¿½ï¿½ï¿½Û‘ï¿½
         // ----------------------------------------------
 
         Matrix4x4 originalMatrix =
@@ -1039,13 +1032,13 @@ public class Asteroid : TriggerBehaviour
 
         Vector3 boundsSize = localBounds.size;
 
-        // •ªŠ„‘O‚ÌƒLƒ…[ƒu‚ÌBounds’†Siƒ[ƒ‹ƒhÀ•Wj
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Oï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½Boundsï¿½ï¿½ï¿½Sï¿½iï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Wï¿½j
         Vector3 originalBoundsCenterWorld =
             originalMatrix.MultiplyPoint3x4(
                 localBounds.center
             );
 
-        // HMDŠî€‚Ì…•½•ûŒü
+        // HMDï¿½î€ï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         Vector3 splitForward = splitView != null
             ? Vector3.ProjectOnPlane(
                 splitView.forward,
@@ -1059,17 +1052,17 @@ public class Asteroid : TriggerBehaviour
 
         splitForward.Normalize();
 
-        // HMDŠî€‚Ì‰E•ûŒü
+        // HMDï¿½î€ï¿½Ì‰Eï¿½ï¿½ï¿½ï¿½
         Vector3 splitRight =
             Vector3.Cross(
                 Vector3.up,
                 splitForward
             ).normalized;
 
-        // ã•ûŒü‚Íƒ[ƒ‹ƒh‚Ì^ã
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Íƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½Ì^ï¿½ï¿½
         Vector3 splitUp = Vector3.up;
 
-        // Œ³‚ÌBounds‚ÌŠe²‚Ìƒ[ƒ‹ƒhƒTƒCƒY
+        // ï¿½ï¿½ï¿½ï¿½Boundsï¿½ÌŠeï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½Tï¿½Cï¿½Y
         Vector3 worldSize = new Vector3(
             originalMatrix.MultiplyVector(
                 Vector3.right * boundsSize.x
@@ -1084,7 +1077,7 @@ public class Asteroid : TriggerBehaviour
             ).magnitude
         );
 
-        // 1‹æ‰æ‚ ‚½‚è‚Ìƒ[ƒ‹ƒhƒTƒCƒY
+        // 1ï¿½ï¿½æ‚ ï¿½ï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½Tï¿½Cï¿½Y
         Vector3 cellWorldSize =
             worldSize / divisionCount;
 
@@ -1108,7 +1101,7 @@ public class Asteroid : TriggerBehaviour
             Mathf.Clamp01(splitRandomOffsetRatio);
 
         // ----------------------------------------------
-        // N x N x N‚Å”z’u
+        // N x N x Nï¿½Å”zï¿½u
         // ----------------------------------------------
 
         for (int x = 0; x < divisionCount; x++)
@@ -1119,7 +1112,7 @@ public class Asteroid : TriggerBehaviour
                 {
                     AsteroidCubePiece piece;
 
-                    // Å‰‚Ì1ŒÂ‚ÍŒ³‚ÌƒLƒ…[ƒu‚ğ—˜—p
+                    // ï¿½Åï¿½ï¿½ï¿½1ï¿½Â‚ÍŒï¿½ï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½ğ—˜—p
                     if (createdCount == 0)
                     {
                         piece = previewPiece;
@@ -1151,14 +1144,14 @@ public class Asteroid : TriggerBehaviour
                     Transform pieceTransform =
                         piece.transform;
 
-                    // ƒ[ƒ‹ƒh‹óŠÔ‚ÅŠÇ—
+                    // ï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½Ô‚ÅŠÇ—ï¿½
                     pieceTransform.SetParent(null, true);
 
                     pieceTransform.rotation =
                         originalWorldRotation;
 
                     // ----------------------------------
-                    // •ªŠ„”‚É‰‚¶‚Äk¬
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‰ï¿½ï¿½ï¿½ï¿½Äkï¿½ï¿½
                     // ----------------------------------
 
                     pieceTransform.localScale =
@@ -1166,13 +1159,13 @@ public class Asteroid : TriggerBehaviour
                         ((1f - gapRatio) / divisionCount);
 
                     // ----------------------------------
-                    // •ªŠ„ƒAƒjƒ[ƒVƒ‡ƒ“‚ÌŠJnˆÊ’u
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½jï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ÌŠJï¿½nï¿½Ê’u
                     // ----------------------------------
 
                     pieceTransform.position =
                         originalWorldPosition;
 
-                    // Œ»İˆÊ’u‚©‚çè‚Ö‚Ì’Ç]‚ğŠJn
+                    // ï¿½ï¿½ï¿½İˆÊ’uï¿½ï¿½ï¿½ï¿½ï¿½Ö‚Ì’Ç]ï¿½ï¿½ï¿½Jï¿½n
                     if (!piece.BeginFollowing(
                             splitHand,
                             followSmoothTime,
@@ -1190,10 +1183,10 @@ public class Asteroid : TriggerBehaviour
                     }
 
                     // ----------------------------------
-                    // Šiqó‚ÌÅIˆÊ’u‚ğŒvZ
+                    // ï¿½iï¿½qï¿½ï¿½ÌÅIï¿½Ê’uï¿½ï¿½ï¿½vï¿½Z
                     // ----------------------------------
 
-                    // •ªŠ„ˆÊ’u‚ğHMDŠî€‚Ìƒ[ƒ‹ƒhÀ•W‚ÅŒvZ
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½Ê’uï¿½ï¿½HMDï¿½î€ï¿½Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Wï¿½ÅŒvï¿½Z
                     Vector3 cellOffset = new Vector3(
                         ((x + 0.5f) / divisionCount - 0.5f)
                             * worldSize.x,
@@ -1205,10 +1198,10 @@ public class Asteroid : TriggerBehaviour
                             * worldSize.z
                     );
 
-                    // ƒLƒ…[ƒuŠÔ‚ÉŒ„ŠÔ‚ğì‚é
+                    // ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½Ô‚ÉŒï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½
                     cellOffset *= 1f + gapRatio;
 
-                    // ƒ‰ƒ“ƒ_ƒ€‚ÈˆÊ’u‚¸‚ê
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½ÈˆÊ’uï¿½ï¿½ï¿½ï¿½
                     Vector3 randomOffset = new Vector3(
                         Random.Range(
                             -cellWorldSize.x * randomRatio,
@@ -1226,7 +1219,7 @@ public class Asteroid : TriggerBehaviour
                         )
                     );
 
-                    // HMDŠî€‚Ì”z’u•ûŒü‚Ö•ÏŠ·
+                    // HMDï¿½î€ï¿½Ì”zï¿½uï¿½ï¿½ï¿½ï¿½ï¿½Ö•ÏŠï¿½
                     Vector3 desiredCenter =
                         originalBoundsCenterWorld +
 
@@ -1237,7 +1230,7 @@ public class Asteroid : TriggerBehaviour
                         splitForward * (cellOffset.z + randomOffset.z);
 
 
-                    // Pivot‚ª’†SˆÈŠO‚Ìê‡‚Ì•â³
+                    // Pivotï¿½ï¿½ï¿½ï¿½ï¿½Sï¿½ÈŠOï¿½Ìê‡ï¿½Ì•â³
                     Vector3 desiredRootPosition =
                         desiredCenter -
                         pieceTransform.TransformVector(
@@ -1245,11 +1238,11 @@ public class Asteroid : TriggerBehaviour
                         );
 
 
-                    // è‚ÌˆÊ’u‚©‚ç–Ú•WˆÊ’u‚Ü‚Å‚Ìƒ[ƒ‹ƒhÀ•W·•ª
+                    // ï¿½ï¿½ÌˆÊ’uï¿½ï¿½ï¿½ï¿½Ú•Wï¿½Ê’uï¿½Ü‚Å‚Ìƒï¿½ï¿½[ï¿½ï¿½ï¿½hï¿½ï¿½ï¿½Wï¿½ï¿½ï¿½ï¿½
                     Vector3 targetWorldOffset =
                         desiredRootPosition - splitHand.position;
                     // ----------------------------------
-                    // •ªŠ„ƒAƒjƒ[ƒVƒ‡ƒ“ŠJn
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½jï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Jï¿½n
                     // ----------------------------------
 
                     float randomDelay =
@@ -1258,13 +1251,13 @@ public class Asteroid : TriggerBehaviour
                             splitStaggerMax
                         );
 
-                    // •ªŠ„ƒAƒjƒ[ƒVƒ‡ƒ“ŠJn
+                    // ï¿½ï¿½ï¿½ï¿½ï¿½Aï¿½jï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Jï¿½n
                     piece.AnimateFollowOffset(
                         targetWorldOffset,
                         splitSpreadDuration,
                         randomDelay
                     );
-                    
+
                     splitPieces.Add(piece);
 
                     createdCount++;
@@ -1273,7 +1266,7 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // •ªŠ„”‚É‰‚¶‚½ˆĞ—Í”{—¦‚ğİ’è
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‰ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ğ—Í”{ï¿½ï¿½ï¿½ï¿½İ’ï¿½
         // ----------------------------------------------
 
         if (splitPieces.Count == 0)
@@ -1289,7 +1282,7 @@ public class Asteroid : TriggerBehaviour
             return false;
         }
 
-        // ÀÛ‚É¶¬‚µ‚½ƒLƒ…[ƒu”‚ÅŠ„‚é
+        // ï¿½ï¿½ï¿½Û‚Éï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ÅŠï¿½ï¿½ï¿½
         float perPieceDamageMultiplier =
             1f / splitPieces.Count;
 
@@ -1300,7 +1293,7 @@ public class Asteroid : TriggerBehaviour
                     perPieceDamageMultiplier))
             {
                 Debug.LogError(
-                    "Asteroid: •ªŠ„ƒLƒ…[ƒu‚ÌˆĞ—Í”{—¦‚ğİ’è‚Å‚«‚Ü‚¹‚ñ‚Å‚µ‚½B",
+                    "Asteroid: ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ÌˆĞ—Í”{ï¿½ï¿½ï¿½ï¿½İ’ï¿½Å‚ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½Å‚ï¿½ï¿½ï¿½ï¿½B",
                     this
                 );
 
@@ -1317,7 +1310,7 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // ŠÇ—ƒŠƒXƒgXV
+        // ï¿½Ç—ï¿½ï¿½ï¿½ï¿½Xï¿½gï¿½Xï¿½V
         // ----------------------------------------------
 
         Pieces.Clear();
@@ -1395,7 +1388,7 @@ public class Asteroid : TriggerBehaviour
         if (root == null)
             return false;
 
-        // Root‚ÌBoxCollider‚ğ—Dæ
+        // Rootï¿½ï¿½BoxColliderï¿½ï¿½Dï¿½ï¿½
         BoxCollider rootBox =
             root.GetComponent<BoxCollider>();
 
@@ -1411,7 +1404,7 @@ public class Asteroid : TriggerBehaviour
 
         bool found = false;
 
-        // Renderer‚©‚çBoundsæ“¾
+        // Rendererï¿½ï¿½ï¿½ï¿½Boundsï¿½æ“¾
         Renderer[] renderers =
             root.GetComponentsInChildren<Renderer>(true);
 
@@ -1426,7 +1419,7 @@ public class Asteroid : TriggerBehaviour
             );
         }
 
-        // Renderer‚ª‚È‚¢ê‡‚ÍCollider‚©‚çæ“¾
+        // Rendererï¿½ï¿½ï¿½È‚ï¿½ï¿½ê‡ï¿½ï¿½Colliderï¿½ï¿½ï¿½ï¿½æ“¾
         if (!found)
         {
             Collider[] colliders =
@@ -1568,14 +1561,14 @@ public class Asteroid : TriggerBehaviour
             if (piece == null)
                 continue;
 
-            // ’Ç]’†E•‚—V’†EUŠJ’†‚Ì‚·‚×‚Ä‚©‚ç”­Ë‰Â”\
+            // ï¿½Ç]ï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½Vï¿½ï¿½ï¿½Eï¿½Uï¿½Jï¿½ï¿½ï¿½Ì‚ï¿½ï¿½×‚Ä‚ï¿½ï¿½ç”­ï¿½Ë‰Â”\
             if (piece.RequestLaunch(direction))
             {
                 launchedPieces.Add(piece);
             }
         }
 
-        // ”­Ë—v‹‚É¬Œ÷‚µ‚½‚à‚Ì‚¾‚¯ŠÇ—‚©‚çœŠO
+        // ï¿½ï¿½ï¿½Ë—vï¿½ï¿½ï¿½Éï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½Ç—ï¿½ï¿½ï¿½ï¿½çœï¿½O
         foreach (AsteroidCubePiece piece in launchedPieces)
         {
             Pieces.Remove(piece);
@@ -1605,7 +1598,7 @@ public class Asteroid : TriggerBehaviour
     // ==================================================
 
     /// <summary>
-    /// •ªŠ„Ï‚İƒLƒ…[ƒu‚ğƒ‰ƒ“ƒ_ƒ€‚È‡”Ô‚Å˜A‘±”­Ë‚·‚éB
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½Èï¿½ï¿½Ô‚Å˜Aï¿½ï¿½ï¿½ï¿½ï¿½Ë‚ï¿½ï¿½ï¿½B
     /// </summary>
     private void BeginSplitSequentialLaunch()
     {
@@ -1614,7 +1607,7 @@ public class Asteroid : TriggerBehaviour
         if (Pieces.Count == 0)
             return;
 
-        // ”­Ë•ûŒü‚Í˜A‘±”­ËŠJn‚ÉŒÅ’è‚·‚é
+        // ï¿½ï¿½ï¿½Ë•ï¿½ï¿½ï¿½ï¿½Í˜Aï¿½ï¿½ï¿½ï¿½ï¿½ËŠJï¿½nï¿½ï¿½ï¿½ÉŒÅ’è‚·ï¿½ï¿½
         Transform launchHand = activeInputSource != null
             ? activeInputSource.HandAttachPoint
             : HandAttachPoint;
@@ -1630,7 +1623,7 @@ public class Asteroid : TriggerBehaviour
 
         splitSequentialLaunchDirection = direction.normalized;
 
-        // ”­Ë‘ÎÛ‚ğƒRƒs[
+        // ï¿½ï¿½ï¿½Ë‘ÎÛ‚ï¿½ï¿½Rï¿½sï¿½[
         if (splitSequentialLaunchQueue == null)
         {
             splitSequentialLaunchQueue =
@@ -1648,7 +1641,7 @@ public class Asteroid : TriggerBehaviour
         }
 
         // Fisher-Yates Shuffle
-        // –ˆ‰ñA“Æ—§‚µ‚½ƒ‰ƒ“ƒ_ƒ€‡˜‚É‚·‚é
+        // ï¿½ï¿½ï¿½ï¿½Aï¿½Æ—ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½
         for (int i = splitSequentialLaunchQueue.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
@@ -1676,12 +1669,12 @@ public class Asteroid : TriggerBehaviour
             $"{splitSequentialLaunchQueue.Count} Pieces [{Side}]"
         );
 
-        // Å‰‚Ì1”­‚Í’·‰Ÿ‚µ¬—§‚Æ“¯‚É”­Ë
+        // ï¿½Åï¿½ï¿½ï¿½1ï¿½ï¿½ï¿½Í’ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ“ï¿½ï¿½ï¿½ï¿½É”ï¿½ï¿½ï¿½
         LaunchNextSplitPiece();
     }
 
     /// <summary>
-    /// Ÿ‚Ì”­Ëƒ^ƒCƒ~ƒ“ƒO‚ğŠÇ—‚·‚éB
+    /// ï¿½ï¿½ï¿½Ì”ï¿½ï¿½Ëƒ^ï¿½Cï¿½~ï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½Ç—ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void TickSplitSequentialLaunch(float deltaTime)
     {
@@ -1703,15 +1696,15 @@ public class Asteroid : TriggerBehaviour
         if (splitSequentialLaunchTimer < interval)
             return;
 
-        // ƒtƒŒ[ƒ€—‚¿‚Åˆê“x‚É•¡””­Ë‚µ‚È‚¢‚æ‚¤A
-        // 1ƒtƒŒ[ƒ€‚É‚Â‚«Å‘å1”­‚É‚·‚éB
+        // ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Åˆï¿½xï¿½É•ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë‚ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½A
+        // 1ï¿½tï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½É‚Â‚ï¿½ï¿½Å‘ï¿½1ï¿½ï¿½ï¿½É‚ï¿½ï¿½ï¿½B
         splitSequentialLaunchTimer = 0f;
 
         LaunchNextSplitPiece();
     }
 
     /// <summary>
-    /// ƒ‰ƒ“ƒ_ƒ€ƒLƒ…[‚©‚çŸ‚ÌƒLƒ…[ƒu‚ğ”­Ë‚·‚éB
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½çŸï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½ğ”­Ë‚ï¿½ï¿½ï¿½B
     /// </summary>
     private void LaunchNextSplitPiece()
     {
@@ -1732,11 +1725,11 @@ public class Asteroid : TriggerBehaviour
             if (piece == null)
                 continue;
 
-            // Šù‚ÉŠÇ—‘ÎÛ‚©‚çŠO‚ê‚Ä‚¢‚éê‡‚ÍƒXƒLƒbƒv
+            // ï¿½ï¿½ï¿½ÉŠÇ—ï¿½ï¿½ÎÛ‚ï¿½ï¿½ï¿½Oï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ê‡ï¿½ÍƒXï¿½Lï¿½bï¿½v
             if (!Pieces.Contains(piece))
                 continue;
 
-            // ”­Ë‚É¬Œ÷‚µ‚½ê‡‚¾‚¯ŠÇ—‘ÎÛ‚©‚çœŠO
+            // ï¿½ï¿½ï¿½Ë‚Éï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½ï¿½ï¿½ï¿½ï¿½Ç—ï¿½ï¿½ÎÛ‚ï¿½ï¿½çœï¿½O
             if (!piece.RequestLaunch(
                     splitSequentialLaunchDirection))
             {
@@ -1750,7 +1743,7 @@ public class Asteroid : TriggerBehaviour
                 $"{piece.name} [{Side}]"
             );
 
-            // 1ŒÂ”­Ë‚µ‚½‚çŸ‚ÌŠÔŠu‚Ü‚Å‘Ò‚Â
+            // 1ï¿½Â”ï¿½ï¿½Ë‚ï¿½ï¿½ï¿½ï¿½çŸï¿½ÌŠÔŠuï¿½Ü‚Å‘Ò‚ï¿½
             break;
         }
 
@@ -1759,7 +1752,7 @@ public class Asteroid : TriggerBehaviour
     }
 
     /// <summary>
-    /// ˜A‘±”­ËI—¹Œã‚ÌŠÇ—ó‘Ô‚ğ®—‚·‚éB
+    /// ï¿½Aï¿½ï¿½ï¿½ï¿½ï¿½ËIï¿½ï¿½ï¿½ï¿½ÌŠÇ—ï¿½ï¿½ï¿½Ô‚ğ®—ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void FinishSplitSequentialLaunch()
     {
@@ -1772,8 +1765,8 @@ public class Asteroid : TriggerBehaviour
             return;
         }
 
-        // ”­Ë‚É¸”s‚µ‚Äc‚Á‚½ƒLƒ…[ƒu‚ª‚ ‚éê‡
-        // Ÿ‚Ì‘€ì‘ÎÛ‚ğ³í‚Éİ’è‚·‚éB
+        // ï¿½ï¿½ï¿½Ë‚Éï¿½ï¿½sï¿½ï¿½ï¿½Äcï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡
+        // ï¿½ï¿½ï¿½Ì‘ï¿½ï¿½ï¿½ÎÛ‚ğ³ï¿½Éİ’è‚·ï¿½ï¿½B
         if (previewPiece == null ||
             !Pieces.Contains(previewPiece))
         {
@@ -1802,7 +1795,7 @@ public class Asteroid : TriggerBehaviour
 
         gripPressing = true;
 
-        // ¡‰ñ‚ÌGrip‘€ì‚ğ‰Šú‰»
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Gripï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         scatterTriggered = false;
         gripScatterRequested =
             isSplit &&
@@ -1825,14 +1818,14 @@ public class Asteroid : TriggerBehaviour
 
             if (isSplit && piece.IsFollowing)
             {
-                // •ªŠ„Ï‚İƒLƒ…[ƒu‚ÍŒ»İˆÊ’u‚Åˆê’â~B
-                // ’·‰Ÿ‚µ‚Æ”»’è‚³‚ê‚½‚Æ‚«‚É’Ç]‚ğÄŠJ‚·‚éB
+                // ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½ÍŒï¿½ï¿½İˆÊ’uï¿½Åˆêï¿½ï¿½~ï¿½B
+                // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ”ï¿½ï¿½è‚³ï¿½ê‚½ï¿½Æ‚ï¿½ï¿½É’Ç]ï¿½ï¿½ï¿½ÄŠJï¿½ï¿½ï¿½ï¿½B
                 piece.PauseFollowingAtCurrentPosition();
             }
             else
             {
-                // –¢•ªŠ„ƒLƒ…[ƒuA‚Ü‚½‚Í’Ç]‚µ‚Ä‚¢‚È‚¢ƒLƒ…[ƒu‚Í
-                // ]—ˆ‚Ç‚¨‚è‚»‚Ìê‚Å•‚—V‚³‚¹‚éB
+                // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½Aï¿½Ü‚ï¿½ï¿½Í’Ç]ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½È‚ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½
+                // ï¿½]ï¿½ï¿½ï¿½Ç‚ï¿½ï¿½è‚»ï¿½Ìï¿½Å•ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
                 piece.DetachAndHold();
             }
         }
@@ -1856,8 +1849,8 @@ public class Asteroid : TriggerBehaviour
             (activeInputSource != null &&
              activeInputSource.IsForceReleasingInput);
 
-        // OnTick‚æ‚èæ‚ÉGrip‰ğ•ú‚ª“Í‚¢‚½ê‡‚É‚àA
-        // ’·‰Ÿ‚µ”»’è‚ğæ‚è‚±‚Ú‚³‚È‚¢‚æ‚¤‚É‚·‚éB
+        // OnTickï¿½ï¿½ï¿½ï¿½ï¿½Gripï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í‚ï¿½ï¿½ï¿½ï¿½ê‡ï¿½É‚ï¿½ï¿½A
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½è‚±ï¿½Ú‚ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½ï¿½B
         if (!forceRelease &&
             gripScatterRequested &&
             !scatterTriggered &&
@@ -1870,7 +1863,7 @@ public class Asteroid : TriggerBehaviour
         gripPressing = false;
 
         // ----------------------------------------------
-        // ‹­§“ü—Í‰ğœ
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í‰ï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         if (forceRelease)
@@ -1889,27 +1882,27 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // ’Êí‚ÌGrip‰ğ•ú
+        // ï¿½Êï¿½ï¿½Gripï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         if (gripStaggerScatterActive)
         {
-            // ’·‰Ÿ‚µ“r’†‚Å—£‚µ‚½ê‡B
-            // Šù‚ÉUŠJ‚µ‚½ƒLƒ…[ƒu‚Í‚»‚Ì‚Ü‚Ü“®‚©‚µA
-            // c‚è‚¾‚¯‚ğŒ»İˆÊ’u‚É’u‚¢‚Ä‚¨‚­B
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½Å—ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½B
+            // ï¿½ï¿½ï¿½ÉUï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½Í‚ï¿½ï¿½Ì‚Ü‚Ü“ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½A
+            // ï¿½cï¿½è‚¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½İˆÊ’uï¿½É’uï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½B
             HoldRemainingGripScatterPieces();
         }
         else if (!scatterTriggered)
         {
             if (gripScatterRequested && isSplit)
             {
-                // ’Z‰Ÿ‚µ‚Ìê‡‚Í‘SƒLƒ…[ƒu‚ğˆêÄ‚ÉUŠJ
+                // ï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½Ìê‡ï¿½Í‘Sï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ï¿½ï¿½Ä‚ÉUï¿½J
                 scatterTriggered = true;
                 ScatterPieces();
             }
             else
             {
-                // UŠJğŒ‚ğ–‚½‚³‚È‚©‚Á‚½ê‡‚Í‚»‚Ìê‚Å•‚—V
+                // ï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ğ–‚ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½Í‚ï¿½ï¿½Ìï¿½Å•ï¿½ï¿½V
                 HoldPieces();
             }
         }
@@ -1932,13 +1925,13 @@ public class Asteroid : TriggerBehaviour
             if (piece == null)
                 continue;
 
-            // ‚»‚Ìê‚É•‚—V‚³‚¹‚é
+            // ï¿½ï¿½ï¿½Ìï¿½É•ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             piece.DropAtCurrentPosition();
         }
 
-        // d—vF
-        // Š—LŒ EŠÇ—ƒŠƒXƒg‚Í‰ğœ‚µ‚È‚¢B
-        // ‚»‚ÌŒã‚ÌTrigger”­Ë‚ğ‰Â”\‚É‚·‚éB
+        // ï¿½dï¿½vï¿½F
+        // ï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½Eï¿½Ç—ï¿½ï¿½ï¿½ï¿½Xï¿½gï¿½Í‰ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½B
+        // ï¿½ï¿½ï¿½ÌŒï¿½ï¿½Triggerï¿½ï¿½ï¿½Ë‚ï¿½ï¿½Â”\ï¿½É‚ï¿½ï¿½ï¿½B
     }
 
     // ==================================================
@@ -1962,13 +1955,13 @@ public class Asteroid : TriggerBehaviour
             );
         }
 
-        // d—vF
-        // UŠJŒã‚àPieces‚É•Û‚·‚éB
-        // ‚»‚ÌŒã‚ÌTrigger”­Ë‚ğ‰Â”\‚É‚·‚éB
+        // ï¿½dï¿½vï¿½F
+        // ï¿½Uï¿½Jï¿½ï¿½ï¿½Piecesï¿½É•Ûï¿½ï¿½ï¿½ï¿½ï¿½B
+        // ï¿½ï¿½ï¿½ÌŒï¿½ï¿½Triggerï¿½ï¿½ï¿½Ë‚ï¿½ï¿½Â”\ï¿½É‚ï¿½ï¿½ï¿½B
     }
 
     /// <summary>
-    /// ’·‰Ÿ‚µ‚É‚æ‚é’iŠKUŠJ‚ğŠJn‚·‚éB
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É‚ï¿½ï¿½iï¿½Kï¿½Uï¿½Jï¿½ï¿½ï¿½Jï¿½nï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void BeginGripStaggerScatter()
     {
@@ -2005,15 +1998,15 @@ public class Asteroid : TriggerBehaviour
         gripScatterIndex = 0;
         gripStaggerTimer = 0f;
 
-        // Å‰‚Ì1ŒÂ‚Í‘¦À‚ÉØ‚è—£‚·‚½‚ßA
-        // c‚è‚ÌŠÔŠu”‚ÍƒLƒ…[ƒu” - 1B
+        // ï¿½Åï¿½ï¿½ï¿½1ï¿½Â‚Í‘ï¿½ï¿½ï¿½ï¿½ÉØ‚è—£ï¿½ï¿½ï¿½ï¿½ï¿½ßA
+        // ï¿½cï¿½ï¿½ÌŠÔŠuï¿½ï¿½ï¿½ÍƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½ - 1ï¿½B
         gripStaggerInterval =
             gripScatterQueue.Count > 1
                 ? Mathf.Max(0.1f, gripStaggerTotalDuration) /
                   (gripScatterQueue.Count - 1)
                 : 0f;
 
-        // ’iŠKUŠJ‚ÌŠJn‚ÉAc‚è‚ÌƒLƒ…[ƒu‚Íè‚Ö‚Ì’Ç]‚ğÄŠJ‚·‚éB
+        // ï¿½iï¿½Kï¿½Uï¿½Jï¿½ÌŠJï¿½nï¿½ï¿½ï¿½ÉAï¿½cï¿½ï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½Íï¿½Ö‚Ì’Ç]ï¿½ï¿½ï¿½ÄŠJï¿½ï¿½ï¿½ï¿½B
         foreach (AsteroidCubePiece piece in gripScatterQueue)
         {
             if (piece != null)
@@ -2024,12 +2017,12 @@ public class Asteroid : TriggerBehaviour
             $"Asteroid Grip Stagger Scatter Started : {Side}"
         );
 
-        // Å‰‚Ì1ŒÂ‚Í‚·‚®‚ÉUŠJ‚³‚¹‚é
+        // ï¿½Åï¿½ï¿½ï¿½1ï¿½Â‚Í‚ï¿½ï¿½ï¿½ï¿½ÉUï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         ScatterNextGripPiece();
     }
 
     /// <summary>
-    /// Ÿ‚ÌƒLƒ…[ƒu‚ğ1ŒÂ‚¾‚¯UŠJ‚³‚¹‚éB
+    /// ï¿½ï¿½ï¿½ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½1ï¿½Â‚ï¿½ï¿½ï¿½ï¿½Uï¿½Jï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void ScatterNextGripPiece()
     {
@@ -2065,8 +2058,8 @@ public class Asteroid : TriggerBehaviour
     }
 
     /// <summary>
-    /// ’iŠKUŠJ‚ğ’†’f‚µ‚½‚Æ‚«A‚Ü‚¾UŠJ‚µ‚Ä‚¢‚È‚¢ƒLƒ…[ƒu‚ğ
-    /// Œ»İˆÊ’u‚Å•‚—V‚³‚¹‚éB
+    /// ï¿½iï¿½Kï¿½Uï¿½Jï¿½ğ’†’fï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½Aï¿½Ü‚ï¿½ï¿½Uï¿½Jï¿½ï¿½ï¿½Ä‚ï¿½ï¿½È‚ï¿½ï¿½Lï¿½ï¿½ï¿½[ï¿½uï¿½ï¿½
+    /// ï¿½ï¿½ï¿½İˆÊ’uï¿½Å•ï¿½ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void HoldRemainingGripScatterPieces()
     {
@@ -2093,7 +2086,7 @@ public class Asteroid : TriggerBehaviour
     }
 
     /// <summary>
-    /// GripUŠJó‘Ô‚ğ‰Šú‰»‚·‚éB
+    /// Gripï¿½Uï¿½Jï¿½ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
     /// </summary>
     private void ResetGripScatterState()
     {
@@ -2165,7 +2158,7 @@ public class Asteroid : TriggerBehaviour
         deltaTime = Mathf.Max(0f, deltaTime);
 
         // ----------------------------------------------
-        // Grip’·‰Ÿ‚µE’iŠKUŠJ
+        // Gripï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Eï¿½iï¿½Kï¿½Uï¿½J
         // ----------------------------------------------
 
         if (gripPressing)
@@ -2194,7 +2187,7 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // Trigger’·‰Ÿ‚µ
+        // Triggerï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         // ----------------------------------------------
 
         if (triggerHeld)
@@ -2206,7 +2199,7 @@ public class Asteroid : TriggerBehaviour
 
             if (splitLaunchInput)
             {
-                // •ªŠ„Ï‚İ‚Ìê‡‚Í˜A‘±”­Ë
+                // ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İ‚Ìê‡ï¿½Í˜Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 if (!splitSequentialLaunchTriggered &&
                     triggerHoldTime >=
                     Mathf.Max(0.05f, splitSequentialLaunchHoldSeconds))
@@ -2218,7 +2211,7 @@ public class Asteroid : TriggerBehaviour
             }
             else if (!splitSequentialLaunchTriggered)
             {
-                // –¢•ªŠ„‚Ìê‡‚Í]—ˆ‚Ç‚¨‚è•ªŠ„ƒƒjƒ…[
+                // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìê‡ï¿½Í]ï¿½ï¿½ï¿½Ç‚ï¿½ï¿½è•ªï¿½ï¿½ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[
                 if (!menuOpenAttempted &&
                     triggerHoldTime >= menuHoldSeconds)
                 {
@@ -2228,7 +2221,7 @@ public class Asteroid : TriggerBehaviour
                 }
             }
 
-            // ƒƒjƒ…[‚Ì•ûŒü‘I‘ğ‚Í]—ˆ‚Ç‚¨‚è
+            // ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½Ì•ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½ï¿½Í]ï¿½ï¿½ï¿½Ç‚ï¿½ï¿½ï¿½
             if (activeMenu != null)
             {
                 Transform selectionHand = activeInputSource != null
@@ -2241,9 +2234,9 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // •ªŠ„Ï‚İƒLƒ…[ƒu‚Ì˜A‘±”­Ë
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚İƒLï¿½ï¿½ï¿½[ï¿½uï¿½Ì˜Aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         //
-        // Trigger‚ğ—£‚µ‚½Œã‚à‚±‚±‚Åˆ—‚ğŒp‘±‚·‚éB
+        // Triggerï¿½ğ—£‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Åï¿½ï¿½ï¿½ï¿½ï¿½ï¿½pï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
         // ----------------------------------------------
 
         if (splitSequentialLaunchActive)
@@ -2301,7 +2294,7 @@ public class Asteroid : TriggerBehaviour
         ownPiece.transform.localScale = combinedScale;
 
 
-        // 2‚Â‚ÌŒ©‚½–Ú‚ğ‰¡’·‚Ì1ŒÂ‚ÌƒLƒ…[ƒu‚É‚Ü‚Æ‚ß‚é‚½‚ßA2ŒÂ–Ú‚Ì•¨—ƒIƒuƒWƒFƒNƒg‚Í”jŠü‚µ‚Ü‚·B
+        // 2ï¿½Â‚ÌŒï¿½ï¿½ï¿½ï¿½Ú‚ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½1ï¿½Â‚ÌƒLï¿½ï¿½ï¿½[ï¿½uï¿½É‚Ü‚Æ‚ß‚é‚½ï¿½ßA2ï¿½Â–Ú‚Ì•ï¿½ï¿½ï¿½ï¿½Iï¿½uï¿½Wï¿½Fï¿½Nï¿½gï¿½Í”jï¿½ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½B
         DestroySpawned(partnerPiece.gameObject);
 
         if (HandAttachPoint != null)
