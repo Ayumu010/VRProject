@@ -17,6 +17,8 @@ public sealed class GrasshopperPanelBounceReceiver : MonoBehaviour
 
     private GrasshopperJumpController jumpController;
 
+    private CharacterController characterController;
+
     // パネルごとの最終接触時刻。
     private readonly Dictionary<int, float> lastContactTimes =
         new Dictionary<int, float>();
@@ -31,6 +33,7 @@ public sealed class GrasshopperPanelBounceReceiver : MonoBehaviour
     public void Initialize(GrasshopperJumpController controller)
     {
         jumpController = controller;
+        characterController = GetComponent<CharacterController>();
 
         if (jumpController == null)
         {
@@ -43,47 +46,64 @@ public sealed class GrasshopperPanelBounceReceiver : MonoBehaviour
     /// </summary>
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
-        if (jumpController == null || hit.collider == null)
+        if (hit.collider == null)
+            return;
+
+        // ----------------------------------------------
+        // Trion Cube Contact
+        // ----------------------------------------------
+
+        AsteroidCubePiece cubePiece =
+            hit.collider.GetComponentInParent<AsteroidCubePiece>();
+
+        if (cubePiece != null)
         {
+            if (jumpController != null &&
+                jumpController.IsGrasshopperActive)
+            {
+                if (characterController == null)
+                    characterController = GetComponent<CharacterController>();
+
+                cubePiece.ResolveCharacterControllerContact(
+                    characterController,
+                    hit.collider,
+                    hit.normal);
+            }
+
             return;
         }
+
+        // ----------------------------------------------
+        // Grasshopper Panel Contact
+        // ----------------------------------------------
+
+        if (jumpController == null)
+            return;
 
         GrasshopperPanelSurface panel =
             hit.collider.GetComponent<GrasshopperPanelSurface>();
 
         if (panel == null || !panel.IsCollisionEnabled)
-        {
             return;
-        }
 
         int panelId = hit.collider.GetInstanceID();
 
-        // 接触が続いている間は最終接触時刻だけ更新する。
         lastContactTimes[panelId] = Time.time;
 
         if (bouncedPanelIds.Contains(panelId))
-        {
             return;
-        }
 
         Vector3 moveDirection = hit.moveDirection;
 
         if (moveDirection.sqrMagnitude < 0.0001f)
-        {
             return;
-        }
 
-        // パネルへ向かって移動している場合だけ反発させる。
-        // 面から離れる方向へ動いている場合は反発させない。
         float approachDot = Vector3.Dot(
             moveDirection.normalized,
-            hit.normal
-        );
+            hit.normal);
 
         if (approachDot > approachDotThreshold)
-        {
             return;
-        }
 
         if (jumpController.TryBounceFromPanel(hit.normal))
         {

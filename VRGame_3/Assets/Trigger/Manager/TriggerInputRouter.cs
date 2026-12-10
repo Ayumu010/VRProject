@@ -67,6 +67,13 @@ public class TriggerInputRouter : MonoBehaviour
     private bool subTriggerFallbackPressed;
     private bool subGripFallbackPressed;
 
+    // InputActionイベントと毎フレームの状態確認を同じ状態に統合する。
+    private bool mainTriggerRoutedPressed;
+    private bool mainGripRoutedPressed;
+    private bool subTriggerRoutedPressed;
+    private bool subGripRoutedPressed;
+
+
     // Quest�ŗL��TriggerTouch����������Ȃ��������̋ߎ���ԁB
     private bool mainTriggerTouchFallbackTouched;
     private bool subTriggerTouchFallbackTouched;
@@ -230,38 +237,12 @@ public class TriggerInputRouter : MonoBehaviour
 
         Action<InputAction.CallbackContext> performed = context =>
         {
-            if (slotManager != null)
-            {
-                slotManager.SendInput(
-                    side,
-                    control,
-                    true
-                );
-            }
-
-            DigitalInputForwarded?.Invoke(
-                side,
-                control,
-                true
-            );
+            ForwardDigitalInput(side, control, true);
         };
 
         Action<InputAction.CallbackContext> canceled = context =>
         {
-            if (slotManager != null)
-            {
-                slotManager.SendInput(
-                    side,
-                    control,
-                    false
-                );
-            }
-
-            DigitalInputForwarded?.Invoke(
-                side,
-                control,
-                false
-            );
+            ForwardDigitalInput(side, control, false);
         };
 
         RegisterAction(
@@ -495,20 +476,93 @@ public class TriggerInputRouter : MonoBehaviour
         float analogValue,
         ref bool fallbackPressed)
     {
-        bool pressed =
-            !HasResolvedControls(digitalProperty) &&
-            analogValue >= DigitalFallbackThreshold;
+        bool pressed;
 
-        if (pressed == fallbackPressed)
-            return;
+        // デジタルActionが実デバイスに接続されていれば、
+        // performed/canceledイベントだけでなく現在の押下状態も毎フレーム確認する。
+        if (HasResolvedControls(digitalProperty))
+        {
+            pressed = digitalProperty.action.IsPressed();
+        }
+        else
+        {
+            // XR Device Simulatorなど、Quest固有デジタルActionが解決されない環境では
+            // 汎用XRControllerのアナログ値から押下状態を補う。
+            pressed = analogValue >= DigitalFallbackThreshold;
+        }
 
         fallbackPressed = pressed;
+        ForwardDigitalInput(side, control, pressed);
+    }
+
+    private void ForwardDigitalInput(
+    TriggerSide side,
+    TriggerControl control,
+    bool pressed)
+    {
+        // TriggerとGripはイベントとポーリングの両方から届くため、
+        // ここで同じ押下状態の二重転送を防ぐ。
+        if (control == TriggerControl.Trigger ||
+            control == TriggerControl.Grip)
+        {
+            bool previous = GetRoutedDigitalState(side, control);
+            if (previous == pressed)
+                return;
+
+            SetRoutedDigitalState(side, control, pressed);
+        }
 
         if (slotManager != null)
             slotManager.SendInput(side, control, pressed);
 
         DigitalInputForwarded?.Invoke(side, control, pressed);
     }
+
+    private bool GetRoutedDigitalState(
+        TriggerSide side,
+        TriggerControl control)
+    {
+        if (side == TriggerSide.Main)
+        {
+            if (control == TriggerControl.Trigger)
+                return mainTriggerRoutedPressed;
+
+            if (control == TriggerControl.Grip)
+                return mainGripRoutedPressed;
+        }
+        else
+        {
+            if (control == TriggerControl.Trigger)
+                return subTriggerRoutedPressed;
+
+            if (control == TriggerControl.Grip)
+                return subGripRoutedPressed;
+        }
+
+        return false;
+    }
+
+    private void SetRoutedDigitalState(
+        TriggerSide side,
+        TriggerControl control,
+        bool pressed)
+    {
+        if (side == TriggerSide.Main)
+        {
+            if (control == TriggerControl.Trigger)
+                mainTriggerRoutedPressed = pressed;
+            else if (control == TriggerControl.Grip)
+                mainGripRoutedPressed = pressed;
+        }
+        else
+        {
+            if (control == TriggerControl.Trigger)
+                subTriggerRoutedPressed = pressed;
+            else if (control == TriggerControl.Grip)
+                subGripRoutedPressed = pressed;
+        }
+    }
+
 
     private void ForwardTriggerTouchFallback(
         InputActionProperty touchProperty,
@@ -542,6 +596,11 @@ public class TriggerInputRouter : MonoBehaviour
         subGripFallbackPressed = false;
         mainTriggerTouchFallbackTouched = false;
         subTriggerTouchFallbackTouched = false;
+
+        mainTriggerRoutedPressed = false;
+        mainGripRoutedPressed = false;
+        subTriggerRoutedPressed = false;
+        subGripRoutedPressed = false;
     }
 
     private void ReleaseFallbackInputs()
@@ -574,15 +633,8 @@ public class TriggerInputRouter : MonoBehaviour
         TriggerControl control,
         ref bool fallbackPressed)
     {
-        if (!fallbackPressed)
-            return;
-
         fallbackPressed = false;
-
-        if (slotManager != null)
-            slotManager.SendInput(side, control, false);
-
-        DigitalInputForwarded?.Invoke(side, control, false);
+        ForwardDigitalInput(side, control, false);
     }
 
     private void ReleaseTouchFallback(

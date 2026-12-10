@@ -301,7 +301,9 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerControl control,
         bool pressed)
     {
-        if (IsInputBlockedByMantis(side))
+        // 押下はMantisの排他制御に従う。
+        // 解放は押下状態の取り残しを防ぐため、必ず通す。
+        if (pressed && IsInputBlockedByMantis(side))
             return;
 
         for (int i = 0; i < SlotCount; i++)
@@ -325,8 +327,15 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerValueControl control,
         float value)
     {
+        // ブロック中の正の入力は無視する。
+        // ただし0は解放通知として通し、保持値を残さない。
         if (IsInputBlockedByMantis(side))
-            return;
+        {
+            if (value > 0.0001f)
+                return;
+
+            value = 0f;
+        }
 
         for (int i = 0; i < SlotCount; i++)
         {
@@ -349,7 +358,8 @@ public class TriggerSlotManager : MonoBehaviour
         TriggerTouchControl control,
         bool touched)
     {
-        if (IsInputBlockedByMantis(side))
+        // タッチ開始はブロックするが、タッチ終了は必ず通す。
+        if (touched && IsInputBlockedByMantis(side))
             return;
 
         for (int i = 0; i < SlotCount; i++)

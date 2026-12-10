@@ -87,7 +87,7 @@ public sealed class GrasshopperJumpController : MonoBehaviour
     private bool hasCapturedGravitySettings;
     private bool hasCapturedMoveSettings;
 
-    private bool IsGrasshopperActive =>
+    public bool IsGrasshopperActive =>
         isActiveAndEnabled &&
         (mainGrasshopperSelected || subGrasshopperSelected);
 

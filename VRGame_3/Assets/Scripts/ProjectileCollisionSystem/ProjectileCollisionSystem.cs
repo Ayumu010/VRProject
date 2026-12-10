@@ -16,6 +16,12 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
     private static readonly Dictionary<ulong, HashSet<ProjectileCollisionSystem>>
         ActiveProjectilesByOwner = new Dictionary<ulong, HashSet<ProjectileCollisionSystem>>();
 
+    // Ownerごとに所有するColliderを管理する。
+    // PlayerRootから切り離されたトリオンキューブも登録する。
+    private static readonly Dictionary<ulong, HashSet<Collider>>
+        ActiveOwnerCollidersByOwner =
+            new Dictionary<ulong, HashSet<Collider>>();
+
     private readonly HashSet<long> handledProjectileSpawnIds = new HashSet<long>();
     private readonly HashSet<int> handledOtherColliderIds = new HashSet<int>();
 
@@ -85,6 +91,73 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
     }
 
     /// <summary>
+    /// プレイヤーが所有するColliderを登録する。
+    /// 同じOwnerの発射済みProjectileがあれば、その衝突も無視する。
+    /// </summary>
+    public static void RegisterOwnerCollider(
+        ulong ownerId,
+        Collider ownerCollider)
+    {
+        if (ownerCollider == null)
+            return;
+
+        if (!ActiveOwnerCollidersByOwner.TryGetValue(
+                ownerId,
+                out HashSet<Collider> ownerColliders))
+        {
+            ownerColliders = new HashSet<Collider>();
+
+            ActiveOwnerCollidersByOwner.Add(
+                ownerId,
+                ownerColliders);
+        }
+
+        if (!ownerColliders.Add(ownerCollider))
+            return;
+
+        // 既に飛んでいる同Ownerの弾にもIgnoreCollisionを設定する。
+        if (!ActiveProjectilesByOwner.TryGetValue(
+                ownerId,
+                out HashSet<ProjectileCollisionSystem> projectiles))
+        {
+            return;
+        }
+
+        foreach (ProjectileCollisionSystem projectile in projectiles)
+        {
+            if (projectile == null || !projectile.isInitialized)
+                continue;
+
+            projectile.IgnoreOwnerCollider(ownerCollider);
+        }
+    }
+
+    /// <summary>
+    /// プレイヤーが所有するColliderの登録を解除する。
+    /// </summary>
+    public static void UnregisterOwnerCollider(
+        ulong ownerId,
+        Collider ownerCollider)
+    {
+        if (ownerCollider == null)
+            return;
+
+        if (!ActiveOwnerCollidersByOwner.TryGetValue(
+                ownerId,
+                out HashSet<Collider> ownerColliders))
+        {
+            return;
+        }
+
+        ownerColliders.Remove(ownerCollider);
+
+        if (ownerColliders.Count == 0)
+        {
+            ActiveOwnerCollidersByOwner.Remove(ownerId);
+        }
+    }
+
+    /// <summary>
     /// ProjectileController.Launch内で、自分のColliderを有効化した直後に呼ぶ。
     /// Colliderが有効になったタイミングで、同じOwnerの既存弾とのIgnoreCollisionを設定する。
     /// </summary>
@@ -99,7 +172,12 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
         }
 
         RegisterToOwnerRegistry();
+
+        // PlayerRoot配下のCollider
         IgnoreOwnerRootCollisions();
+
+        // PlayerRootから切り離された所有キューブ
+        IgnoreRegisteredOwnerCollisions();
 
         if (!ActiveProjectilesByOwner.TryGetValue(ownerId, out HashSet<ProjectileCollisionSystem> sameOwnerProjectiles))
         {
@@ -183,6 +261,13 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
             return;
         }
 
+        // 自分が所有するトリオンキューブなら命中処理をしない。
+        if (IsRegisteredOwnerCollider(otherCollider))
+        {
+            IgnoreOwnerCollider(otherCollider);
+            return;
+        }
+
         // ownerRoot内のColliderは通常RefreshOwnerCollisionIgnoresで事前に無視される。
         // 念のため接触した場合も通知しない。
         if (IsColliderUnderOwnerRoot(otherCollider.transform))
@@ -262,6 +347,10 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
                 hitNormal);
             return;
         }
+
+        // 自分が所有するトリオンキューブなら命中処理をしない。
+        if (IsRegisteredOwnerCollider(otherCollider))
+            return;
 
         if (IsColliderUnderOwnerRoot(otherCollider.transform))
             return;
@@ -544,6 +633,71 @@ public sealed class ProjectileCollisionSystem : MonoBehaviour
                 Physics.IgnoreCollision(projectileCollider, ownerCollider, true);
             }
         }
+    }
+
+    /// <summary>
+    /// 登録された所有Colliderとの衝突を無視する。
+    /// </summary>
+    private void IgnoreRegisteredOwnerCollisions()
+    {
+        if (!isInitialized)
+            return;
+
+        if (!ActiveOwnerCollidersByOwner.TryGetValue(
+                ownerId,
+                out HashSet<Collider> ownerColliders))
+        {
+            return;
+        }
+
+        foreach (Collider ownerCollider in ownerColliders)
+        {
+            IgnoreOwnerCollider(ownerCollider);
+        }
+    }
+
+    /// <summary>
+    /// 指定された所有Colliderと、このProjectileの衝突を無視する。
+    /// </summary>
+    private void IgnoreOwnerCollider(Collider ownerCollider)
+    {
+        if (ownerCollider == null ||
+            !ownerCollider.enabled ||
+            !ownerCollider.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        Collider[] projectileColliders =
+            GetActiveSolidColliders();
+
+        foreach (Collider projectileCollider in projectileColliders)
+        {
+            if (projectileCollider == null ||
+                projectileCollider == ownerCollider)
+            {
+                continue;
+            }
+
+            Physics.IgnoreCollision(
+                projectileCollider,
+                ownerCollider,
+                true);
+        }
+    }
+
+    /// <summary>
+    /// 接触したColliderが自分の所有物か確認する。
+    /// </summary>
+    private bool IsRegisteredOwnerCollider(Collider target)
+    {
+        if (!isInitialized || target == null)
+            return false;
+
+        return ActiveOwnerCollidersByOwner.TryGetValue(
+                   ownerId,
+                   out HashSet<Collider> ownerColliders) &&
+               ownerColliders.Contains(target);
     }
 
     private bool IsColliderUnderOwnerRoot(Transform target)

@@ -52,6 +52,14 @@ public class AsteroidCubePiece : MonoBehaviour
 
     private bool ownerInitialized;
 
+    private ulong runtimeOwnerId;
+
+    private Collider[] registeredOwnerColliders;
+
+    private bool ownerCollidersRegistered;
+
+    private bool characterControllerContactResolved;
+
     // ==================================================
     // Following
     // ==================================================
@@ -291,6 +299,69 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 
     // ==================================================
+    // Owner Collision Registration
+    // ==================================================
+
+    private void RegisterOwnerColliders()
+    {
+        if (!ownerInitialized || ownerCollidersRegistered)
+            return;
+
+        registeredOwnerColliders =
+            GetComponentsInChildren<Collider>(true);
+
+        foreach (Collider col in registeredOwnerColliders)
+        {
+            if (col == null)
+                continue;
+
+            ProjectileCollisionSystem.RegisterOwnerCollider(
+                runtimeOwnerId,
+                col);
+        }
+
+        ownerCollidersRegistered = true;
+    }
+
+    private void UnregisterOwnerColliders()
+    {
+        if (!ownerCollidersRegistered)
+            return;
+
+        if (registeredOwnerColliders != null)
+        {
+            foreach (Collider col in registeredOwnerColliders)
+            {
+                if (col == null)
+                    continue;
+
+                ProjectileCollisionSystem.UnregisterOwnerCollider(
+                    runtimeOwnerId,
+                    col);
+            }
+        }
+
+        registeredOwnerColliders = null;
+        ownerCollidersRegistered = false;
+    }
+
+    private void OnEnable()
+    {
+        RegisterOwnerColliders();
+    }
+
+    private void OnDisable()
+    {
+        UnregisterOwnerColliders();
+    }
+
+    private void OnDestroy()
+    {
+        UnregisterOwnerColliders();
+    }
+
+
+    // ==================================================
     // Begin Following
     // ==================================================
 
@@ -331,6 +402,8 @@ public class AsteroidCubePiece : MonoBehaviour
         // Transform.InverseTransformPoint�͎g�p���Ȃ��B
         followWorldOffset =
             transform.position - target.position;
+
+        characterControllerContactResolved = false;
 
         // ��̉�]�ɒǏ]�������A���݂̃��[���h��]���ێ�
         followWorldRotation = transform.rotation;
@@ -524,6 +597,95 @@ public class AsteroidCubePiece : MonoBehaviour
     }
 
     // ==================================================
+    // Character Controller Contact
+    // ==================================================
+
+    /// <summary>
+    /// Grasshopper中にCharacterControllerが接触した場合の補正。
+    /// Colliderは無効化せず、接触位置だけを調整する。
+    /// </summary>
+    public void ResolveCharacterControllerContact(
+        CharacterController characterController,
+        Collider contactedCollider,
+        Vector3 contactNormal)
+    {
+        if (LaunchFlag ||
+            characterController == null ||
+            contactedCollider == null ||
+            body == null ||
+            characterControllerContactResolved)
+        {
+            return;
+        }
+
+        // キューブをプレイヤーから離す方向。
+        // ComputePenetrationが失敗した場合は接触法線を使う。
+        Vector3 separationDirection = -contactNormal;
+
+        float separationPadding =
+            Mathf.Max(0.02f, characterController.skinWidth + 0.02f);
+
+        float separationDistance = separationPadding;
+
+        // Collider同士が重なっている場合は正確な分離量を取得する。
+        if (Physics.ComputePenetration(
+                contactedCollider,
+                contactedCollider.transform.position,
+                contactedCollider.transform.rotation,
+                characterController,
+                characterController.transform.position,
+                characterController.transform.rotation,
+                out Vector3 penetrationDirection,
+                out float penetrationDistance))
+        {
+            if (penetrationDirection.sqrMagnitude > 0.0001f)
+            {
+                separationDirection = penetrationDirection;
+
+                separationDistance =
+                    penetrationDistance + separationPadding;
+            }
+        }
+
+        // 接触面から少しだけ離す。
+        if (separationDirection.sqrMagnitude > 0.0001f)
+        {
+            Vector3 offset =
+                separationDirection.normalized *
+                Mathf.Clamp(separationDistance, 0.02f, 0.35f);
+
+            if (IsFollowing && followTarget != null)
+            {
+                // 追従中なら、補正後の位置を追従オフセットにも反映する。
+                followWorldOffset += offset;
+
+                transform.position += offset;
+
+                followVelocity = Vector3.zero;
+            }
+            else
+            {
+                // 浮遊・散開済みならRigidbodyの位置を補正する。
+                body.position += offset;
+            }
+        }
+
+        // 散開中の復元力がプレイヤーとの接触を繰り返さないようにする。
+        if (!body.isKinematic && driftActive)
+        {
+            StopScatter();
+
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+
+            // Dynamicのまま維持する。
+            // Colliderも有効なままなので、他の物体との物理接触は可能。
+        }
+
+        characterControllerContactResolved = true;
+    }
+
+    // ==================================================
     // Detach / Hold
     // ==================================================
 
@@ -540,6 +702,8 @@ public class AsteroidCubePiece : MonoBehaviour
         IsFollowing = false;
         IsFloating = true;
         followingPaused = false;
+
+        characterControllerContactResolved = false;
 
         followTarget = null;
         followVelocity = Vector3.zero;
