@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 /// <summary>
@@ -37,10 +38,6 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
 
     [Header("Composition Tuning")]
     [SerializeField, Min(0f)]
-    [Tooltip("合成時に追加するTrion Cost。元Profile 2つのTrion Costは自動で合算される。")]
-    private float additionalTrionCost;
-
-    [SerializeField, Min(0f)]
     private float damageMultiplier = 1f;
 
     [SerializeField, Min(0f)]
@@ -60,7 +57,7 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
 
     private ProjectileProfile ResolveSource(ProjectileProfile source)
     {
-        // Nested composites are deliberately unsupported; guard at runtime as well as OnValidate.
+        // Nested composites are deliberately unsupported.
         return source != null &&
                source != this &&
                !(source is CompositeProjectileProfile)
@@ -69,47 +66,66 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
     }
 
     public override GameObject ProjectilePrefab =>
-        FlightProfile != null ? FlightProfile.ProjectilePrefab : base.ProjectilePrefab;
+        FlightProfile != null
+            ? FlightProfile.ProjectilePrefab
+            : base.ProjectilePrefab;
 
     public override float Speed =>
-        FlightProfile != null ? FlightProfile.Speed : base.Speed;
+        FlightProfile != null
+            ? FlightProfile.Speed
+            : base.Speed;
 
     public override float Lifetime =>
-        FlightProfile != null ? FlightProfile.Lifetime : base.Lifetime;
+        FlightProfile != null
+            ? FlightProfile.Lifetime
+            : base.Lifetime;
 
     public override ProjectileFlightModule FlightModule =>
-        FlightProfile != null ? FlightProfile.FlightModule : base.FlightModule;
+        FlightProfile != null
+            ? FlightProfile.FlightModule
+            : base.FlightModule;
 
     public override float Damage =>
-        (ImpactProfile != null ? ImpactProfile.Damage : base.Damage) * damageMultiplier;
+        (ImpactProfile != null
+            ? ImpactProfile.Damage
+            : base.Damage) * damageMultiplier;
 
     public override float ShieldDamage =>
-        (ImpactProfile != null ? ImpactProfile.ShieldDamage : base.ShieldDamage) * shieldDamageMultiplier;
+        (ImpactProfile != null
+            ? ImpactProfile.ShieldDamage
+            : base.ShieldDamage) * shieldDamageMultiplier;
 
     public override ProjectileImpactModule ImpactModule =>
-        ImpactProfile != null ? ImpactProfile.ImpactModule : base.ImpactModule;
+        ImpactProfile != null
+            ? ImpactProfile.ImpactModule
+            : base.ImpactModule;
 
-    // 合成時には元のキューブ生成時点でトリオンを消費済み。
-    // 合成弾自体には追加消費を発生させない。
+    // 元のキューブを生成した時点でトリオン消費済み。
+    // 合成時には追加消費しない。
     public override float TrionCost => 0f;
 
     protected override void OnValidate()
     {
         base.OnValidate();
 
-        additionalTrionCost = Mathf.Max(0f, additionalTrionCost);
         damageMultiplier = Mathf.Max(0f, damageMultiplier);
         shieldDamageMultiplier = Mathf.Max(0f, shieldDamageMultiplier);
 
         if (primaryProfile == this)
         {
-            Debug.LogError("CompositeProjectileProfile: Primary Profile cannot reference itself.", this);
+            Debug.LogError(
+                "CompositeProjectileProfile: Primary Profile cannot reference itself.",
+                this);
+
             primaryProfile = null;
         }
 
         if (secondaryProfile == this)
         {
-            Debug.LogError("CompositeProjectileProfile: Secondary Profile cannot reference itself.", this);
+            Debug.LogError(
+                "CompositeProjectileProfile: Secondary Profile cannot reference itself.",
+                this);
+
             secondaryProfile = null;
         }
 
@@ -118,6 +134,7 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
             Debug.LogWarning(
                 "CompositeProjectileProfile: Nested composite sources are not supported. Primary Profile was cleared.",
                 this);
+
             primaryProfile = null;
         }
 
@@ -126,10 +143,12 @@ public sealed class CompositeProjectileProfile : ProjectileProfile
             Debug.LogWarning(
                 "CompositeProjectileProfile: Nested composite sources are not supported. Secondary Profile was cleared.",
                 this);
+
             secondaryProfile = null;
         }
 
-        if (primaryProfile != null && primaryProfile == secondaryProfile)
+        if (primaryProfile != null &&
+            primaryProfile == secondaryProfile)
         {
             Debug.LogWarning(
                 "CompositeProjectileProfile: Primary and Secondary refer to the same Profile. This is allowed but does not combine two different sources.",
