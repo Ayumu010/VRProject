@@ -117,6 +117,62 @@ public class AsteroidCubePiece : MonoBehaviour
     public AsteroidBulletController BulletController =>
         bulletController;
 
+    public Bounds WorldBounds
+    {
+        get
+        {
+            Collider[] colliders = GetComponentsInChildren<Collider>(true);
+            bool found = false;
+            Bounds bounds = new Bounds(transform.position, Vector3.zero);
+
+            foreach (Collider collider in colliders)
+            {
+                if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy)
+                    continue;
+
+                if (!found)
+                {
+                    bounds = collider.bounds;
+                    found = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(collider.bounds);
+                }
+            }
+
+            if (found)
+                return bounds;
+
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
+                    continue;
+
+                if (!found)
+                {
+                    bounds = renderer.bounds;
+                    found = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+            }
+
+            return bounds;
+        }
+    }
+
+    public bool SetProjectileProfile(ProjectileProfile profile)
+    {
+        if (LaunchFlag || bulletController == null || profile == null)
+            return false;
+
+        return bulletController.SetRuntimeProjectileProfile(profile);
+    }
+
     // ==================================================
     // Awake
     // ==================================================

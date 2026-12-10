@@ -61,6 +61,16 @@ public class Asteroid : TriggerBehaviour
     [SerializeField, Range(0f, 0.5f)]
     private float splitRandomOffsetRatio = 0.025f;
 
+    [Header("Split Launch")]
+
+    [Tooltip("分割済みキューブへのTrigger長押し判定時間")]
+    [SerializeField, Min(0.05f)]
+    private float splitSequentialLaunchHoldSeconds = 0.35f;
+
+    [Tooltip("分割済みキューブを順番に発射する間隔")]
+    [SerializeField, Min(0.01f)]
+    private float splitSequentialLaunchInterval = 0.12f;
+
     [Header("Grip")]
 
     [Tooltip("Gripの押し込み量がこの値以上になると散開操作が有効になる")]
@@ -143,6 +153,22 @@ public class Asteroid : TriggerBehaviour
 
     [NonSerialized]
     private float triggerHoldTime;
+
+    // 分割済みキューブの連続発射
+    [NonSerialized]
+    private bool splitSequentialLaunchTriggered;
+
+    [NonSerialized]
+    private bool splitSequentialLaunchActive;
+
+    [NonSerialized]
+    private float splitSequentialLaunchTimer;
+
+    [NonSerialized]
+    private Vector3 splitSequentialLaunchDirection;
+
+    [NonSerialized]
+    private List<AsteroidCubePiece> splitSequentialLaunchQueue;
 
     // Grip
     [NonSerialized]
@@ -290,6 +316,7 @@ public class Asteroid : TriggerBehaviour
         TriggerValueControl control,
         float value)
     {
+
         // 現在のGrip値を保存する
         if (control == TriggerValueControl.Grip)
             latestGripValue = Mathf.Clamp01(value);
@@ -683,12 +710,18 @@ public class Asteroid : TriggerBehaviour
 
     private void HandleTriggerPressedFrom(Asteroid inputSource)
     {
-        if (triggerHeld || inputSource == null)
+        // 連続発射中の再入力を防ぐ
+        if (triggerHeld ||
+            inputSource == null ||
+            splitSequentialLaunchActive)
+        {
             return;
+        }
 
         RemoveDestroyedPieces();
 
         bool createdNewCube = false;
+
         if (Pieces.Count == 0)
         {
             if (!CreatePreviewCube())
@@ -698,13 +731,17 @@ public class Asteroid : TriggerBehaviour
         }
 
         activeInputSource = inputSource;
+
         createdPreviewThisPress = createdNewCube;
         launchExistingOnRelease = !createdNewCube;
+
         triggerHeld = true;
         triggerHoldTime = 0f;
         menuOpenAttempted = false;
-    }
 
+        // 今回の押下に対する長押し判定を初期化
+        splitSequentialLaunchTriggered = false;
+    }
     private void HandleTriggerReleased()
     {
         if (compositeDelegate != null)
@@ -721,36 +758,62 @@ public class Asteroid : TriggerBehaviour
         if (!triggerHeld)
             return;
 
+        // ----------------------------------------------
+        // 強制入力解除
+        // ----------------------------------------------
+
         if (IsForceReleasingInput ||
             (inputSource != null && inputSource.IsForceReleasingInput))
         {
             CancelTrigger();
+
             activeInputSource = null;
             createdPreviewThisPress = false;
             launchExistingOnRelease = false;
+
             return;
         }
 
         triggerHeld = false;
 
+        // ----------------------------------------------
+        // 分割メニューの確定
+        // ----------------------------------------------
+
         if (activeMenu != null)
         {
             int division = activeMenu.SelectedDivisionPerAxis;
+
             if (division > 1)
                 SplitPreviewCube(division);
 
             CloseMenu();
         }
-        else if (launchExistingOnRelease)
+        // ----------------------------------------------
+        // 通常発射
+        // ----------------------------------------------
+        else if (launchExistingOnRelease &&
+                 !splitSequentialLaunchTriggered)
         {
-            // 確定済みキューブがある状態でTriggerを短く押して離すと、すぐに発射します。
+            // 短押しなら、保持しているキューブを全て発射する。
+            //
+            // 分割されている場合も、長押し判定前に離せば
+            // 全弾一斉発射になる。
             LaunchExistingPieces();
         }
 
-        // 新しく生成したキューブは、未分割のまま生成確定した場合にだけ合成候補として登録します。
-        if (createdPreviewThisPress && !isSplit && Pieces.Count == 1 && previewPiece != null)
+        // ----------------------------------------------
+        // 合成候補登録
+        // ----------------------------------------------
+
+        if (createdPreviewThisPress &&
+            !isSplit &&
+            Pieces.Count == 1 &&
+            previewPiece != null)
         {
-            compositeCoordinator = CompositeAssemblyCoordinator.GetOrCreate(Manager);
+            compositeCoordinator =
+                CompositeAssemblyCoordinator.GetOrCreate(Manager);
+
             if (compositeCoordinator != null)
             {
                 compositeCoordinator.RegisterCandidate(
@@ -761,11 +824,17 @@ public class Asteroid : TriggerBehaviour
             }
         }
 
+        // ----------------------------------------------
+        // 入力状態をリセット
+        // ----------------------------------------------
+
         triggerHoldTime = 0f;
         menuOpenAttempted = false;
         createdPreviewThisPress = false;
         launchExistingOnRelease = false;
         activeInputSource = null;
+
+        splitSequentialLaunchTriggered = false;
     }
 
     private void ReceiveCompositeInput(
@@ -1525,6 +1594,187 @@ public class Asteroid : TriggerBehaviour
     }
 
     // ==================================================
+    // Sequential Split Launch
+    // ==================================================
+
+    /// <summary>
+    /// 分割済みキューブをランダムな順番で連続発射する。
+    /// </summary>
+    private void BeginSplitSequentialLaunch()
+    {
+        RemoveDestroyedPieces();
+
+        if (Pieces.Count == 0)
+            return;
+
+        // 発射方向は連続発射開始時に固定する
+        Transform launchHand = activeInputSource != null
+            ? activeInputSource.HandAttachPoint
+            : HandAttachPoint;
+
+        Vector3 direction = launchHand != null
+            ? launchHand.forward
+            : runtimeOwnerRoot != null
+                ? runtimeOwnerRoot.forward
+                : Vector3.forward;
+
+        if (direction.sqrMagnitude < 0.0001f)
+            direction = Vector3.forward;
+
+        splitSequentialLaunchDirection = direction.normalized;
+
+        // 発射対象をコピー
+        if (splitSequentialLaunchQueue == null)
+        {
+            splitSequentialLaunchQueue =
+                new List<AsteroidCubePiece>();
+        }
+        else
+        {
+            splitSequentialLaunchQueue.Clear();
+        }
+
+        foreach (AsteroidCubePiece piece in Pieces)
+        {
+            if (piece != null)
+                splitSequentialLaunchQueue.Add(piece);
+        }
+
+        // Fisher-Yates Shuffle
+        // 毎回、独立したランダム順序にする
+        for (int i = splitSequentialLaunchQueue.Count - 1; i > 0; i--)
+        {
+            int randomIndex = Random.Range(0, i + 1);
+
+            AsteroidCubePiece temporary =
+                splitSequentialLaunchQueue[i];
+
+            splitSequentialLaunchQueue[i] =
+                splitSequentialLaunchQueue[randomIndex];
+
+            splitSequentialLaunchQueue[randomIndex] =
+                temporary;
+        }
+
+        splitSequentialLaunchTimer = 0f;
+
+        splitSequentialLaunchActive =
+            splitSequentialLaunchQueue.Count > 0;
+
+        if (!splitSequentialLaunchActive)
+            return;
+
+        Debug.Log(
+            $"Asteroid Sequential Launch Started : " +
+            $"{splitSequentialLaunchQueue.Count} Pieces [{Side}]"
+        );
+
+        // 最初の1発は長押し成立と同時に発射
+        LaunchNextSplitPiece();
+    }
+
+    /// <summary>
+    /// 次の発射タイミングを管理する。
+    /// </summary>
+    private void TickSplitSequentialLaunch(float deltaTime)
+    {
+        if (!splitSequentialLaunchActive)
+            return;
+
+        if (splitSequentialLaunchQueue == null ||
+            splitSequentialLaunchQueue.Count == 0)
+        {
+            FinishSplitSequentialLaunch();
+            return;
+        }
+
+        splitSequentialLaunchTimer += deltaTime;
+
+        float interval =
+            Mathf.Max(0.01f, splitSequentialLaunchInterval);
+
+        if (splitSequentialLaunchTimer < interval)
+            return;
+
+        // フレーム落ちで一度に複数発射しないよう、
+        // 1フレームにつき最大1発にする。
+        splitSequentialLaunchTimer = 0f;
+
+        LaunchNextSplitPiece();
+    }
+
+    /// <summary>
+    /// ランダムキューから次のキューブを発射する。
+    /// </summary>
+    private void LaunchNextSplitPiece()
+    {
+        if (!splitSequentialLaunchActive ||
+            splitSequentialLaunchQueue == null)
+        {
+            FinishSplitSequentialLaunch();
+            return;
+        }
+
+        while (splitSequentialLaunchQueue.Count > 0)
+        {
+            AsteroidCubePiece piece =
+                splitSequentialLaunchQueue[0];
+
+            splitSequentialLaunchQueue.RemoveAt(0);
+
+            if (piece == null)
+                continue;
+
+            // 既に管理対象から外れている場合はスキップ
+            if (!Pieces.Contains(piece))
+                continue;
+
+            // 発射に成功した場合だけ管理対象から除外
+            if (!piece.RequestLaunch(
+                    splitSequentialLaunchDirection))
+            {
+                continue;
+            }
+
+            Pieces.Remove(piece);
+
+            Debug.Log(
+                $"Asteroid Sequential Launch : " +
+                $"{piece.name} [{Side}]"
+            );
+
+            // 1個発射したら次の間隔まで待つ
+            break;
+        }
+
+        if (splitSequentialLaunchQueue.Count == 0)
+            FinishSplitSequentialLaunch();
+    }
+
+    /// <summary>
+    /// 連続発射終了後の管理状態を整理する。
+    /// </summary>
+    private void FinishSplitSequentialLaunch()
+    {
+        splitSequentialLaunchActive = false;
+        splitSequentialLaunchTimer = 0f;
+
+        if (Pieces.Count == 0)
+        {
+            ReleasePieceOwnership();
+            return;
+        }
+
+        // 発射に失敗して残ったキューブがある場合
+        // 次の操作対象を正常に設定する。
+        if (previewPiece == null ||
+            !Pieces.Contains(previewPiece))
+        {
+            previewPiece = Pieces[0];
+        }
+    }
+
+    // ==================================================
     // Grip Press
     // ==================================================
 
@@ -1532,7 +1782,8 @@ public class Asteroid : TriggerBehaviour
     {
         if ((!IsSelected && activeInputSource == null) ||
             gripPressing ||
-            triggerHeld)
+            triggerHeld ||
+            splitSequentialLaunchActive)
         {
             return;
         }
@@ -1874,6 +2125,12 @@ public class Asteroid : TriggerBehaviour
         compositeReady = false;
 
 
+        splitSequentialLaunchActive = false;
+        splitSequentialLaunchTimer = 0f;
+
+        if (splitSequentialLaunchQueue != null)
+            splitSequentialLaunchQueue.Clear();
+
         Pieces.Clear();
 
         previewPiece = null;
@@ -1891,8 +2148,12 @@ public class Asteroid : TriggerBehaviour
 
     protected override void OnTick(float deltaTime)
     {
-        if (!IsSelected && activeInputSource == null)
+        if (!IsSelected &&
+            activeInputSource == null &&
+            !splitSequentialLaunchActive)
+        {
             return;
+        }
 
         deltaTime = Mathf.Max(0f, deltaTime);
 
@@ -1908,14 +2169,12 @@ public class Asteroid : TriggerBehaviour
                 !scatterTriggered &&
                 gripHoldTime >= Mathf.Max(0.05f, gripLongPressSeconds))
             {
-                // 長押し成立
                 BeginGripStaggerScatter();
             }
             else if (gripStaggerScatterActive)
             {
                 gripStaggerTimer += deltaTime;
 
-                // 経過時間を保持し、フレームレートによる間隔のずれを抑える
                 while (gripStaggerScatterActive &&
                        gripStaggerInterval > 0f &&
                        gripStaggerTimer >= gripStaggerInterval)
@@ -1928,21 +2187,41 @@ public class Asteroid : TriggerBehaviour
         }
 
         // ----------------------------------------------
-        // 既存のTrigger長押し処理
+        // Trigger長押し
         // ----------------------------------------------
 
         if (triggerHeld)
         {
             triggerHoldTime += deltaTime;
 
-            if (!menuOpenAttempted &&
-                triggerHoldTime >= menuHoldSeconds)
-            {
-                menuOpenAttempted = true;
+            bool splitLaunchInput =
+                launchExistingOnRelease && isSplit;
 
-                OpenMenu();
+            if (splitLaunchInput)
+            {
+                // 分割済みの場合は連続発射
+                if (!splitSequentialLaunchTriggered &&
+                    triggerHoldTime >=
+                    Mathf.Max(0.05f, splitSequentialLaunchHoldSeconds))
+                {
+                    splitSequentialLaunchTriggered = true;
+
+                    BeginSplitSequentialLaunch();
+                }
+            }
+            else if (!splitSequentialLaunchTriggered)
+            {
+                // 未分割の場合は従来どおり分割メニュー
+                if (!menuOpenAttempted &&
+                    triggerHoldTime >= menuHoldSeconds)
+                {
+                    menuOpenAttempted = true;
+
+                    OpenMenu();
+                }
             }
 
+            // メニューの方向選択は従来どおり
             if (activeMenu != null)
             {
                 Transform selectionHand = activeInputSource != null
@@ -1952,6 +2231,17 @@ public class Asteroid : TriggerBehaviour
                 if (selectionHand != null)
                     activeMenu.UpdateSelection(selectionHand.position);
             }
+        }
+
+        // ----------------------------------------------
+        // 分割済みキューブの連続発射
+        //
+        // Triggerを離した後もここで処理を継続する。
+        // ----------------------------------------------
+
+        if (splitSequentialLaunchActive)
+        {
+            TickSplitSequentialLaunch(deltaTime);
         }
     }
 
@@ -2113,6 +2403,8 @@ public class Asteroid : TriggerBehaviour
 
         menuOpenAttempted = false;
 
+        splitSequentialLaunchTriggered = false;
+
         Debug.Log(
             $"Asteroid Trigger Canceled : {Side}"
         );
@@ -2136,6 +2428,14 @@ public class Asteroid : TriggerBehaviour
         activeInputSource = null;
         createdPreviewThisPress = false;
         launchExistingOnRelease = false;
+
+        splitSequentialLaunchTriggered = false;
+        splitSequentialLaunchActive = false;
+        splitSequentialLaunchTimer = 0f;
+        splitSequentialLaunchDirection = Vector3.zero;
+
+        if (splitSequentialLaunchQueue != null)
+            splitSequentialLaunchQueue.Clear();
 
     }
 
