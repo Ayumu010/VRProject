@@ -60,6 +60,21 @@ public class TriggerInputRouter : MonoBehaviour
     private IPlayerDamageSystem playerDamageSystem;
     private bool hasResolvedDamageSystem;
 
+     // QuestTouchPlusControllerが存在しないXR Device Simulator等では、
+     // 汎用XRControllerのアナログ値からTrigger/Grip入力を補完する。
+     private bool mainTriggerFallbackPressed;
+     private bool mainGripFallbackPressed;
+     private bool subTriggerFallbackPressed;
+     private bool subGripFallbackPressed;
+ 
+     // Quest固有のTriggerTouchが解決されない環境向けの近似状態。
+     private bool mainTriggerTouchFallbackTouched;
+     private bool subTriggerTouchFallbackTouched;
+ 
+     private const float DigitalFallbackThreshold = 0.5f;
+     private const float TriggerTouchFallbackThreshold = 0.05f;
+
+
     private class ActionBinding
     {
         public InputAction Action;
@@ -70,12 +85,15 @@ public class TriggerInputRouter : MonoBehaviour
 
     private void OnEnable()
     {
+        ResetFallbackInputState();
         BindHand(mainActions, TriggerSide.Main);
         BindHand(subActions, TriggerSide.Sub);
     }
 
     private void OnDisable()
     {
+        ReleaseFallbackInputs();
+
         if (slotManager != null)
         {
             slotManager.ReleaseInputs(TriggerSide.Main);

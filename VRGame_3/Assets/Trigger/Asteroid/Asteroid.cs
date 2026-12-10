@@ -316,6 +316,13 @@ public class Asteroid : TriggerBehaviour
         TriggerValueControl control,
         float value)
     {
+        if (compositeDelegate != null)
+        {
+            compositeDelegate.activeInputSource = this;
+            compositeDelegate.OnValueInput(control, value);
+            return;
+        }
+
 
         // åªç›ÇÃGripílÇï€ë∂Ç∑ÇÈ
         if (control == TriggerValueControl.Grip)
